@@ -85,3 +85,7 @@ The browser Research Lab has two clearly separated modes: an illustrative browse
 See CITATION.cff for citation metadata. Cite the exact commit and experiment configuration used.
 
 MIT License. See LICENSE.
+
+---
+
+**Ownership certificate:** [ZOP-2026-025](https://zopair.github.io/product-ownership/certificate.html?no=ZOP-2026-025) — this work is recorded in the public ownership register at <https://zopair.github.io/product-ownership/>.
