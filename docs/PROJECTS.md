@@ -8,4 +8,4 @@ Three related prototypes by [@zopair](https://github.com/zopair). All are resear
 | [Siren](https://github.com/zopair/Siren) | Defensive AI-agent security proof of concept: synthetic lures, read-only tools, telemetry. | Self-described PoC; local simulation gives no real isolation. |
 | [security_matrix](https://github.com/zopair/security_matrix) | Deception sandbox with a SOC-style dashboard. | "MVP in development". |
 
-Shared direction: open, auditable defensive tooling for small organizations facing untrusted AI-agent input. Limits are in [WHAT_IT_PROVES.md](WHAT_IT_PROVES.md).
+Limits of SENTINEL are in [WHAT_IT_PROVES.md](WHAT_IT_PROVES.md).
