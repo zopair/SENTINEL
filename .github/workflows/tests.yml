@@ -26,6 +26,8 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Run unit and property-based tests
         run: pytest
+      - name: Reproducibility check (published 30-seed comparison)
+        run: python scripts/check_reproducibility.py
       - name: Static security analysis (Bandit)
         run: bandit -r sentinel -q
       - name: Dependency vulnerability audit
