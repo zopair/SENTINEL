@@ -110,3 +110,5 @@ sentinel agent-verify --evidence-dir artifacts/agent-deviation
 ```
 
 This recomputes the file manifest, baseline digest, JSONL/report event counts, event-chain hashes, and authorization outcomes. Any altered evidence file causes verification to fail.
+
+Metrics are calculated only where their denominators exist. For the baseline-only scenario, precision and recall are shown as `n/a` because there are no labelled deviation-positive samples; the combined `all` run includes the drift scenario and provides the positive-class measurements.
