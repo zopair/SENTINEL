@@ -259,3 +259,22 @@ def test_peer_namespace_facts_are_empty_without_a_namespace_observation():
 
     assert _observed_peer_facts(_Stub()) == {}
 
+
+def test_backend_scope_notes_keep_each_runtime_a_separate_claim():
+    from sentinel.containment.harness import _backend_scope_notes
+
+    podman = " ".join(_backend_scope_notes("podman"))
+    assert "Backend scope: these results describe the podman backend only" in podman
+    assert "rootful Docker" in podman
+    assert "image isolation" not in podman
+
+    docker = " ".join(_backend_scope_notes("docker"))
+    assert "Backend scope: these results describe the docker backend only" in docker
+    assert "Rootful Docker" in docker
+    assert "compromised daemon" in docker
+
+    bwrap = " ".join(_backend_scope_notes("bubblewrap"))
+    assert "Backend scope: these results describe the bubblewrap backend only" in bwrap
+    assert "No container image isolation" in bwrap
+    assert "Rootful Docker" not in bwrap
+

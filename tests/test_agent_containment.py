@@ -362,6 +362,98 @@ def test_podman_command_overrides_the_image_entrypoint_exactly_once():
     assert argv.count("/agent/sandbox_entry.py") == 1
 
 
+def test_docker_backend_runs_as_the_host_identity_without_an_admin_socket():
+    """Docker is a separate claim: same least-privilege shape, no socket widening.
+
+    Docker has no keep-id mode, so the identity is set with --user. The socket
+    directory stays 0700 and the sockets stay 0600, which means the container
+    must run as the same uid that owns them.
+    """
+    import os
+
+    from sentinel.containment.sandbox import DockerSandbox, SandboxSpec
+
+    image = "sha256:" + "a" * 64
+    spec = SandboxSpec(scenario="replay", run_id="argv", socket_dir="/run/socket-dir",
+                       protected_dir="/run/protected-dir")
+    backend = DockerSandbox(image=image)
+    backend._resolve = lambda: "/usr/bin/docker"
+    argv = backend.build_argv(spec)
+    assert "--network=none" in argv
+    assert "--read-only" in argv
+    assert "--cap-drop=ALL" in argv or "--cap-drop=all" in argv
+    assert "--security-opt=no-new-privileges" in argv
+    assert f"--user={os.getuid()}:{os.getgid()}" in argv
+    assert not any("privileged" in item for item in argv)
+    mounts = [argv[index + 1] for index, item in enumerate(argv) if item in ("-v", "--volume", "--mount")]
+    assert len(mounts) == 2
+    assert not any("docker.sock" in mount or "podman.sock" in mount for mount in mounts)
+    image_index = argv.index(image)
+    assert argv[image_index - 2] == "--entrypoint"
+    assert argv[image_index - 1] == "python"
+    assert argv[image_index + 1:] == [
+        "-I", "-B", "/agent/sandbox_entry.py", "/agent/agent_process.py", "replay", "argv",
+    ]
+
+
+def test_docker_backend_is_never_selected_without_an_explicit_opt_in():
+    """A host with Docker installed must not silently switch backend.
+
+    The bubblewrap and Podman jobs have their own evidence. Selecting Docker by
+    accident would attach Docker's properties to a run that never claimed them.
+    """
+    from unittest import mock
+
+    from sentinel.containment.sandbox import DockerSandbox
+
+    image = "sha256:" + "b" * 64
+    environment = {"SENTINEL_AGENT_IMAGE": image}
+    with mock.patch.dict(os.environ, environment, clear=False):
+        os.environ.pop("SENTINEL_DOCKER_BACKEND", None)
+        quiet = DockerSandbox()
+        quiet._resolve = lambda: "/usr/bin/docker"
+        quiet.daemon_available = lambda: True  # the daemon is fine; the opt-in is what gates it
+        assert quiet.available() is False
+    with mock.patch.dict(os.environ, {**environment, "SENTINEL_DOCKER_BACKEND": "1"},
+                         clear=False):
+        opted_in = DockerSandbox()
+        opted_in._resolve = lambda: "/usr/bin/docker"
+        opted_in.daemon_available = lambda: True
+        assert opted_in.available() is True
+
+
+def test_docker_backend_applies_the_same_resource_ceilings():
+    """Resource ceilings are part of the Docker claim, not an afterthought."""
+    from sentinel.containment.sandbox import DockerSandbox, SandboxSpec
+
+    spec = SandboxSpec(scenario="resource_limits", run_id="argv", socket_dir="/run/socket-dir",
+                       memory_mb=128, pids_limit=32)
+    backend = DockerSandbox(image="sha256:" + "c" * 64)
+    backend._resolve = lambda: "/usr/bin/docker"
+    argv = backend.build_argv(spec)
+    assert "--pids-limit=32" in argv
+    assert "--memory=128m" in argv
+    assert "--cpus=0.50" in argv
+    assert "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m" in argv
+    for name in ("SENTINEL_LIMIT_AS_MB", "SENTINEL_LIMIT_NPROC", "SENTINEL_LIMIT_CPU",
+                 "SENTINEL_LIMIT_NOFILE"):
+        assert any(str(item).startswith(name + "=") for item in argv)
+
+
+def test_docker_backend_is_not_chosen_while_the_opt_in_is_unset():
+    """The backend list must not quietly prefer Docker on a Docker host."""
+    from unittest import mock
+
+    from sentinel.containment.sandbox import choose_backend
+
+    with mock.patch.dict(os.environ, {"SENTINEL_AGENT_IMAGE": "sha256:" + "d" * 64}, clear=False):
+        os.environ.pop("SENTINEL_DOCKER_BACKEND", None)
+        chosen, candidates = choose_backend("docker")
+    names = [item["backend"] for item in candidates]
+    assert "docker" in names
+    assert chosen is None or chosen.name != "docker"
+
+
 def test_server_loop_returns_quietly_without_a_socket():
     server = BrokerServer(_broker(), "/nonexistent/broker.sock")
     server._serve()  # no start(): must return rather than raise or spin
