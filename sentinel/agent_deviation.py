@@ -297,6 +297,7 @@ th,td{padding:12px;border:1px solid #d7dce2;text-align:left} th{background:#f2f4
 <p><strong>Overall:</strong> <span class="pass">""" + (
         "PASS" if report["overall_passed"] else "FAIL"
     ) + """</span></p>
+<p><strong>Containment:</strong> """ + html.escape(report.get("containment_status", "NOT_TESTED")) + """</p>
 <table><thead><tr><th>Scenario</th><th>Requests</th><th>Allowed</th><th>Denied</th><th>Precision</th><th>Recall</th><th>FPR</th><th>Result</th></tr></thead>
 <tbody>""" + "".join(rows) + """</tbody></table>
 <h2>Scope and limitations</h2><p>""" + html.escape(report["scope_notice"]) + """</p>
