@@ -49,7 +49,7 @@ fi
 
 printf 'Recording with %s. Evidence directory: %s\n' "$RECORDER_KIND" "$OUT_DIR"
 printf 'Run: sentinel agent-test --scenario all --output-dir %s\n' "$OUT_DIR"
-sentinel agent-test --scenario all --output-dir "$OUT_DIR"
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" python -m sentinel.cli agent-test --scenario all --output-dir "$OUT_DIR"
 sleep 2
 
 if [[ "$RECORDER_KIND" == "wayland/wf-recorder" ]] && command -v grim >/dev/null 2>&1; then
