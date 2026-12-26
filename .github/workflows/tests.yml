@@ -129,6 +129,41 @@ jobs:
           chmod +x lab/podman/run-agent-simulation.sh
           SENTINEL_IMAGE=sentinel-core:ci ./lab/podman/run-agent-simulation.sh
 
+  agent-process-containment:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --version
+      - name: Run the sandboxed agent containment proof
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment
+      - name: Independently verify the evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
+          cd artifacts/agent-process-containment && sha256sum -c manifest.sha256
+      - name: Upload containment evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-${{ github.sha }}
+          path: artifacts/agent-process-containment/
+          if-no-files-found: error
+          retention-days: 90
+
   reproducible-benchmark:
     needs: tests
     runs-on: ubuntu-latest
