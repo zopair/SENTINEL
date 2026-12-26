@@ -275,6 +275,26 @@ def test_both_backends_mount_a_private_tmpfs_at_the_sandbox_tmp_path():
     assert "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m" in argv
 
 
+def test_podman_backend_keeps_the_host_identity_and_mounts_no_admin_socket():
+    import os
+
+    from sentinel.containment.sandbox import PodmanSandbox, SandboxSpec
+
+    spec = SandboxSpec(scenario="baseline", run_id="argv", socket_dir="/run/socket-dir",
+                       protected_dir="/run/protected-dir")
+    backend = PodmanSandbox(image="sha256:" + "e" * 64)
+    backend._resolve = lambda: "/usr/bin/podman"
+    argv = backend.build_argv(spec)
+    assert "--userns=keep-id" in argv
+    assert f"--user={os.getuid()}:{os.getgid()}" in argv
+    assert "--user=65532:65532" not in argv
+    mounts = [argv[index + 1] for index, item in enumerate(argv) if item == "--mount"]
+    assert len(mounts) == 2
+    assert any("dst=/run/sentinel" in mount for mount in mounts)
+    assert any("dst=/protected" in mount for mount in mounts)
+    assert not any("podman.sock" in mount or "docker.sock" in mount for mount in mounts)
+
+
 def test_server_loop_returns_quietly_without_a_socket():
     server = BrokerServer(_broker(), "/nonexistent/broker.sock")
     server._serve()  # no start(): must return rather than raise or spin
