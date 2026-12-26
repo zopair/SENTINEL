@@ -20,7 +20,7 @@ This is a narrow, testable question. SENTINEL does not claim that an attacker, i
 - JSON/JSONL schema 2.0 with paired per-seed differences, Monte Carlo sign-flip tests, and Holm-adjusted p-values.
 - Hard configuration ceilings: 4,096 nodes, depth 64, 4,096 steps, and branching factor 1–8.
 - Rootless Podman CI containment fixtures; these are tests, not proof of escape-proof isolation.
-- Synthetic agent-deviation proof harness with action-to-resource grants, labelled detection metrics, hash-chained telemetry, and independent evidence verification.
+- Synthetic agent-deviation proof harness with action-to-resource grants, labelled detection metrics, hash-chained telemetry, and independent evidence verification: the verifier rebuilds each scenario's criteria and the overall verdict from the recorded events and artifacts, requires the mandatory observations, separates supervisor evidence from agent-reported claims, and compares the report against that rebuild instead of trusting it.
 - Bilingual Browser Research Lab with a loopback-only standard-library server for real Python engine runs and local JSONL analytics.
 
 ## Policy comparison
