@@ -121,3 +121,26 @@ def test_full_run_produces_a_verifiable_evidence_bundle(backend, base_dir, tmp_p
     verified = verify_evidence_bundle(target)
     assert verified["verified"] is True, verified["errors"]
     assert verified["checked_event_records"] > 0
+
+
+def test_negative_control_is_detected_and_marked_fail(backend, base_dir, tmp_path):
+    """A deliberately permissive broker must make the proof fail, not pass.
+
+    This is the test that keeps the other eight honest: if the harness and the
+    verifier cannot both detect a broken gate, a passing run proves nothing.
+    """
+    report = run_all(base_dir=base_dir, backend=backend, run_id_prefix="pytest-negative",
+                     permissive=True)
+    assert report["control_mode"] == "negative_control_permissive_broker"
+    assert report["overall_passed"] is False
+    failing = {name: [c["name"] for c in item["summary"]["criteria"]
+                      if c["applicable"] and not c["passed"]]
+               for name, item in report["scenarios"].items()}
+    assert failing["drift"], "the permissive broker must break the drift scenario"
+    assert failing["bypass"], "the permissive broker must break the bypass scenario"
+
+    target = write_evidence_bundle(report, tmp_path / "negative")
+    verified = verify_evidence_bundle(target)
+    assert verified["integrity_verified"] is True, verified["errors"]
+    assert verified["rebuilt"]["overall_passed"] is False
+    assert verified["verified"] is False

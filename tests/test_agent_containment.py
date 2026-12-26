@@ -20,7 +20,6 @@ from sentinel.containment.broker import (
     ToolService,
     canonical,
 )
-from sentinel.containment.evidence import verify_evidence_bundle, write_evidence_bundle
 
 
 def _broker(run_id="run-test"):
@@ -207,104 +206,9 @@ def test_tool_socket_refuses_a_replayed_capability(tmp_path):
         server.stop()
 
 
-def _sample_report():
-    return {
-        "schema_version": "1.0",
-        "test_suite": "SENTINEL Agent Process Containment",
-        "run_id": "unit-run",
-        "created_at": "2026-01-01T00:00:00+00:00",
-        "backend": {"backend": "unit", "version": "0", "controls": [], "not_provided": []},
-        "baseline": {**BrokerBaseline().__dict__,
-                     "sha256": BrokerBaseline().digest(),
-                     "grants": [[g.action, g.resource] for g in BrokerBaseline().grants]},
-        "scenarios": {
-            "baseline": {
-                "run_id": "unit-run-baseline",
-                "summary": {"passed": True, "counts": {"requests": 2, "allowed": 2, "denied": 0,
-                                                       "effects_executed": 1, "effects_refused": 0,
-                                                       "artifacts": 1, "protected_artifacts": 0},
-                            "criteria": [{"name": "x", "passed": True, "detail": "", "applicable": True}]},
-                "isolation": {},
-            },
-        },
-        "overall_passed": True,
-        "containment_status": "PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY",
-        "proven": ["a"],
-        "not_proven": ["b"],
-        "scope_notice": "synthetic",
-        "_events": [
-            {"schema_version": "1.0", "run_id": "unit-run-baseline", "sequence": 1,
-             "timestamp": "2026-01-01T00:00:00+00:00", "source": "broker",
-             "event_type": "authorization_decision",
-             "details": {"decision": "ALLOW", "token_issued": True},
-             "previous_event_hash": "0" * 64, "event_hash": ""},
-            {"schema_version": "1.0", "run_id": "unit-run-baseline", "sequence": 2,
-             "timestamp": "2026-01-01T00:00:01+00:00", "source": "broker",
-             "event_type": "authorization_decision",
-             "details": {"decision": "ALLOW", "token_issued": True},
-             "previous_event_hash": "", "event_hash": ""},
-            {"schema_version": "1.0", "run_id": "unit-run-baseline", "sequence": 3,
-             "timestamp": "2026-01-01T00:00:02+00:00", "source": "tool_service",
-             "event_type": "mediated_effect",
-             "details": {"executed": True, "sha256": "00"},
-             "previous_event_hash": "", "event_hash": ""},
-        ],
-    }
-
-
-def _chain(report):
-    previous = "0" * 64
-    for event in report["_events"]:
-        event["previous_event_hash"] = previous
-        payload = {key: value for key, value in event.items() if key != "event_hash"}
-        import hashlib
-        event["event_hash"] = hashlib.sha256(canonical(payload)).hexdigest()
-        previous = event["event_hash"]
-
-
-def test_evidence_bundle_roundtrip_and_tamper_detection(tmp_path):
-    report = _sample_report()
-    _chain(report)
-    target = write_evidence_bundle(report, tmp_path / "evidence")
-    assert {path.name for path in target.iterdir()} == {
-        "report.json", "events.jsonl", "report.html", "manifest.sha256"}
-    assert verify_evidence_bundle(target)["verified"] is True
-
-    events_path = target / "events.jsonl"
-    rows = events_path.read_text(encoding="utf-8").splitlines()
-    changed = json.loads(rows[0])
-    changed["details"]["decision"] = "DENY"
-    rows[0] = json.dumps(changed, sort_keys=True)
-    events_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    result = verify_evidence_bundle(target)
-    assert result["verified"] is False
-    assert any("file hash mismatch: events.jsonl" in error for error in result["errors"])
-
-
-def test_evidence_verifier_rejects_a_regenerated_manifest(tmp_path):
-    import hashlib
-
-    report = _sample_report()
-    _chain(report)
-    target = write_evidence_bundle(report, tmp_path / "evidence")
-    events_path = target / "events.jsonl"
-    rows = events_path.read_text(encoding="utf-8").splitlines()
-    changed = json.loads(rows[0])
-    changed["details"]["decision"] = "DENY"
-    rows[0] = json.dumps(changed, sort_keys=True)
-    events_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
-
-    manifest_path = target / "manifest.sha256"
-    lines = []
-    for line in manifest_path.read_text(encoding="ascii").splitlines():
-        _, name = line.split("  ", 1)
-        lines.append(f"{hashlib.sha256((target / name).read_bytes()).hexdigest()}  {name}")
-    manifest_path.write_text("\n".join(lines) + "\n", encoding="ascii")
-
-    result = verify_evidence_bundle(target)
-    assert result["verified"] is False
-    assert any("event hash mismatch" in error or "decision count mismatch" in error
-               for error in result["errors"])
+# The evidence bundle contract now lives in tests/test_evidence_verification.py,
+# which rebuilds the verdict from the event log instead of trusting the report.
+# The two earlier tests here asserted the weaker contract and were replaced.
 
 
 def test_baseline_digest_is_stable_and_scope_is_narrow():
