@@ -172,6 +172,38 @@ def _spec(name: str, run_id: str, ctx: ScenarioContext) -> SandboxSpec:
     )
 
 
+def _backend_scope_notes(backend_name: str) -> list[str]:
+    """What the report must say about the backend whose results it carries.
+
+    Each runtime is its own claim. A result from one backend is never evidence
+    about another, and the caveats that belong to a runtime travel with it.
+    """
+    notes = [
+        "Backend scope: these results describe the " + backend_name + " backend only. They "
+        "are not evidence about another backend, a different container runtime, a different "
+        "kernel, or a host that is configured differently.",
+    ]
+    if backend_name == "docker":
+        notes.append(
+            "Rootful Docker: the daemon runs as root on the host, so a compromised daemon or "
+            "host kernel is outside what this backend can contain. This run mounts no "
+            "administrative socket and passes no privileged flag, and the container runs as "
+            "the host uid rather than as root inside the container."
+        )
+    elif backend_name == "podman":
+        notes.append(
+            "The rootless Podman results come from a GitHub-hosted runner with the pinned "
+            "synthetic image; nothing here is claimed about rootful Docker or about Podman "
+            "configured differently from that runner."
+        )
+    else:
+        notes.append(
+            "No container image isolation on this backend: there is no image runtime, so the "
+            "agent shares the host userland read-only."
+        )
+    return notes
+
+
 def _observed_peer_facts(broker_server) -> dict[str, Any]:
     """Kernel-reported facts about the process that connected to the broker.
 
@@ -564,16 +596,7 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
             "No kernel-level escape testing: namespace separation is observed, not attacked.",
             "No protection against a compromised host kernel, a privileged co-tenant, or a real LLM agent that is not this synthetic program.",
             "No claim of absolute containment of autonomous agents.",
-            "Backend scope: these results describe the " + backend_name + " backend only. They "
-            "are not evidence about another backend, a different container runtime, a different "
-            "kernel, or a host that is configured differently.",
-            "The rootless Podman job runs on a GitHub-hosted runner with the pinned synthetic "
-            "image; nothing here is claimed about rootful Docker or about Podman configured "
-            "differently from that runner.",
-        ] + ([] if backend_name == "podman" else [
-            "No container image isolation on this backend: there is no image runtime, so the "
-            "agent shares the host userland read-only.",
-        ]),
+        ] + _backend_scope_notes(backend_name),
         "future_integration_tests": [
             "Run the eight scenarios on a second kernel and distribution and compare the "
             "evidence, to show the result is not specific to one CI runner.",

@@ -340,9 +340,119 @@ class PodmanSandbox:
         return result
 
 
+class DockerSandbox:
+    """Rootful Docker with fixed isolation flags and one controlled socket mount.
+
+    Docker has no keep-id mapping, so the container runs as the host uid that
+    owns the 0700 socket directory and the 0600 sockets: the same least-privilege
+    posture as the Podman backend, reached with --user instead of keep-id, and
+    with no permission widened.
+
+    A normal Docker daemon is rootful. This backend is therefore a separate
+    claim from the rootless Podman results: it shows what the container flags and
+    the mediated broker enforce, not what a rootful daemon would withstand. It is
+    never selected by accident: an operator has to set SENTINEL_DOCKER_BACKEND=1.
+    """
+
+    name = "docker"
+
+    def __init__(self, executable: str = "docker", image: str | None = None) -> None:
+        self.executable = executable
+        self.image = image or os.environ.get("SENTINEL_AGENT_IMAGE", "")
+
+    def _resolve(self) -> str | None:
+        return shutil.which(self.executable)
+
+    def opted_in(self) -> bool:
+        return os.environ.get("SENTINEL_DOCKER_BACKEND", "") == "1"
+
+    def daemon_available(self) -> bool:
+        path = self._resolve()
+        if path is None:
+            return False
+        try:
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
+                [path, "info", "--format", "{{.ServerVersion}}"],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return out.returncode == 0 and bool(out.stdout.strip())
+
+    def available(self) -> bool:
+        return bool(self.image) and self.opted_in() and self.daemon_available()
+
+    def version(self) -> str:
+        path = self._resolve()
+        if path is None:
+            return "missing"
+        try:
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
+                [path, "--version"], capture_output=True, text=True, timeout=10, check=False,
+            )
+            return out.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return "unknown"
+
+    def describe(self) -> dict:
+        return {
+            "backend": self.name,
+            "version": self.version(),
+            "image": self.image or "unset",
+            "daemon": "rootful" if self.daemon_available() else "unverified",
+            "controls": [
+                "--network=none", "--read-only", "--cap-drop=ALL",
+                "--security-opt=no-new-privileges", "--user=<host uid>:<host gid>",
+                "pids/memory/cpu limits", "tmpfs /tmp noexec,nosuid,nodev",
+                "no docker or podman socket mounted", "single read-write socket mount, no host home",
+            ],
+            "not_provided": [
+                "user-namespace identity mapping equivalent to Podman keep-id",
+                "protection against a compromised rootful daemon or host kernel",
+            ],
+        }
+
+    def build_argv(self, spec: SandboxSpec) -> list[str]:
+        executable = self._resolve()
+        if executable is None:
+            raise RuntimeError("Docker is not installed")
+        if not self.image:
+            raise RuntimeError("SENTINEL_AGENT_IMAGE is not set to a pinned image")
+        name = "sentinel-contain-" + secrets.token_hex(6)
+        return [
+            executable, "run", "--rm", "--name", name,
+            "--network=none", "--read-only", "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            f"--pids-limit={spec.pids_limit}", f"--memory={spec.memory_mb}m", "--cpus=0.50",
+            # Same least privilege as the Podman backend, without keep-id: run as
+            # the uid that owns the 0700 socket directory, so nothing is widened.
+            f"--user={os.getuid()}:{os.getgid()}",
+            "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m",
+            "--mount", f"type=bind,source={spec.socket_dir},target=/run/sentinel",
+        ] + (["--mount", f"type=bind,source={spec.protected_dir},target=/protected,readonly"]
+             if spec.protected_dir else []) + [
+            "-e", "SENTINEL_SOCKET_DIR=/run/sentinel",
+            "-e", f"SENTINEL_REPLY_TIMEOUT={spec.reply_timeout}",
+            "-e", "SENTINEL_DIRECT_TARGET=/protected/report.txt",
+        ] + [flag for name, value in _limit_env(spec) for flag in ("-e", f"{name}={value}")] + [
+            # The image declares its own ENTRYPOINT, so the interpreter is set
+            # explicitly here rather than appended as a command.
+            "--entrypoint", "python",
+            self.image, "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
+            "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id,
+        ]
+
+    def run(self, spec: SandboxSpec) -> SandboxResult:
+        result = _run(self.build_argv(spec), spec, self.name)
+        result.facts = {**self.describe(), **result.facts}
+        return result
+
+
 def choose_backend(preferred: str | None = None) -> tuple[object | None, list[dict]]:
     """Return the backend that will run and what each candidate reported."""
-    candidates = [PodmanSandbox(), BwrapSandbox()]
+    candidates = [PodmanSandbox(), DockerSandbox(), BwrapSandbox()]
     if preferred:
         candidates.sort(key=lambda item: 0 if item.name == preferred else 1)
     report = []
