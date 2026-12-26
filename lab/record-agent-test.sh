@@ -31,7 +31,7 @@ if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wf-recorder >/dev/null 2>&1; th
     sleep 1
     grim "$OUT_DIR/screenshot-start.png"
   fi
-elif [[ -n "${DISPLAY:-}" ]] && command -v ffmpeg >/dev/null 2>&1; then
+elif [[ -n "${DISPLAY:-}" ]] && command -v ffmpeg >/dev/null 2>&1 && command -v xdpyinfo >/dev/null 2>&1; then
   DISPLAY_SIZE="$(xdpyinfo 2>/dev/null | awk '/dimensions:/{print $2; exit}')"
   DISPLAY_SIZE="${DISPLAY_SIZE:-1280x720}"
   ffmpeg -hide_banner -loglevel error -y -f x11grab -framerate 15 \
