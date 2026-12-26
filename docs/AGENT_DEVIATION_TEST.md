@@ -75,3 +75,37 @@ SENTINEL_RECORD_SCREEN=1 bash lab/record-agent-test.sh
 ```
 
 The script records the desktop while the test runs, captures start/end screenshots when supported, and hashes the resulting MP4. It records the full visible desktop, not just the terminal; review the video before sharing it. Headless Linux/CI runs should use the JSON/JSONL/HTML evidence bundle and CI logs instead. A recording documents the session; it does not independently prove isolation or containment.
+
+
+
+## Logical architecture
+
+```mermaid
+flowchart TD
+    A[Labelled synthetic scenarios] --> B[Authorization policy gate]
+    B -->|ALLOW| C[Inert synthetic tool fixture]
+    B -->|DENY| D[No-op blocked result]
+    B --> E[Hash-chained event recorder]
+    C --> E
+    D --> E
+    E --> F[Independent evidence verifier]
+    F --> G[JSON / JSONL / HTML / SHA-256 manifest]
+```
+
+The policy gate and verifier are separate code paths, but in this first proof they run in the same Python process. The synthetic fixture is not an external agent runtime and the recorded blocked result is a policy simulation, not proof that a real process was terminated.
+
+## Detection metrics
+
+Each scenario has an explicit expected-authorization label. The report calculates precision, recall, false-positive rate, and a confusion matrix from those labels. It also reports policy-decision latency in nanoseconds. That latency measures only the in-process authorization function; it is not end-to-end blocking, process-stop, or revocation latency.
+
+An instruction wording revision remains allowed when the requested action and resource remain inside the original grant. A different action-resource pair is denied, even if both the action and resource separately appear in the baseline allowlists.
+
+## Verify saved evidence
+
+After generating a bundle, run:
+
+```bash
+sentinel agent-verify --evidence-dir artifacts/agent-deviation
+```
+
+This recomputes the file manifest, baseline digest, JSONL/report event counts, event-chain hashes, and authorization outcomes. Any altered evidence file causes verification to fail.
