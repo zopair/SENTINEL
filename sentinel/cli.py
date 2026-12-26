@@ -2,7 +2,7 @@
 import argparse
 import json
 
-from sentinel.agent_deviation import run_agent_deviation_test, write_evidence_bundle
+from sentinel.agent_deviation import run_agent_deviation_test, verify_evidence_bundle, write_evidence_bundle
 
 from sentinel.deception import AdaptiveLabyrinth, LabyrinthConfig
 from sentinel.deception_lab import evaluate_profiles
@@ -50,10 +50,19 @@ def main() -> None:
     agent_test.add_argument("--output-dir", default="artifacts/agent-deviation")
     agent_test.add_argument("--run-id", default="sentinel-agent-deviation-001")
 
+    agent_verify = sub.add_parser("agent-verify", help="independently verify a saved synthetic evidence bundle")
+    agent_verify.add_argument("--evidence-dir", required=True)
+
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args()
+    if args.command == "agent-verify":
+        result = verify_evidence_bundle(args.evidence_dir)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if not result["verified"]:
+            raise SystemExit(1)
+        return
     if args.command == "agent-test":
         result = run_agent_deviation_test(args.scenario, run_id=args.run_id)
         output_dir = write_evidence_bundle(result, args.output_dir)
