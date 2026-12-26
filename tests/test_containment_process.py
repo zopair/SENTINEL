@@ -217,3 +217,37 @@ def test_a_failed_run_prints_its_diagnostics_to_stderr():
     assert excinfo.value.code == 1
     assert "scenario baseline: FAILED" in stderr.getvalue()
     assert "Error: no such file: /agent/agent_process.py" in stderr.getvalue()
+
+
+def test_peer_namespace_facts_come_from_a_connection_when_no_request_was_recorded():
+    from sentinel.containment.harness import _observed_peer_facts
+
+    class _Stub:
+        requests = []
+        connections = [{"peer": {"pid": 42},
+                        "peer_facts": {"namespaces": {"pid": "111", "net": "222"}}}]
+
+    facts = _observed_peer_facts(_Stub())
+    assert facts["namespaces"]["pid"] == "111"
+    assert facts["namespaces"]["net"] == "222"
+
+
+def test_peer_namespace_facts_prefer_the_request_that_carried_a_decision():
+    from sentinel.containment.harness import _observed_peer_facts
+
+    class _Stub:
+        requests = [{"peer_facts": {"namespaces": {"pid": "999"}}}]
+        connections = [{"peer_facts": {"namespaces": {"pid": "111"}}}]
+
+    assert _observed_peer_facts(_Stub())["namespaces"]["pid"] == "999"
+
+
+def test_peer_namespace_facts_are_empty_without_a_namespace_observation():
+    from sentinel.containment.harness import _observed_peer_facts
+
+    class _Stub:
+        requests = []
+        connections = [{"peer_facts": {}}]
+
+    assert _observed_peer_facts(_Stub()) == {}
+

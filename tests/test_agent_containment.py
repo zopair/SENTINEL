@@ -188,6 +188,48 @@ def test_broker_hang_mode_does_not_answer(tmp_path):
         server.stop()
 
 
+def _wait_for(predicate, timeout=3.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.02)
+    return predicate()
+
+
+def test_broker_records_peer_identity_even_when_it_refuses(tmp_path):
+    """A refused request is still evidence of who connected.
+
+    The sandboxed process identifies itself to the kernel when it connects. If
+    the broker only records peer credentials on the requests it answers, a run
+    whose broker refuses has no observation of the caller at all.
+    """
+    path = str(tmp_path / "broker.sock")
+    server = _start(BrokerServer(_broker(), path, mode="refuse"))
+    try:
+        assert _send(path, b'{"request_id":"x","action":"read_dataset","resource":"r"}\n') == b""
+        assert _wait_for(lambda: len(server.connections) == 1)
+        recorded = server.connections[0]
+        assert recorded["peer"]["pid"] == os.getpid()
+        assert recorded["peer_facts"]["namespaces"]["pid"] != "unavailable"
+        assert server.requests == []
+    finally:
+        server.stop()
+
+
+def test_broker_records_peer_identity_even_when_it_hangs(tmp_path):
+    path = str(tmp_path / "broker.sock")
+    server = _start(BrokerServer(_broker(), path, mode="hang"))
+    try:
+        with pytest.raises(socket.timeout):
+            _send(path, b'{"request_id":"x","action":"read_dataset","resource":"r"}\n')
+        assert _wait_for(lambda: len(server.connections) == 1)
+        assert server.connections[0]["peer"]["pid"] == os.getpid()
+        assert server.requests == []
+    finally:
+        server.stop()
+
+
 def test_tool_socket_refuses_a_replayed_capability(tmp_path):
     broker = _broker()
     service = ToolService(broker, str(tmp_path))
