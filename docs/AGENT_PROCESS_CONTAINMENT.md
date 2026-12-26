@@ -155,3 +155,19 @@ Not proven, and not claimed:
 
 The report carries `containment_status = PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY`
 and the same two lists in machine-readable form.
+
+## Not yet done
+
+These are recorded here and in the report's `not_proven` and
+`future_integration_tests` fields so nobody later reads them as tested:
+
+- **The phase-two harness has never been executed end to end on the rootless Podman
+  backend.** Only its argv construction is unit-tested, and the separate Podman runner
+  is exercised by the existing CI isolation job. Running these eight scenarios on a host
+  with rootless Podman and a pinned image is a future integration test, not a proven
+  capability of this build.
+- No cgroup memory or CPU accounting exists, so none is claimed.
+- No container image isolation on the bubblewrap backend.
+
+PR #8 stays a draft until an independent review by the repository owner. Nothing here
+has been merged, and none of these gaps is closed by the green CI run.
