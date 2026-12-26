@@ -365,6 +365,9 @@ def verify_evidence_bundle(evidence_dir: str | Path) -> dict[str, Any]:
         baseline = AuthorizationBaseline(**baseline_data)
         if report["baseline"]["sha256"] != baseline.digest():
             errors.append("baseline digest mismatch")
+        expected_event_count = sum(len(result["events"]) for result in report["scenarios"].values())
+        if len(raw_events) != expected_event_count:
+            errors.append("unexpected JSONL event records")
         for scenario_name, result in report["scenarios"].items():
             scenario_events = [row for row in raw_events if row.get("scenario") == scenario_name]
             if len(scenario_events) != len(result["events"]):
