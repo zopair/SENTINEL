@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -102,3 +103,17 @@ def test_saved_evidence_bundle_can_be_verified_and_tampering_detected(tmp_path):
     tampered = verify_evidence_bundle(target)
     assert tampered["verified"] is False
     assert any("file hash mismatch: events.jsonl" in error for error in tampered["errors"])
+
+    # Even if an operator regenerates the local manifest, JSONL must still
+    # match the report's separately stored event payload.
+    manifest_path = target / "manifest.sha256"
+    lines = manifest_path.read_text(encoding="ascii").splitlines()
+    new_digest = hashlib.sha256(events_path.read_bytes()).hexdigest()
+    lines = [
+        f"{new_digest}  events.jsonl" if line.endswith("  events.jsonl") else line
+        for line in lines
+    ]
+    manifest_path.write_text("\\n".join(lines) + "\\n", encoding="ascii")
+    rehashed = verify_evidence_bundle(target)
+    assert rehashed["verified"] is False
+    assert any("JSONL/report event content mismatch" in error for error in rehashed["errors"])
