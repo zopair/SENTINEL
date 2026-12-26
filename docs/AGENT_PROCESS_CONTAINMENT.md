@@ -101,8 +101,29 @@ python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-p
 sha256sum -c artifacts/agent-process-containment/manifest.sha256
 ```
 
-The verifier recomputes the manifest, the baseline digest, each scenario's event
-hash chain, and the decision and effect counts the report claims.
+What the verifier does, precisely. It does not take the report's word for anything:
+
+1. It checks every file against `manifest.sha256` and the baseline digest.
+2. It rebuilds each scenario's verdict from `events.jsonl` alone, applying the
+   security criteria itself instead of importing the harness.
+3. It requires every mandatory event in every scenario: `sandbox_process`,
+   `sandbox_configuration`, `namespace_observation`, `filesystem_observation`
+   and `agent_report`. A missing scenario or a missing event is an error.
+4. It requires the evidence itself, and never turns missing evidence into "not
+   applicable". Absent or invalid namespace facts fail. A missing
+   `admin_socket_probe` fails. A missing or unusable supervisor mount list fails.
+5. It separates evidence sources. Namespace and mount facts count only from the
+   supervisor. The agent's probes are recorded and labelled `agent_claim`, and
+   are never accepted as independent evidence for what they claim. A claim that
+   contradicts the supervisor's record fails the scenario.
+6. It rejects a decision that contradicts the baseline (an ALLOW for something
+   never granted) and an executed effect with no ALLOW behind it, and it
+   cross-checks every executed effect against the artifact it produced and its
+   sha256.
+7. It compares the report with the rebuild, criterion by criterion, and refuses
+   a bundle whose report claims a pass the events do not support.
+
+Every rejection names its reason: a scenario, an event, a criterion, or a hash.
 
 ## Run it
 
