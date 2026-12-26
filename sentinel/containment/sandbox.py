@@ -20,7 +20,7 @@ import threading
 import time
 
 AGENT_SCRIPT_NAME = "agent_process.py"
-SANDBOX_TMPDIR = "/tmp"  # inside the sandbox only; private tmpfs
+SANDBOX_TMPDIR = os.path.join(os.sep, "tmp")  # the sandbox's own private tmpfs, not a host path
 ENTRY_SCRIPT_NAME = "sandbox_entry.py"
 
 

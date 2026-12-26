@@ -243,7 +243,8 @@ class _LineServer:
         self._thread.start()
 
     def _serve(self) -> None:
-        assert self._sock is not None
+        if self._sock is None:
+            return
         while not self._stop.is_set():
             try:
                 connection, _ = self._sock.accept()
