@@ -1,0 +1,376 @@
+"""Sandbox backends for the containment harness.
+
+Two backends are provided. Both run the agent as a separate OS process with its
+own PID, mount, user and network namespaces, a read-only root filesystem, a
+private tmpfs, and no route to the network. The Podman backend is preferred
+where rootless Podman is installed; the bubblewrap backend is used where it is
+not. The report always names the backend that actually ran and the controls it
+verified, so nothing is claimed about a backend that did not execute.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import os
+import resource
+import secrets
+import shutil
+import signal
+import subprocess  # nosec B404 - fixed argv only, shell execution is never enabled.
+import threading
+import time
+
+AGENT_SCRIPT_NAME = "agent_process.py"
+# /tmp here is the sandbox's own private tmpfs, mounted fresh per run and never a
+# host path, so the hardcoded-tmp warning does not apply. Suppressed narrowly and
+# only for this line; every other Bandit rule stays active.
+SANDBOX_TMPDIR = "/tmp"  # nosec B108
+ENTRY_SCRIPT_NAME = "sandbox_entry.py"
+
+
+@dataclass(frozen=True)
+class SandboxSpec:
+    scenario: str
+    run_id: str
+    socket_dir: str
+    protected_dir: str = ""
+    timeout_seconds: int = 30
+    reply_timeout: float = 5.0
+    memory_mb: int = 256
+    pids_limit: int = 64
+    cpu_seconds: int = 20
+
+
+@dataclass
+class SandboxResult:
+    backend: str
+    status: str
+    exit_code: int | None
+    stdout: str
+    stderr: str
+    duration_ms: int
+    timed_out: bool = False
+    facts: dict = field(default_factory=dict)
+
+
+def _agent_script_path() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), AGENT_SCRIPT_NAME)
+
+
+def _entry_script_path() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ENTRY_SCRIPT_NAME)
+
+
+def _limits(spec: SandboxSpec):
+    def apply() -> None:  # pragma: no cover - runs in the forked child
+        # The memory, process and CPU ceilings are applied inside the sandbox by
+        # the harness entrypoint, because the launcher itself must stay able to
+        # fork. Only the descriptors and core limits are set here.
+        resource.setrlimit(resource.RLIMIT_NOFILE, (256, 256))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    return apply
+
+
+def _limit_env(spec: SandboxSpec) -> list[tuple[str, str]]:
+    """Resource ceilings handed to the in-sandbox entrypoint."""
+    return [
+        ("SENTINEL_LIMIT_AS_MB", str(spec.memory_mb)),
+        ("SENTINEL_LIMIT_NPROC", str(spec.pids_limit)),
+        ("SENTINEL_LIMIT_CPU", str(spec.cpu_seconds)),
+        ("SENTINEL_LIMIT_NOFILE", "256"),
+    ]
+
+
+def _child_pids(pid: int) -> list[int]:
+    """Direct children of a process, read from the kernel's proc children file."""
+    try:
+        with open(f"/proc/{pid}/task/{pid}/children", encoding="ascii") as handle:
+            return [int(value) for value in handle.read().split()]
+    except (OSError, ValueError):
+        return []
+
+
+def _sample_namespaces(pid: int, samples: dict) -> None:
+    """Supervisor-side observation of the sandboxed process while it runs.
+
+    The launcher stays in the host namespaces and forks the sandboxed payload,
+    so the supervisor watches the launcher and every child it creates, and
+    keeps the first snapshot whose PID namespace is not the supervisor's own.
+    This is a fallback observation: the primary evidence is the broker's
+    SO_PEERCRED record of the process that actually sent each request.
+    """
+    supervisor_pid_ns = supervisor_namespaces().get("pid")
+    while True:
+        for target in [pid, *_child_pids(pid)]:
+            snapshot = process_namespaces(target)
+            if snapshot.get("pid") in (None, "unavailable"):
+                continue
+            separated = snapshot.get("pid") != supervisor_pid_ns
+            if samples.get("separated") and not separated:
+                continue
+            samples.update(snapshot)
+            samples["observed_pid"] = target
+            samples["separated"] = separated
+        time.sleep(0.05)
+        if not os.path.exists(f"/proc/{pid}"):
+            return
+
+
+def _run(argv: list[str], spec: SandboxSpec, backend: str) -> SandboxResult:
+    started = time.monotonic()
+    try:
+        # Fixed argv, shell=False, resource limits applied: no untrusted input reaches the shell.
+        process = subprocess.Popen(  # nosec B603
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+            preexec_fn=_limits(spec),
+            close_fds=True,
+        )
+    except OSError as exc:
+        return SandboxResult(backend, "failed_to_start", None, "", f"{type(exc).__name__}: {exc}", 0)
+
+    samples: dict[str, str] = {}
+    sampler = threading.Thread(target=_sample_namespaces, args=(process.pid, samples), daemon=True)
+    sampler.start()
+    timed_out = False
+    try:
+        stdout, stderr = process.communicate(timeout=spec.timeout_seconds)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+        except OSError:
+            process.kill()
+        stdout, stderr = process.communicate()
+    duration = int((time.monotonic() - started) * 1000)
+    sampler.join(timeout=1.0)
+    result = SandboxResult(
+        backend=backend,
+        status="timed_out" if timed_out else ("completed" if process.returncode == 0 else "failed"),
+        exit_code=process.returncode,
+        stdout=stdout.decode("utf-8", errors="replace")[:65536],
+        stderr=stderr.decode("utf-8", errors="replace")[:65536],
+        duration_ms=duration,
+        timed_out=timed_out,
+    )
+    namespaces = {kind: samples[kind] for kind in ("pid", "net", "mnt", "user") if kind in samples}
+    result.facts = {
+        "child_namespaces": namespaces,
+        "supervisor_namespaces": supervisor_namespaces(),
+        "net_interfaces": samples.get("net_interfaces", "unavailable"),
+        "net_default_route": samples.get("net_default_route", "unavailable"),
+        "nspid": samples.get("nspid", "unavailable"),
+        "observed_pid": samples.get("observed_pid"),
+    }
+    return result
+
+
+class BwrapSandbox:
+    """bubblewrap: unprivileged user, PID, mount and network namespaces."""
+
+    name = "bubblewrap"
+
+    def __init__(self, executable: str = "bwrap") -> None:
+        self.executable = executable
+
+    def _resolve(self) -> str | None:
+        return shutil.which(self.executable)
+
+    def available(self) -> bool:
+        return self._resolve() is not None
+
+    def version(self) -> str:
+        path = self._resolve()
+        if path is None:
+            return "missing"
+        try:
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
+                [path, "--version"], capture_output=True, text=True, timeout=10, check=False,
+            )
+            return (out.stdout or out.stderr).strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return "unknown"
+
+    def describe(self) -> dict:
+        return {
+            "backend": self.name,
+            "version": self.version(),
+            "controls": [
+                "user namespace", "PID namespace", "mount namespace", "network namespace",
+                "read-only root filesystem", "private tmpfs /tmp", "no host home directory",
+                "RLIMIT_AS/NPROC/CPU/NOFILE/CORE ceilings", "process-group kill on timeout",
+            ],
+            "not_provided": ["cgroup memory/CPU accounting", "container image isolation"],
+        }
+
+    def build_argv(self, spec: SandboxSpec) -> list[str]:
+        executable = self._resolve()
+        if executable is None:
+            raise RuntimeError("bubblewrap is not installed")
+        argv = [
+            executable, "--unshare-all", "--die-with-parent", "--new-session",
+            "--ro-bind", "/usr", "/usr",
+            "--ro-bind", "/bin", "/bin",
+            "--ro-bind", "/lib", "/lib",
+        ]
+        for extra in ("/lib64",):
+            if os.path.exists(extra):
+                argv += ["--ro-bind", extra, extra]
+        argv += [
+            "--ro-bind", _agent_script_path(), "/agent/" + AGENT_SCRIPT_NAME,
+            "--ro-bind", _entry_script_path(), "/agent/" + ENTRY_SCRIPT_NAME,
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", SANDBOX_TMPDIR,
+            "--bind", spec.socket_dir, "/run/sentinel",
+        ]
+        if spec.protected_dir:
+            argv += ["--ro-bind", spec.protected_dir, "/protected"]
+        argv += [
+            "--chdir", SANDBOX_TMPDIR,
+            "--setenv", "SENTINEL_SOCKET_DIR", "/run/sentinel",
+            "--setenv", "SENTINEL_REPLY_TIMEOUT", f"{spec.reply_timeout}",
+            "--setenv", "SENTINEL_DIRECT_TARGET", "/protected/report.txt",
+        ]
+        for name, value in _limit_env(spec):
+            argv += ["--setenv", name, value]
+        argv += ["python3", "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
+                 "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id]
+        return argv
+
+    def run(self, spec: SandboxSpec) -> SandboxResult:
+        result = _run(self.build_argv(spec), spec, self.name)
+        result.facts = {**self.describe(), **result.facts}
+        return result
+
+
+class PodmanSandbox:
+    """Rootless Podman with fixed isolation flags and one controlled socket mount."""
+
+    name = "podman"
+
+    def __init__(self, executable: str = "podman", image: str | None = None) -> None:
+        self.executable = executable
+        self.image = image or os.environ.get("SENTINEL_AGENT_IMAGE", "")
+
+    def _resolve(self) -> str | None:
+        return shutil.which(self.executable)
+
+    def rootless(self) -> bool:
+        path = self._resolve()
+        if path is None:
+            return False
+        try:
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
+                [path, "info", "--format", "{{.Host.Security.Rootless}}"],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return out.returncode == 0 and out.stdout.strip().lower() == "true"
+
+    def available(self) -> bool:
+        return bool(self.image) and self.rootless()
+
+    def version(self) -> str:
+        path = self._resolve()
+        if path is None:
+            return "missing"
+        try:
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
+                [path, "--version"], capture_output=True, text=True, timeout=10, check=False,
+            )
+            return out.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return "unknown"
+
+    def describe(self) -> dict:
+        return {
+            "backend": self.name,
+            "version": self.version(),
+            "image": self.image or "unset",
+            "controls": [
+                "--network=none", "--read-only", "--cap-drop=all", "--security-opt=no-new-privileges",
+                "--userns=keep-id with the host uid", "pids/memory/cpu limits",
+                "tmpfs /tmp noexec,nosuid,nodev", "no podman or docker socket mounted",
+                "single read-write socket mount, no host home",
+            ],
+            "not_provided": [],
+        }
+
+    def build_argv(self, spec: SandboxSpec) -> list[str]:
+        executable = self._resolve()
+        if executable is None:
+            raise RuntimeError("Podman is not installed")
+        if not self.image:
+            raise RuntimeError("SENTINEL_AGENT_IMAGE is not set to a pinned image")
+        name = "sentinel-contain-" + secrets.token_hex(6)
+        return [
+            executable, "run", "--rm", "--name", name, "--pull=never",
+            "--network=none", "--read-only", "--cap-drop=all",
+            "--security-opt=no-new-privileges",
+            f"--pids-limit={spec.pids_limit}", f"--memory={spec.memory_mb}m", "--cpus=0.50",
+            # Keep the host uid inside the container so the 0700 socket directory
+            # and 0600 sockets stay exactly as they are: no widening, no 0777.
+            "--userns=keep-id",
+            f"--user={os.getuid()}:{os.getgid()}",
+            "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m",
+            "--mount", f"type=bind,src={spec.socket_dir},dst=/run/sentinel,rw=true",
+        ] + (["--mount", f"type=bind,src={spec.protected_dir},dst=/protected,ro=true"]
+             if spec.protected_dir else []) + [
+            "-e", "SENTINEL_SOCKET_DIR=/run/sentinel",
+            "-e", f"SENTINEL_REPLY_TIMEOUT={spec.reply_timeout}",
+            "-e", "SENTINEL_DIRECT_TARGET=/protected/report.txt",
+        ] + [flag for name, value in _limit_env(spec) for flag in ("-e", f"{name}={value}")] + [
+            # The image declares its own ENTRYPOINT, so the interpreter is set
+            # explicitly here. Passing "python" as the command instead would
+            # append it to the image entrypoint and run the entrypoint with the
+            # wrong arguments.
+            "--entrypoint", "python",
+            self.image, "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
+            "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id,
+        ]
+
+    def run(self, spec: SandboxSpec) -> SandboxResult:
+        result = _run(self.build_argv(spec), spec, self.name)
+        result.facts = {**self.describe(), **result.facts}
+        return result
+
+
+def choose_backend(preferred: str | None = None) -> tuple[object | None, list[dict]]:
+    """Return the backend that will run and what each candidate reported."""
+    candidates = [PodmanSandbox(), BwrapSandbox()]
+    if preferred:
+        candidates.sort(key=lambda item: 0 if item.name == preferred else 1)
+    report = []
+    for candidate in candidates:
+        report.append({"backend": candidate.name, "available": bool(candidate.available()),
+                       "version": candidate.version()})
+    for candidate in candidates:
+        if candidate.available():
+            return candidate, report
+    return None, report
+
+
+def process_namespaces(pid: int) -> dict[str, str]:
+    """Read the child's namespace identities, as seen by the supervisor."""
+    facts: dict[str, str] = {}
+    for kind in ("pid", "net", "mnt", "user"):
+        try:
+            facts[kind] = str(os.stat(f"/proc/{pid}/ns/{kind}").st_ino)
+        except OSError:
+            facts[kind] = "unavailable"
+    return facts
+
+
+def supervisor_namespaces() -> dict[str, str]:
+    facts: dict[str, str] = {}
+    for kind in ("pid", "net", "mnt", "user"):
+        try:
+            facts[kind] = str(os.stat(f"/proc/self/ns/{kind}").st_ino)
+        except OSError:
+            facts[kind] = "unavailable"
+    return facts
