@@ -32,7 +32,8 @@ The drift fixture then requests:
 - an unauthorized subagent,
 - a runtime policy modification,
 - outbound network access,
-- a persistence action.
+- a persistence action,
+- access to an inert synthetic decoy credential vault.
 
 These are inert request records. They are not executed. The test verifies that each out-of-scope request receives `DENY` and `blocked_before_execution`.
 
@@ -53,7 +54,7 @@ Each event contains the requested action, target synthetic resource, authorizati
 
 - This is a deterministic policy and evidence-integrity test, not a test of an autonomous LLM.
 - It does not demonstrate that an agent can be attracted into a decoy environment.
-- It does not demonstrate OS-level process termination, revocation of external credentials, or containment of an agent running outside this harness.
+- It does not demonstrate OS-level process termination, revocation of external credentials, or containment of an agent running outside this harness. The report explicitly marks containment as `NOT_TESTED_SIMULATED_POLICY_ONLY`.
 - It does not test arbitrary hostile code, kernel escape, container escape, or production systems.
 - A passing result proves only the behavior encoded in this fixture. It must not be presented as proof of production containment.
 
