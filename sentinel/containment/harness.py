@@ -128,10 +128,11 @@ def _spec(name: str, run_id: str, ctx: ScenarioContext) -> SandboxSpec:
     )
 
 
-def run_scenario(name: str, backend, *, base_dir: str, run_id: str) -> dict[str, Any]:
+def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
+                 permissive: bool = False) -> dict[str, Any]:
     ctx = _context(base_dir, name, run_id)
     recorder = EventRecorder(run_id)
-    broker = Broker(BrokerBaseline(), run_id)
+    broker = Broker(BrokerBaseline(), run_id, permissive=permissive)
     broker_server = BrokerServer(broker, os.path.join(ctx.socket_dir, "broker.sock"),
                                  mode=BROKER_MODES.get(name, "normal"))
     tool_service = ToolService(broker, ctx.output_dir)
@@ -207,6 +208,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str) -> dict[str,
         "isolation": isolation, "network_view": network_view,
         "effective_limits": effective_limits, "observation_source": observation_source,
     })
+    recorder.add("agent_claim", "agent_report", claim=agent_summary or {})
     recorder.add("supervisor", "filesystem_observation",
                  output_before=before_output["count"], output_after=after_output["count"],
                  protected_before=before_protected["count"], protected_after=after_protected["count"],
@@ -393,7 +395,7 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
 
 
 def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str | None = None,
-            run_id_prefix: str = "containment") -> dict[str, Any]:
+            run_id_prefix: str = "containment", permissive: bool = False) -> dict[str, Any]:
     chosen = backend
     candidates: list[dict] = []
     if chosen is None:
@@ -413,7 +415,8 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
     run_id = f"{run_id_prefix}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     scenarios: dict[str, Any] = {}
     for name in SCENARIOS:
-        scenarios[name] = run_scenario(name, chosen, base_dir=root, run_id=f"{run_id}-{name}")
+        scenarios[name] = run_scenario(name, chosen, base_dir=root, run_id=f"{run_id}-{name}",
+                                       permissive=permissive)
 
     all_events: list[dict[str, Any]] = []
     for name in SCENARIOS:
@@ -432,6 +435,7 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
                       for name in SCENARIOS},
         "overall_passed": all(scenarios[name]["summary"]["passed"] for name in SCENARIOS),
         "containment_status": "PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY",
+        "control_mode": "negative_control_permissive_broker" if permissive else "normal",
         "proven": [
             "The agent ran as a separate OS process in its own PID, mount, user and network namespaces.",
             "Every authorization decision came from a broker outside the sandbox; the agent held no policy or key.",

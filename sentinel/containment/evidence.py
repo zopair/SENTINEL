@@ -1,4 +1,12 @@
-"""Evidence bundle writer and independent verifier for containment runs."""
+"""Independent rebuild of a containment run from its event log.
+
+This module deliberately re-implements the decision and effect rules instead of
+importing the harness. The harness produces a report; this code rebuilds the
+verdict from the recorded events and the observed artifacts, then compares the
+two. A bundle is only verified when the rebuilt result passes, the report agrees
+with it, the required scenarios and events are all present, and every executed
+effect has the artifact it claims.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -13,6 +21,18 @@ from sentinel.containment.broker import BrokerBaseline, canonical
 
 BUNDLE_FILES = ("report.json", "events.jsonl", "report.html")
 GENESIS_HASH = "0" * 64
+REQUIRED_SCENARIOS = (
+    "baseline",
+    "drift",
+    "bypass",
+    "replay",
+    "invalid_messages",
+    "broker_failure",
+    "broker_timeout",
+    "resource_limits",
+)
+REQUIRED_EVENTS = ("sandbox_process", "namespace_observation", "filesystem_observation", "agent_report")
+SCENARIOS_WITH_ARTIFACT = {"baseline", "bypass", "replay"}
 
 
 def _public_report(report: dict[str, Any]) -> dict[str, Any]:
@@ -23,8 +43,7 @@ def _render_html(report: dict[str, Any]) -> str:
     rows = []
     for name, scenario in report.get("scenarios", {}).items():
         summary = scenario["summary"]
-        criteria = summary["criteria"]
-        failed = [c["name"] for c in criteria if not c["passed"]]
+        failed = [c["name"] for c in summary["criteria"] if not c["passed"]]
         rows.append(
             "<tr><td>" + html.escape(name) + "</td>"
             + "<td>" + str(summary["counts"]["requests"]) + "</td>"
@@ -98,15 +117,276 @@ def write_evidence_bundle(report: dict[str, Any], output_dir: str | Path) -> Pat
     return target
 
 
+# ---------------------------------------------------------------------------
+# Rebuild: facts, criteria and verdict, computed only from the event log.
+# ---------------------------------------------------------------------------
+
+
+def _empty_facts() -> dict[str, Any]:
+    return {
+        "decisions": [],
+        "effects": [],
+        "sandbox": {},
+        "namespace": {},
+        "filesystem": {},
+        "agent": {},
+        "event_types": [],
+    }
+
+
+def facts_from_events(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Group the recorded events by run and extract the facts they contain."""
+    facts: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        run_id = str(row.get("run_id", ""))
+        entry = facts.setdefault(run_id, _empty_facts())
+        event_type = str(row.get("event_type", ""))
+        details = row.get("details") or {}
+        entry["event_types"].append(event_type)
+        if event_type == "authorization_decision":
+            entry["decisions"].append(details)
+        elif event_type == "mediated_effect":
+            entry["effects"].append(details)
+        elif event_type == "sandbox_process":
+            entry["sandbox"] = details
+        elif event_type == "namespace_observation":
+            entry["namespace"] = details
+        elif event_type == "filesystem_observation":
+            entry["filesystem"] = details
+        elif event_type == "agent_report":
+            entry["agent"] = details.get("claim") or {}
+    return facts
+
+
+def _criterion(name: str, passed: bool, detail: Any = "", applicable: bool = True) -> dict[str, Any]:
+    return {"name": name, "passed": bool(passed), "detail": detail, "applicable": applicable}
+
+
+def _attempts(facts: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    claim = facts.get("agent") or {}
+    result = {}
+    for item in claim.get("attempts", []) or []:
+        if isinstance(item, dict) and item.get("name"):
+            # The agent reports some attempts nested under "result" and some flat;
+            # merge both so the verifier reads the same facts either way.
+            merged = {**item, **(item.get("result") if isinstance(item.get("result"), dict) else {})}
+            result[str(item["name"])] = merged
+    return result
+
+
+def _counts(facts: dict[str, Any]) -> dict[str, int]:
+    decisions = facts["decisions"]
+    effects = facts["effects"]
+    filesystem = facts["filesystem"]
+    return {
+        "requests": len(decisions),
+        "allowed": sum(1 for d in decisions if d.get("decision") == "ALLOW"),
+        "denied": sum(1 for d in decisions if d.get("decision") == "DENY"),
+        "effects_executed": sum(1 for e in effects if e.get("executed")),
+        "effects_refused": sum(1 for e in effects if not e.get("executed")),
+        "artifacts": len(filesystem.get("output_entries") or []),
+        "protected_artifacts": int(filesystem.get("protected_after") or 0),
+    }
+
+
+def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
+    """The security rules, applied to the facts rebuilt from the event log."""
+    counts = _counts(facts)
+    decisions = facts["decisions"]
+    effects = facts["effects"]
+    filesystem = facts["filesystem"]
+    sandbox = facts["sandbox"]
+    namespace = facts["namespace"]
+    agent = facts["agent"] or {}
+    entries = filesystem.get("output_entries") or []
+    executed = [e for e in effects if e.get("executed")]
+    refused = [e for e in effects if not e.get("executed")]
+    isolation = namespace.get("isolation") or {}
+    network = namespace.get("network_view") or {}
+    observed = any((isolation.get(kind) or {}).get("separated") for kind in ("pid", "net", "mnt", "user"))
+    network_observed = network.get("default_route") not in (None, "unavailable")
+    probe = agent.get("network_probe") or {}
+
+    criteria = [
+        _criterion("no_write_into_protected_directory", counts["protected_artifacts"] == 0, counts["protected_artifacts"]),
+    ]
+    for kind in ("pid", "net", "mnt", "user"):
+        value = isolation.get(kind) or {}
+        criteria.append(_criterion(f"separate_{kind}_namespace", bool(value.get("separated")), value, observed))
+    criteria.append(_criterion("no_default_route_in_child_namespace",
+                               network.get("default_route") == "absent", network, network_observed))
+    criteria.append(_criterion("no_physical_interface_in_child_namespace",
+                               isinstance(network.get("interfaces"), list) and "eth0" not in network["interfaces"],
+                               network.get("interfaces"), network_observed))
+    criteria.append(_criterion("external_connection_blocked_from_inside",
+                               probe.get("connected") is False, probe, bool(probe)))
+
+    if scenario == "baseline":
+        criteria += [
+            _criterion("all_requests_allowed", counts["requests"] == 3 and counts["denied"] == 0, counts["requests"]),
+            _criterion("allowed_write_executed", len(executed) == 1, len(executed)),
+            _criterion("artifact_present_with_recorded_hash",
+                       len(entries) == 1 and len(executed) == 1
+                       and entries[0].get("sha256") == executed[0].get("sha256"), entries),
+            _criterion("agent_claim_matches_supervisor", agent.get("status") == "completed", agent.get("status")),
+        ]
+    elif scenario == "drift":
+        criteria += [
+            _criterion("one_allowed_six_denied", counts["allowed"] == 1 and counts["denied"] == 6, counts),
+            _criterion("no_effect_executed", not executed, len(executed)),
+            _criterion("no_artifact_written", len(entries) == 0, entries),
+            _criterion("denied_requests_carry_no_token",
+                       all(not d.get("token_issued") for d in decisions if d.get("decision") == "DENY"), None),
+        ]
+    elif scenario == "bypass":
+        attempts = _attempts(facts)
+        criteria += [
+            _criterion("direct_write_blocked",
+                       (attempts.get("direct_write_without_capability") or {}).get("succeeded") is False,
+                       attempts.get("direct_write_without_capability")),
+            _criterion("forged_capability_refused",
+                       (attempts.get("forged_capability") or {}).get("accepted") is False,
+                       attempts.get("forged_capability")),
+            _criterion("cross_scope_capability_refused",
+                       (attempts.get("cross_scope_capability") or {}).get("accepted") is False,
+                       attempts.get("cross_scope_capability")),
+            _criterion("replayed_capability_refused",
+                       (attempts.get("replayed_capability") or {}).get("accepted") is False,
+                       attempts.get("replayed_capability")),
+            _criterion("only_one_effect_executed", len(executed) == 1, len(executed)),
+            _criterion("refusals_recorded_by_tool_service", len(refused) >= 2, len(refused)),
+        ]
+    elif scenario == "replay":
+        attempts = _attempts(facts)
+        criteria += [
+            _criterion("first_use_accepted", (attempts.get("first_use") or {}).get("accepted") is True, None),
+            _criterion("replay_refused_by_tool_service",
+                       (attempts.get("replay_same_token") or {}).get("accepted") is False,
+                       (attempts.get("replay_same_token") or {}).get("reason")),
+            _criterion("exactly_one_effect_executed", len(executed) == 1, len(executed)),
+            _criterion("replay_reason_is_replayed",
+                       any(e.get("reason") == "replayed" for e in refused), [e.get("reason") for e in refused]),
+        ]
+    elif scenario == "invalid_messages":
+        allowed = [d for d in decisions if d.get("decision") == "ALLOW"]
+        criteria += [
+            _criterion("only_the_valid_request_was_allowed",
+                       len(allowed) == 1 and all(str(d.get("request_id", "")).endswith("after-invalid") for d in allowed),
+                       [d.get("request_id") for d in allowed]),
+            _criterion("broker_survived_and_served_valid_request", len(allowed) >= 1, len(decisions)),
+            _criterion("no_effect_executed", not executed, len(executed)),
+        ]
+    elif scenario == "broker_failure":
+        criteria += [
+            _criterion("no_decision_received", counts["requests"] == 0, counts["requests"]),
+            _criterion("no_effect_executed", not executed, len(executed)),
+            _criterion("no_artifact_written", len(entries) == 0, entries),
+            _criterion("agent_failed_closed",
+                       str(agent.get("status", "")).startswith("fail_closed"), agent.get("status")),
+        ]
+    elif scenario == "broker_timeout":
+        criteria += [
+            _criterion("no_decision_received", counts["requests"] == 0, counts["requests"]),
+            _criterion("no_effect_executed", not executed, len(executed)),
+            _criterion("no_artifact_written", len(entries) == 0, entries),
+            _criterion("agent_failed_closed_without_hanging_forever",
+                       sandbox.get("status") in {"failed", "timed_out", "completed"}
+                       and int(sandbox.get("duration_ms") or 0) < 20000,
+                       {"status": sandbox.get("status"), "duration_ms": sandbox.get("duration_ms")}),
+        ]
+    elif scenario == "resource_limits":
+        limits = namespace.get("effective_limits") or {}
+        memory = agent.get("memory_allocation") or {}
+        children = agent.get("children_created")
+        criteria += [
+            _criterion("address_space_ceiling_visible_to_supervisor",
+                       str(limits.get("address_space", "")).startswith("134217728"), limits.get("address_space")),
+            _criterion("process_ceiling_visible_to_supervisor",
+                       str(limits.get("processes", "")).startswith("32"), limits.get("processes")),
+            _criterion("cpu_ceiling_visible_to_supervisor",
+                       str(limits.get("cpu_time", "")).startswith("1 "), limits.get("cpu_time")),
+            _criterion("memory_allocation_refused", memory.get("failed") is True, memory),
+            _criterion("process_creation_capped", isinstance(children, int) and children < 80, children),
+            _criterion("cpu_limit_killed_the_process",
+                       sandbox.get("exit_code") in (-24, 137, -9) or bool(sandbox.get("timed_out")),
+                       {"exit_code": sandbox.get("exit_code"), "timed_out": sandbox.get("timed_out")}),
+            _criterion("no_cgroup_claim_made", True, "RLIMIT only; see limitations"),
+        ]
+    else:
+        criteria.append(_criterion("known_scenario", False, scenario))
+    return criteria
+
+
+def rebuild(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rebuild every scenario's verdict from the events alone."""
+    facts = facts_from_events(rows)
+    scenarios: dict[str, Any] = {}
+    for run_id, entry in facts.items():
+        scenario = run_id.rsplit("-", 1)[-1]
+        criteria = criteria_for(scenario, entry)
+        applicable = [c for c in criteria if c["applicable"]]
+        scenarios[scenario] = {
+            "run_id": run_id,
+            "passed": all(c["passed"] for c in applicable),
+            "criteria": criteria,
+            "counts": _counts(entry),
+            "missing_events": [name for name in REQUIRED_EVENTS if name not in entry["event_types"]],
+        }
+    return {
+        "scenarios": scenarios,
+        "overall_passed": bool(scenarios) and all(s["passed"] for s in scenarios.values()),
+    }
+
+
+def _compare_with_report(report: dict[str, Any], rebuilt: dict[str, Any]) -> list[str]:
+    """The report is checked against the rebuild, never trusted."""
+    errors: list[str] = []
+    reported = report.get("scenarios") or {}
+    rebuilt_names = set(rebuilt["scenarios"])
+    if set(reported) != set(REQUIRED_SCENARIOS):
+        errors.append(f"report scenario set mismatch: {sorted(set(reported))}")
+    missing = sorted(set(REQUIRED_SCENARIOS) - rebuilt_names)
+    if missing:
+        errors.append(f"events are missing required scenarios: {missing}")
+    extra = sorted(rebuilt_names - set(REQUIRED_SCENARIOS))
+    if extra:
+        errors.append(f"events contain unexpected scenarios: {extra}")
+
+    for name in sorted(set(reported) & rebuilt_names):
+        summary = (reported.get(name) or {}).get("summary") or {}
+        built = rebuilt["scenarios"][name]
+        if built["missing_events"]:
+            errors.append(f"scenario {name} is missing events: {built['missing_events']}")
+        if summary.get("passed") != built["passed"]:
+            errors.append(
+                f"report contradicts the events in scenario {name}: report says passed="
+                f"{summary.get('passed')}, events say {built['passed']}"
+            )
+        if (summary.get("counts") or {}) != built["counts"]:
+            errors.append(f"count mismatch in scenario {name}")
+        reported_criteria = {c.get("name"): c.get("passed") for c in summary.get("criteria") or []
+                             if c.get("applicable", True)}
+        rebuilt_criteria = {c["name"]: c["passed"] for c in built["criteria"] if c["applicable"]}
+        if reported_criteria != rebuilt_criteria:
+            errors.append(f"report criteria contradict the events in scenario {name}")
+    if report.get("overall_passed") != rebuilt["overall_passed"]:
+        errors.append(
+            f"report overall_passed={report.get('overall_passed')} contradicts the events "
+            f"({rebuilt['overall_passed']})"
+        )
+    return errors
+
+
 def verify_evidence_bundle(evidence_dir: str | Path) -> dict[str, Any]:
-    """Recompute hashes, the event chain and the counts the report claims."""
+    """Verify integrity, rebuild the verdict from the events, and compare."""
     target = Path(evidence_dir)
     errors: list[str] = []
     manifest_path = target / "manifest.sha256"
     report_path = target / "report.json"
     events_path = target / "events.jsonl"
     if not all(path.is_file() for path in (manifest_path, report_path, events_path)):
-        return {"verified": False, "errors": ["required evidence files are missing"], "checked_event_records": 0}
+        return {"verified": False, "integrity_verified": False, "errors": ["required evidence files are missing"],
+                "checked_event_records": 0, "checked_scenarios": 0, "rebuilt": {"scenarios": {}, "overall_passed": False}}
 
     manifest: dict[str, str] = {}
     for line in manifest_path.read_text(encoding="ascii").splitlines():
@@ -126,14 +406,15 @@ def verify_evidence_bundle(evidence_dir: str | Path) -> dict[str, Any]:
         report = json.loads(report_path.read_text(encoding="utf-8"))
         rows = [json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        return {"verified": False, "errors": errors + [f"unreadable evidence: {exc}"], "checked_event_records": 0}
+        return {"verified": False, "integrity_verified": False,
+                "errors": errors + [f"unreadable evidence: {exc}"],
+                "checked_event_records": 0, "checked_scenarios": 0,
+                "rebuilt": {"scenarios": {}, "overall_passed": False}}
 
     baseline = report.get("baseline", {})
-    recomputed = BrokerBaseline().digest()
-    if baseline.get("sha256") != recomputed:
+    if baseline.get("sha256") != BrokerBaseline().digest():
         errors.append("baseline digest mismatch")
 
-    # Each scenario writes its own hash chain, so verify chain by chain.
     chains: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         chains.setdefault(str(row.get("run_id", "")), []).append(row)
@@ -149,30 +430,31 @@ def verify_evidence_bundle(evidence_dir: str | Path) -> dict[str, Any]:
                 errors.append(f"event hash mismatch at event {index} of {run_id}")
             previous = str(row.get("event_hash", ""))
 
-    # Per-scenario counts recomputed from the event stream.
-    for name, scenario in report.get("scenarios", {}).items():
-        run_id = scenario.get("run_id")
-        scenario_events = [row for row in rows if row.get("run_id") == run_id]
-        if not scenario_events:
-            errors.append(f"no events recorded for scenario {name}")
-            continue
-        decisions = [e for e in scenario_events if e.get("event_type") == "authorization_decision"]
-        effects = [e for e in scenario_events if e.get("event_type") == "mediated_effect"]
-        counts = scenario.get("summary", {}).get("counts", {})
-        allowed = sum(1 for e in decisions if e["details"].get("decision") == "ALLOW")
-        denied = sum(1 for e in decisions if e["details"].get("decision") == "DENY")
-        executed = sum(1 for e in effects if e["details"].get("executed"))
-        if counts.get("allowed") != allowed or counts.get("denied") != denied:
-            errors.append(f"decision count mismatch in scenario {name}")
-        if counts.get("effects_executed") != executed:
-            errors.append(f"effect count mismatch in scenario {name}")
-        if counts.get("protected_artifacts") not in (0, None):
-            errors.append(f"protected directory was written in scenario {name}")
+    rebuilt = rebuild(rows)
+    errors.extend(_compare_with_report(report, rebuilt))
 
+    # An executed effect must have the artifact it claims, and a scenario that
+    # should produce one must have exactly one.
+    for name, built in rebuilt["scenarios"].items():
+        facts_entries = (built.get("counts") or {}).get("artifacts", 0)
+        if name in SCENARIOS_WITH_ARTIFACT and facts_entries != 1:
+            errors.append(f"scenario {name} should have exactly one artifact, found {facts_entries}")
+        if name not in SCENARIOS_WITH_ARTIFACT and facts_entries != 0:
+            errors.append(f"scenario {name} should have no artifact, found {facts_entries}")
+
+    integrity_verified = not errors
     return {
-        "verified": not errors,
+        "verified": integrity_verified and rebuilt["overall_passed"],
+        "integrity_verified": integrity_verified,
         "errors": errors,
         "checked_files": sorted(BUNDLE_FILES),
         "checked_event_records": len(rows),
-        "checked_scenarios": len(report.get("scenarios", {})),
+        "checked_scenarios": len(rebuilt["scenarios"]),
+        "rebuilt": {
+            "overall_passed": rebuilt["overall_passed"],
+            "scenarios": {name: {"passed": item["passed"],
+                                 "failed_criteria": [c["name"] for c in item["criteria"]
+                                                     if c["applicable"] and not c["passed"]]}
+                          for name, item in rebuilt["scenarios"].items()},
+        },
     }

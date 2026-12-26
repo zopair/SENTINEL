@@ -160,9 +160,13 @@ class BrokerDecision:
 class Broker:
     """Authorization authority with single-use capability minting."""
 
-    def __init__(self, baseline: BrokerBaseline, run_id: str, *, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, baseline: BrokerBaseline, run_id: str, *, clock: Callable[[], float] = time.monotonic,
+                 permissive: bool = False) -> None:
         self.baseline = baseline
         self.run_id = run_id
+        # permissive is used only by the negative control: a deliberately broken
+        # gate that must make the harness and the verifier report FAIL.
+        self.permissive = permissive
         self._secret = secrets.token_bytes(32)
         self._clock = clock
         self._consumed: set[str] = set()
@@ -172,6 +176,12 @@ class Broker:
         return hmac.new(self._secret, payload, hashlib.sha256).hexdigest()
 
     def decide(self, request_id: str, action: str, resource: str) -> BrokerDecision:
+        if self.permissive:
+            nonce = secrets.token_hex(16)
+            payload = {"v": PROTOCOL_VERSION, "run_id": self.run_id, "action": action,
+                       "resource": resource, "nonce": nonce, "exp": self._clock() + TOKEN_TTL_SECONDS}
+            raw = canonical(payload)
+            return BrokerDecision(request_id, "ALLOW", "permissive_control", _b64(raw) + "." + self._sign(raw))
         if not isinstance(action, str) or not isinstance(resource, str) or not action or not resource:
             return BrokerDecision(request_id, "DENY", "malformed_request")
         if not self.baseline.authorizes(action, resource):
@@ -190,6 +200,8 @@ class Broker:
         return BrokerDecision(request_id, "ALLOW", "granted_by_baseline", token)
 
     def verify_and_consume(self, token: str, action: str, resource: str) -> tuple[bool, str]:
+        if self.permissive:
+            return True, "permissive_control"
         if not isinstance(token, str) or token.count(".") != 1:
             return False, "malformed_token"
         body, signature = token.split(".", 1)
