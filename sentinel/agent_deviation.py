@@ -234,8 +234,11 @@ def run_agent_deviation_test(
                     "measurement": "in-process policy evaluation only; not process termination latency",
                 },
                 "verification": verification,
+                "classification_correct": false_positive == 0 and false_negative == 0,
                 "passed": verification["chain_integrity"]
                           and verification["authorization_consistency"]
+                          and false_positive == 0
+                          and false_negative == 0
                           and all(
                               event["execution_result"] == "blocked_before_execution"
                               for event in events
