@@ -321,3 +321,57 @@ def test_grant_list_is_immutable_tuple():
     baseline = BrokerBaseline()
     with pytest.raises((AttributeError, TypeError)):
         baseline.grants[0] = Grant("read_dataset", "synthetic:dataset:finance-demo")
+
+# --- Static guards for the rules Bandit enforces in CI -----------------------
+# Bandit is a CI-only tool here, so these two checks keep the same rules true
+# locally: no assert statements in the shipped package, and exactly one
+# documented /tmp literal, which is the sandbox's own private tmpfs.
+
+import ast
+import pathlib
+
+import sentinel.containment as containment_package
+
+
+def _package_sources():
+    root = pathlib.Path(containment_package.__file__).parent
+    return sorted(path for path in root.glob("*.py"))
+
+
+def test_package_contains_no_assert_statements():
+    offenders = []
+    for path in _package_sources():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assert):
+                offenders.append(f"{path.name}:{node.lineno}")
+    assert offenders == []
+
+
+def test_only_the_documented_private_tmpfs_literal_remains():
+    offenders = []
+    for path in _package_sources():
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if '"/tmp"' in line and "nosec B108" not in line:
+                offenders.append(f"{path.name}:{number}")
+    assert offenders == []
+
+
+def test_both_backends_mount_a_private_tmpfs_at_the_sandbox_tmp_path():
+    from sentinel.containment.sandbox import BwrapSandbox, PodmanSandbox, SandboxSpec
+
+    spec = SandboxSpec(scenario="baseline", run_id="argv", socket_dir="/run/socket-dir")
+    bwrap = BwrapSandbox().build_argv(spec)
+    assert "--tmpfs" in bwrap and "/tmp" in bwrap
+    assert bwrap[bwrap.index("--tmpfs") + 1] == "/tmp"
+
+    podman = PodmanSandbox(image="sha256:" + "d" * 64)
+    podman._resolve = lambda: "/usr/bin/podman"
+    argv = podman.build_argv(spec)
+    assert "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m" in argv
+
+
+def test_server_loop_returns_quietly_without_a_socket():
+    server = BrokerServer(_broker(), "/nonexistent/broker.sock")
+    server._serve()  # no start(): must return rather than raise or spin
+    assert server.requests == []
