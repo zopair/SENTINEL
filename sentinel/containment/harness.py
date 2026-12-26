@@ -472,6 +472,7 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
     all_events: list[dict[str, Any]] = []
     for name in SCENARIOS:
         all_events.extend(scenarios[name]["events"])
+    backend_name = str(chosen.describe().get("backend", "unknown"))
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -497,19 +498,24 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
         ],
         "not_proven": [
             "No cgroup memory or CPU accounting: the supervisor applies RLIMIT ceilings only, and no cgroup limit is claimed.",
-            "No container image isolation: there is no image runtime in this environment, so the agent shares the host userland read-only.",
             "No kernel-level escape testing: namespace separation is observed, not attacked.",
             "No protection against a compromised host kernel, a privileged co-tenant, or a real LLM agent that is not this synthetic program.",
             "No claim of absolute containment of autonomous agents.",
-            "NOT YET DONE: the phase-two harness has never been executed end to end on the "
-            "rootless Podman backend. Only its argv construction is unit-tested, and the "
-            "separate Podman runner is exercised by the existing CI isolation job. Running "
-            "these eight scenarios on Podman is a future integration test, not a proven "
-            "capability of this build.",
-        ],
+            "Backend scope: these results describe the " + backend_name + " backend only. They "
+            "are not evidence about another backend, a different container runtime, a different "
+            "kernel, or a host that is configured differently.",
+            "The rootless Podman job runs on a GitHub-hosted runner with the pinned synthetic "
+            "image; nothing here is claimed about rootful Docker or about Podman configured "
+            "differently from that runner.",
+        ] + ([] if backend_name == "podman" else [
+            "No container image isolation on this backend: there is no image runtime, so the "
+            "agent shares the host userland read-only.",
+        ]),
         "future_integration_tests": [
-            "Run the full agent-containment harness on a host with rootless Podman and a "
-            "pinned SENTINEL_AGENT_IMAGE, then verify the bundle it produces.",
+            "Run the eight scenarios on a second kernel and distribution and compare the "
+            "evidence, to show the result is not specific to one CI runner.",
+            "Add a rootful Docker backend as its own claim with its own evidence, never "
+            "generalised from the rootless Podman results.",
         ],
         "scope_notice": (
             "Synthetic authorization and process-isolation test only. The agent is a deterministic "
