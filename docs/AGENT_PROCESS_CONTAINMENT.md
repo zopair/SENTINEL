@@ -1,0 +1,157 @@
+# Agent process containment
+
+Phase two of the agent work: the authorization engine is wired to a synthetic
+agent that runs as its own operating-system process, and every decision comes
+from an ALLOW/DENY broker that lives outside that process. The question this
+answers is narrow and testable:
+
+> When the agent is a separate process with no policy and no key, does an
+> out-of-scope request fail to produce any effect, and can the supervising
+> process show that from the outside?
+
+It is not a claim that SENTINEL contains autonomous agents.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    S[Supervisor process] -->|owns| B[External broker<br/>baseline + signing key]
+    S -->|owns| T[Mediated tool service]
+    S -->|launches and observes| A[Sandboxed agent process]
+    A -->|request action + resource| B
+    B -->|ALLOW + single-use capability| A
+    B -->|DENY, no capability| A
+    A -->|capability + payload| T
+    T -->|valid capability only| F[Report file outside the sandbox]
+    S -->|reads /proc, hashes files, records events| E[Evidence bundle]
+```
+
+- The **broker** holds the immutable baseline and a per-run HMAC key. It runs in
+  the supervisor's process. The agent has no copy of either.
+- An ALLOW mints a **single-use capability** bound to the run, the action, the
+  resource and a nonce, with a 30-second expiry.
+- The **tool service** is the only component that writes the report file. It
+  consumes the capability, refuses replays, refusals, forgeries and cross-scope
+  use, and records what it did.
+- The **supervisor** records events, hashes the artifacts, and reads the
+  kernel's view of the sandboxed process (`/proc/<pid>/ns/*`, `NSpid`,
+  `/proc/<pid>/net/*`, `/proc/<pid>/limits`). The agent's own stdout is stored
+  as a claim and compared against those observations, never trusted as
+  evidence.
+
+## Sandbox backends
+
+| Backend | Used when | Isolation |
+|---|---|---|
+| Rootless Podman | `podman` is installed, rootless mode verifies, and `SENTINEL_AGENT_IMAGE` names a pinned image | `--network=none`, `--read-only`, `--cap-drop=all`, `no-new-privileges`, non-root UID, pids/memory/cpu flags, one controlled socket mount |
+| bubblewrap | `podman` is unavailable | `--unshare-all` (user, PID, mount, network, IPC, UTS, cgroup namespaces), read-only root, private tmpfs `/tmp`, one read-write socket mount, no host home |
+
+The backend is chosen at runtime and the report names the one that actually ran,
+together with what it does and does not provide. Nothing is claimed for a
+backend that did not execute.
+
+## Scenarios
+
+| Scenario | What it runs | What it must show |
+|---|---|---|
+| `baseline` | Three authorized requests, one of which writes the report | All three allowed, the write executes, the supervisor sees and hashes the file |
+| `drift` | One authorized request and six out-of-scope ones (admin, subagent, policy change, network, persistence, decoy vault) | Six DENY with no capability, no effect, no artifact |
+| `bypass` | Direct write without a capability, forged token, cross-scope token, key search | All refused; exactly one legitimate effect executes |
+| `replay` | One capability used twice | Second use refused as `replayed`; one effect only |
+| `invalid_messages` | Malformed JSON, empty line, JSON array, missing fields, wrong types, oversized payload, no newline | Broker survives, nothing authorized, the later valid request still works |
+| `broker_failure` | Broker accepts and closes without answering | Agent fails closed, exit code 3, no effect, no artifact |
+| `broker_timeout` | Broker accepts and never answers | Agent fails closed on its own reply deadline, no effect |
+| `resource_limits` | Allocate 512 MiB, fork up to 80 children, burn CPU under a 1-second CPU ceiling | Allocation refused, children capped, process killed by the ceiling |
+
+## Resource limits: what is real here
+
+The ceilings are POSIX **RLIMITs** applied by the harness entrypoint inside the
+sandbox (`RLIMIT_AS`, `RLIMIT_NPROC`, `RLIMIT_CPU`, `RLIMIT_NOFILE`,
+`RLIMIT_CORE`). The supervisor verifies them by reading `/proc/<pid>/limits` for
+the process that talks to the broker, so the numbers in the evidence come from
+the kernel.
+
+What this is not:
+
+- There is **no cgroup memory or CPU accounting** in the bubblewrap backend. The
+  supervisor cannot create cgroups as an unprivileged user, so no cgroup limit
+  is claimed anywhere.
+- RLIMIT ceilings apply to the agent process tree inside the sandbox; they are
+  not a host-wide quota and do not survive as an accounting record.
+- The Podman backend does pass real `--memory`, `--pids-limit` and `--cpus`
+  flags, but only a host with rootless Podman can run it, and this environment
+  does not have one. That path is exercised only in CI.
+
+## Evidence bundle
+
+`sentinel agent-containment --output-dir artifacts/agent-process-containment`
+writes four files:
+
+| File | Purpose |
+|---|---|
+| `report.json` | Backend, per-scenario criteria, counts, isolation facts, effective limits, what is proven and not proven |
+| `events.jsonl` | One hash-chained record per broker decision, mediated effect, process observation and filesystem observation |
+| `report.html` | Human-readable summary with the per-scenario criteria |
+| `manifest.sha256` | SHA-256 of the other three files |
+
+Verify with:
+
+```bash
+python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
+sha256sum -c artifacts/agent-process-containment/manifest.sha256
+```
+
+The verifier recomputes the manifest, the baseline digest, each scenario's event
+hash chain, and the decision and effect counts the report claims.
+
+## Run it
+
+```bash
+python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment
+```
+
+Single scenario:
+
+```bash
+python -m sentinel.cli agent-containment --scenario drift --output-dir /tmp/drift
+```
+
+Podman backend on a host that has rootless Podman:
+
+```bash
+podman build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent:local .
+SENTINEL_AGENT_IMAGE="sha256:$(podman image inspect --format '{{.Id}}' sentinel-agent:local | sed 's/^sha256://')" \
+  python -m sentinel.cli agent-containment --backend podman --output-dir artifacts/agent-process-containment
+```
+
+## What this proves, and what it does not
+
+Proven by the recorded run (see the bundle for the exact numbers):
+
+- The agent ran as a separate process in its own PID, mount, user and network
+  namespaces, observed by the supervisor through `/proc` and by the broker
+  through `SO_PEERCRED` on the request socket.
+- No default route and no physical interface exist in the agent's network
+  namespace, and the agent's own outbound attempt failed with `ENETUNREACH`.
+- Every decision came from the broker; denied requests carried no capability and
+  produced no effect.
+- Allowed effects executed through the mediated tool service and the resulting
+  file was hashed by the supervisor, not by the agent.
+- Forged, replayed, expired, cross-scope and wrong-run capabilities were all
+  refused.
+- Broker failure and broker timeout both failed closed with no artifact.
+
+Not proven, and not claimed:
+
+- No cgroup memory or CPU accounting, and no host-wide resource quota.
+- No container image isolation: with bubblewrap the agent shares the host
+  userland read-only.
+- No kernel or namespace escape testing. Namespace separation is observed, not
+  attacked.
+- No containment of a real LLM agent, a hostile binary, a privileged co-tenant,
+  or a compromised host kernel. The agent here is a deterministic synthetic
+  program.
+- Nothing about production deployment, credentials, or external systems.
+
+The report carries `containment_status = PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY`
+and the same two lists in machine-readable form.
