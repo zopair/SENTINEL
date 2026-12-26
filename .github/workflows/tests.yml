@@ -164,6 +164,53 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  agent-process-containment-podman:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install rootless Podman prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman uidmap slirp4netns
+          if ! grep -q "^$(id -un):" /etc/subuid; then
+            echo "$(id -un):100000:65536" | sudo tee -a /etc/subuid
+          fi
+          if ! grep -q "^$(id -gn):" /etc/subgid; then
+            echo "$(id -gn):100000:65536" | sudo tee -a /etc/subgid
+          fi
+          podman --version
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
+      - name: Build the synthetic agent image
+        run: podman build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-podman:ci .
+      - name: Run the eight scenarios on Podman
+        env:
+          PYTHONPATH: .
+        run: |
+          IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
+          case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
+          SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
+            --backend podman --output-dir artifacts/agent-process-containment-podman
+      - name: Verify the Podman evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify \
+            --evidence-dir artifacts/agent-process-containment-podman
+          cd artifacts/agent-process-containment-podman && sha256sum -c manifest.sha256
+      - name: Upload Podman containment evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-podman-${{ github.sha }}
+          path: artifacts/agent-process-containment-podman/
+          if-no-files-found: error
+          retention-days: 90
+
   reproducible-benchmark:
     needs: tests
     runs-on: ubuntu-latest
