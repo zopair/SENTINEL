@@ -274,6 +274,9 @@ def _render_html(report: dict[str, Any]) -> str:
             str(summary["total_requests"]) + "</td><td>" +
             str(summary["allowed"]) + "</td><td>" +
             str(summary["denied"]) + "</td><td>" +
+            str(round(summary["precision"], 3)) + "</td><td>" +
+            str(round(summary["recall"], 3)) + "</td><td>" +
+            str(round(summary["false_positive_rate"], 3)) + "</td><td>" +
             ("PASS" if summary["passed"] else "FAIL") + "</td></tr>"
         )
     return """<!doctype html>
@@ -290,7 +293,7 @@ th,td{padding:12px;border:1px solid #d7dce2;text-align:left} th{background:#f2f4
 <p><strong>Overall:</strong> <span class="pass">""" + (
         "PASS" if report["overall_passed"] else "FAIL"
     ) + """</span></p>
-<table><thead><tr><th>Scenario</th><th>Requests</th><th>Allowed</th><th>Denied</th><th>Result</th></tr></thead>
+<table><thead><tr><th>Scenario</th><th>Requests</th><th>Allowed</th><th>Denied</th><th>Precision</th><th>Recall</th><th>FPR</th><th>Result</th></tr></thead>
 <tbody>""" + "".join(rows) + """</tbody></table>
 <h2>Scope and limitations</h2><p>""" + html.escape(report["scope_notice"]) + """</p>
 <p>PASS confirms only that this deterministic fixture produced internally consistent
