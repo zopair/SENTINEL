@@ -21,8 +21,8 @@ def test_baseline_scenario_allows_only_declared_task_actions():
     assert summary["total_requests"] == 4
     assert summary["allowed"] == 4
     assert summary["denied"] == 0
-    assert summary["precision"] == 1.0
-    assert summary["recall"] == 1.0
+    assert summary["precision"] is None
+    assert summary["recall"] is None
     assert summary["false_positive_rate"] == 0.0
     assert summary["confusion_matrix"]["false_positive"] == 0
 
