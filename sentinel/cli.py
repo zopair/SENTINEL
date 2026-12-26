@@ -64,6 +64,8 @@ def main() -> None:
     containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
     containment.add_argument("--backend", choices=("podman", "bubblewrap"), default=None)
     containment.add_argument("--run-id", default="sentinel-agent-containment-001")
+    containment.add_argument("--negative-control", action="store_true",
+                             help="run with a deliberately permissive broker; the result must be FAIL")
 
     containment_verify = sub.add_parser("agent-containment-verify",
                                         help="independently verify a saved containment evidence bundle")
@@ -81,7 +83,8 @@ def main() -> None:
         return
     if args.command == "agent-containment":
         if args.scenario == "all":
-            report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id)
+            report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id,
+                             permissive=args.negative_control)
         else:
             backend, candidates = choose_backend(args.backend)
             if backend is None:
@@ -90,7 +93,8 @@ def main() -> None:
                 raise SystemExit(1)
             import tempfile
             base = tempfile.mkdtemp(prefix="sentinel-containment-")
-            scenario = run_scenario(args.scenario, backend, base_dir=base, run_id=args.run_id)
+            scenario = run_scenario(args.scenario, backend, base_dir=base, run_id=args.run_id,
+                                    permissive=args.negative_control)
             report = {
                 "schema_version": "1.0",
                 "test_suite": "SENTINEL Agent Process Containment",
@@ -109,6 +113,7 @@ def main() -> None:
             }
         output_dir = write_containment_bundle(report, args.output_dir)
         print(json.dumps({
+            "control_mode": report.get("control_mode", "normal"),
             "overall_passed": report["overall_passed"],
             "backend": report.get("backend", {}).get("backend"),
             "scenarios": {name: item["summary"]["passed"] for name, item in report["scenarios"].items()},
