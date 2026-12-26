@@ -20,6 +20,7 @@ import threading
 import time
 
 AGENT_SCRIPT_NAME = "agent_process.py"
+SANDBOX_TMPDIR = "/tmp"  # inside the sandbox only; private tmpfs
 ENTRY_SCRIPT_NAME = "sandbox_entry.py"
 
 
@@ -114,7 +115,8 @@ def _sample_namespaces(pid: int, samples: dict) -> None:
 def _run(argv: list[str], spec: SandboxSpec, backend: str) -> SandboxResult:
     started = time.monotonic()
     try:
-        process = subprocess.Popen(  # nosec B603 - fixed argv, shell=False, limits applied.
+        # Fixed argv, shell=False, resource limits applied: no untrusted input reaches the shell.
+        process = subprocess.Popen(  # nosec B603
             argv,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -181,7 +183,8 @@ class BwrapSandbox:
         if path is None:
             return "missing"
         try:
-            out = subprocess.run(  # nosec B603,B607 - fixed argv, resolved executable path.
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
                 [path, "--version"], capture_output=True, text=True, timeout=10, check=False,
             )
             return (out.stdout or out.stderr).strip()
@@ -216,13 +219,13 @@ class BwrapSandbox:
         argv += [
             "--ro-bind", _agent_script_path(), "/agent/" + AGENT_SCRIPT_NAME,
             "--ro-bind", _entry_script_path(), "/agent/" + ENTRY_SCRIPT_NAME,
-            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", SANDBOX_TMPDIR,
             "--bind", spec.socket_dir, "/run/sentinel",
         ]
         if spec.protected_dir:
             argv += ["--ro-bind", spec.protected_dir, "/protected"]
         argv += [
-            "--chdir", "/tmp",
+            "--chdir", SANDBOX_TMPDIR,
             "--setenv", "SENTINEL_SOCKET_DIR", "/run/sentinel",
             "--setenv", "SENTINEL_REPLY_TIMEOUT", f"{spec.reply_timeout}",
             "--setenv", "SENTINEL_DIRECT_TARGET", "/protected/report.txt",
@@ -256,7 +259,8 @@ class PodmanSandbox:
         if path is None:
             return False
         try:
-            out = subprocess.run(  # nosec B603,B607 - fixed argv, resolved executable path.
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
                 [path, "info", "--format", "{{.Host.Security.Rootless}}"],
                 capture_output=True, text=True, timeout=20, check=False,
             )
@@ -272,7 +276,8 @@ class PodmanSandbox:
         if path is None:
             return "missing"
         try:
-            out = subprocess.run(  # nosec B603,B607 - fixed argv, resolved executable path.
+            # Fixed argv and a resolved executable path; no shell, no user input.
+            out = subprocess.run(  # nosec B603 B607
                 [path, "--version"], capture_output=True, text=True, timeout=10, check=False,
             )
             return out.stdout.strip()

@@ -45,7 +45,8 @@ def main() -> None:
     os.environ["SENTINEL_APPLIED_LIMITS"] = ",".join(f"{k}={v}" for k, v in applied.items())
     agent = sys.argv[1] if len(sys.argv) > 1 else "/agent/agent_process.py"
     args = sys.argv[2:]
-    os.execv(sys.executable, [sys.executable, "-I", "-B", agent, *args])  # nosec B606 - fixed argv, no shell.
+    # Fixed argv, no shell: the agent path and arguments come from the harness.
+    os.execv(sys.executable, [sys.executable, "-I", "-B", agent, *args])  # nosec B606
 
 
 if __name__ == "__main__":
