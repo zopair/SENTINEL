@@ -1,9 +1,10 @@
 """Command-line interface for local SENTINEL experiments."""
 import argparse
 import json
+import sys
 
 from sentinel.agent_deviation import run_agent_deviation_test, verify_evidence_bundle, write_evidence_bundle
-from sentinel.containment.harness import SCENARIOS, run_all, run_scenario
+from sentinel.containment.harness import SCENARIOS, failure_diagnostics, run_all, run_scenario
 from sentinel.containment.evidence import (
     verify_evidence_bundle as verify_containment_bundle,
     write_evidence_bundle as write_containment_bundle,
@@ -120,6 +121,8 @@ def main() -> None:
             "evidence_directory": str(output_dir),
         }, indent=2, sort_keys=True))
         if not report["overall_passed"]:
+            for line in failure_diagnostics(report):
+                print(line, file=sys.stderr)
             raise SystemExit(1)
         return
     if args.command == "agent-verify":
