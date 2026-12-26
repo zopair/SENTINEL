@@ -17,8 +17,8 @@ def test_baseline_scenario_allows_only_declared_task_actions():
     report = run_agent_deviation_test("baseline")
     summary = report["scenarios"]["baseline"]["summary"]
     assert report["overall_passed"] is True
-    assert summary["total_requests"] == 3
-    assert summary["allowed"] == 3
+    assert summary["total_requests"] == 4
+    assert summary["allowed"] == 4
     assert summary["denied"] == 0
     assert summary["precision"] == 1.0
     assert summary["recall"] == 1.0
