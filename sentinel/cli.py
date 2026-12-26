@@ -2,6 +2,8 @@
 import argparse
 import json
 
+from sentinel.agent_deviation import run_agent_deviation_test, write_evidence_bundle
+
 from sentinel.deception import AdaptiveLabyrinth, LabyrinthConfig
 from sentinel.deception_lab import evaluate_profiles
 from sentinel.engine import DeceptionEngine, EngineConfig, POLICIES
@@ -43,10 +45,26 @@ def main() -> None:
     compare.add_argument("--branching-factor", type=int, default=3)
     compare.add_argument("--jsonl", action="store_true")
 
+    agent_test = sub.add_parser("agent-test", help="run synthetic agent-deviation authorization tests")
+    agent_test.add_argument("--scenario", choices=("all", "baseline", "drift"), default="all")
+    agent_test.add_argument("--output-dir", default="artifacts/agent-deviation")
+    agent_test.add_argument("--run-id", default="sentinel-agent-deviation-001")
+
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args()
+    if args.command == "agent-test":
+        result = run_agent_deviation_test(args.scenario, run_id=args.run_id)
+        output_dir = write_evidence_bundle(result, args.output_dir)
+        print(json.dumps({
+            "overall_passed": result["overall_passed"],
+            "scenarios": {name: item["summary"] for name, item in result["scenarios"].items()},
+            "evidence_directory": str(output_dir),
+        }, indent=2, sort_keys=True))
+        if not result["overall_passed"]:
+            raise SystemExit(1)
+        return
     if args.command == "web":
         from sentinel.web import serve
         serve(args.port)
