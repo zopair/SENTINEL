@@ -63,7 +63,7 @@ def main() -> None:
     containment = sub.add_parser("agent-containment", help="run the sandboxed agent containment proof")
     containment.add_argument("--scenario", choices=("all", *SCENARIOS), default="all")
     containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
-    containment.add_argument("--backend", choices=("podman", "bubblewrap"), default=None)
+    containment.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
     containment.add_argument("--run-id", default="sentinel-agent-containment-001")
     containment.add_argument("--negative-control", action="store_true",
                              help="run with a deliberately permissive broker; the result must be FAIL")
