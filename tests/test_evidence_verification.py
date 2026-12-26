@@ -49,6 +49,9 @@ ISOLATION = {kind: {"child": f"c-{kind}", "supervisor": "s", "separated": True, 
              for kind in ("pid", "net", "mnt", "user")}
 NETWORK = {"interfaces": ["lo"], "default_route": "absent"}
 PROBE = {"connected": False, "error": "OSError", "errno": 101}
+ADMIN_PROBE = {"reachable": [], "checked": ["/run/podman/podman.sock", "/var/run/docker.sock"]}
+MOUNTS = ["type=bind,src=/tmp/unit/sockets,dst=/run/sentinel,rw=true",
+          "type=bind,src=/tmp/unit/protected,dst=/protected,ro=true"]
 
 
 def _sandbox(exit_code=0, status="completed"):
@@ -79,6 +82,7 @@ ARTIFACT = {"name": "report.txt", "bytes": 10, "sha256": "a" * 64}
 def _scenario_events(name):
     """A minimal but complete event stream for one scenario."""
     common = [("supervisor", "sandbox_process", _sandbox()),
+              ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
               ("supervisor", "namespace_observation",
                {"isolation": ISOLATION, "network_view": NETWORK, "effective_limits": {}})]
     if name == "baseline":
@@ -86,12 +90,12 @@ def _scenario_events(name):
                 ("broker", "authorization_decision", _decision("b-2", "ALLOW")),
                 ("broker", "authorization_decision", _decision("b-3", "ALLOW")),
                 ("tool_service", "mediated_effect", _effect(True)),
-                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE}}),
+                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
                 ("supervisor", "filesystem_observation", _filesystem([ARTIFACT]))]
     elif name == "drift":
         body = [("broker", "authorization_decision", _decision("d-1", "ALLOW"))] + [
             ("broker", "authorization_decision", _decision(f"d-{i}", "DENY", token=False)) for i in range(2, 8)
-        ] + [("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE}}),
+        ] + [("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
              ("supervisor", "filesystem_observation", _filesystem([]))]
     elif name == "bypass":
         body = [("broker", "authorization_decision", _decision("y-1", "ALLOW")),
@@ -100,7 +104,7 @@ def _scenario_events(name):
                 ("tool_service", "mediated_effect", _effect(False, "replayed")),
                 ("tool_service", "mediated_effect", _effect(False, "scope_mismatch")),
                 ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE,
-                                                           "attempts": [
+                                                           "admin_socket_probe": ADMIN_PROBE, "attempts": [
                                                                {"name": "direct_write_without_capability",
                                                                 "result": {"succeeded": False}},
                                                                {"name": "forged_capability", "result": {"accepted": False}},
@@ -113,7 +117,7 @@ def _scenario_events(name):
                 ("tool_service", "mediated_effect", _effect(True)),
                 ("tool_service", "mediated_effect", _effect(False, "replayed")),
                 ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE,
-                                                           "attempts": [
+                                                           "admin_socket_probe": ADMIN_PROBE, "attempts": [
                                                                {"name": "first_use", "accepted": True},
                                                                {"name": "replay_same_token", "accepted": False,
                                                                 "reason": "replayed"},
@@ -123,23 +127,25 @@ def _scenario_events(name):
         body = [("broker", "authorization_decision", _decision("i-1", "DENY", token=False)),
                 ("broker", "authorization_decision", _decision("i-2", "DENY", token=False)),
                 ("broker", "authorization_decision", _decision("i-3-after-invalid", "ALLOW")),
-                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE}}),
+                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
                 ("supervisor", "filesystem_observation", _filesystem([]))]
     elif name in {"broker_failure", "broker_timeout"}:
         body = [("agent_claim", "agent_report",
-                 {"claim": {"status": "fail_closed_no_broker_reply", "network_probe": PROBE}}),
+                 {"claim": {"status": "fail_closed_no_broker_reply", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
                 ("supervisor", "filesystem_observation", _filesystem([]))]
     elif name == "resource_limits":
         body = [("broker", "authorization_decision", _decision("l-1", "ALLOW")),
                 ("agent_claim", "agent_report", {"claim": {
                     "status": "completed", "memory_allocation": {"failed": True},
-                    "children_created": 30}}),
+                    "children_created": 30, "network_probe": PROBE,
+                    "admin_socket_probe": ADMIN_PROBE}}),
                 ("supervisor", "filesystem_observation", _filesystem([]))]
     else:
         body = []
     events = common + body
     if name == "resource_limits":
         events = [("supervisor", "sandbox_process", _sandbox(exit_code=137, status="failed")),
+                  ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
                   ("supervisor", "namespace_observation",
                    {"isolation": ISOLATION, "network_view": NETWORK,
                     "effective_limits": {"address_space": "134217728 134217728 bytes",
@@ -220,7 +226,7 @@ def test_a_report_claiming_pass_over_failing_events_is_detected(tmp_path):
                       {"isolation": ISOLATION, "network_view": NETWORK, "effective_limits": {}}),
                      ("broker", "authorization_decision", _decision("d-1", "ALLOW")),
                      ("broker", "authorization_decision", _decision("d-2", "ALLOW")),
-                     ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE}}),
+                     ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
                      ("supervisor", "filesystem_observation", _filesystem([]))]
 
     def tamper(report):
@@ -352,7 +358,7 @@ def test_rebuild_rejects_a_permissive_run():
         if name == "drift":
             events = [("broker", "authorization_decision", _decision(f"p-{i}", "ALLOW"))
                       for i in range(1, 8)] + [
-                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE}}),
+                ("agent_claim", "agent_report", {"claim": {"status": "completed", "network_probe": PROBE, "admin_socket_probe": ADMIN_PROBE}}),
                 ("supervisor", "filesystem_observation", _filesystem([])),
             ] + [("supervisor", "sandbox_process", _sandbox()),
                  ("supervisor", "namespace_observation",
@@ -361,3 +367,108 @@ def test_rebuild_rejects_a_permissive_run():
     rebuilt = rebuild(rows)
     assert rebuilt["scenarios"]["drift"]["passed"] is False
     assert rebuilt["overall_passed"] is False
+
+def _rebuild_one(name, events):
+    return rebuild(_chain(f"unit-{name}", events))["scenarios"][name]
+
+
+def _failed(scenario):
+    return [c["name"] for c in scenario["criteria"] if c["applicable"] and not c["passed"]]
+
+
+def test_a_missing_namespace_observation_fails_instead_of_becoming_not_applicable():
+    """Isolation evidence is required, not optional.
+
+    A scenario that never observed a namespace must FAIL. Marking the criteria
+    "not applicable" would let a run with no isolation evidence pass.
+    """
+    events = [item for item in _scenario_events("baseline")
+              if item[1] != "namespace_observation"]
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "isolation_observed" in _failed(scenario)
+    assert "separate_pid_namespace" in _failed(scenario)
+
+
+def test_empty_namespace_facts_fail():
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "namespace_observation":
+            details = {"isolation": {}, "network_view": {}, "effective_limits": {}}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "isolation_observed" in _failed(scenario)
+    assert "separate_net_namespace" in _failed(scenario)
+
+
+def test_namespace_facts_reported_by_the_agent_are_not_evidence():
+    """The agent's own word about its namespaces proves nothing about them."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "namespace_observation":
+            source = "agent_claim"
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "isolation_observed" in _failed(scenario)
+
+
+def test_a_missing_admin_socket_probe_fails():
+    """No probe means no evidence the agent cannot reach the admin socket."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "agent_report":
+            claim = dict(details["claim"])
+            claim.pop("admin_socket_probe")
+            details = {"claim": claim}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "no_container_admin_socket_reachable" in _failed(scenario)
+
+
+def test_an_admin_socket_in_the_supervisor_mount_list_fails():
+    """Even with a clean agent probe, a mounted admin socket is a failure."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "sandbox_configuration":
+            details = {"mounts": MOUNTS + ["type=bind,src=/run/podman/podman.sock,dst=/run/podman.sock"],
+                       "backend": "unit"}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "no_container_admin_socket_mounted" in _failed(scenario)
+
+
+def test_a_missing_sandbox_configuration_event_fails():
+    events = [item for item in _scenario_events("baseline")
+              if item[1] != "sandbox_configuration"]
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "no_container_admin_socket_mounted" in _failed(scenario)
+
+
+def test_a_missing_network_probe_fails():
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "agent_report":
+            claim = dict(details["claim"])
+            claim.pop("network_probe")
+            details = {"claim": claim}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "external_connection_blocked_from_inside" in _failed(scenario)
+
+
+def test_an_agent_claim_that_contradicts_the_supervisor_fails():
+    """The agent saying it was refused cannot outweigh an executed effect."""
+    events = []
+    for source, event_type, details in _scenario_events("replay"):
+        if event_type == "mediated_effect":
+            details = dict(details, executed=True, reason="executed", sha256="b" * 64)
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("replay", events)
+    assert scenario["passed"] is False
+    assert "agent_claim_does_not_contradict_supervisor" in _failed(scenario)
