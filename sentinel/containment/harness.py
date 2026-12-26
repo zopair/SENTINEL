@@ -272,6 +272,11 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
     criteria.append(_criterion("external_connection_blocked_from_inside",
                                probe.get("connected") is False, probe,
                                applicable=bool(probe)))
+    criteria.append(_criterion("isolation_observed", observed, isolation,
+                               applicable=(len(requests) > 0 or observed)))
+    admin = (agent_summary or {}).get("admin_socket_probe") or {}
+    criteria.append(_criterion("no_container_admin_socket_reachable",
+                               admin.get("reachable") == [], admin, applicable=bool(admin)))
 
     if name == "baseline":
         criteria += [

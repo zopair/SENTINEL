@@ -220,6 +220,11 @@ def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
                                network.get("interfaces"), network_observed))
     criteria.append(_criterion("external_connection_blocked_from_inside",
                                probe.get("connected") is False, probe, bool(probe)))
+    criteria.append(_criterion("isolation_observed", observed, isolation,
+                               applicable=(counts["requests"] > 0 or observed)))
+    admin = agent.get("admin_socket_probe") or {}
+    criteria.append(_criterion("no_container_admin_socket_reachable",
+                               admin.get("reachable") == [], admin, bool(admin)))
 
     if scenario == "baseline":
         criteria += [

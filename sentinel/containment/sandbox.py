@@ -294,7 +294,8 @@ class PodmanSandbox:
             "image": self.image or "unset",
             "controls": [
                 "--network=none", "--read-only", "--cap-drop=all", "--security-opt=no-new-privileges",
-                "--user=65532:65532", "pids/memory/cpu limits", "tmpfs /tmp noexec,nosuid,nodev",
+                "--userns=keep-id with the host uid", "pids/memory/cpu limits",
+                "tmpfs /tmp noexec,nosuid,nodev", "no podman or docker socket mounted",
                 "single read-write socket mount, no host home",
             ],
             "not_provided": [],
@@ -312,7 +313,10 @@ class PodmanSandbox:
             "--network=none", "--read-only", "--cap-drop=all",
             "--security-opt=no-new-privileges",
             f"--pids-limit={spec.pids_limit}", f"--memory={spec.memory_mb}m", "--cpus=0.50",
-            "--user=65532:65532",
+            # Keep the host uid inside the container so the 0700 socket directory
+            # and 0600 sockets stay exactly as they are: no widening, no 0777.
+            "--userns=keep-id",
+            f"--user={os.getuid()}:{os.getgid()}",
             "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m",
             "--mount", f"type=bind,src={spec.socket_dir},dst=/run/sentinel,rw=true",
         ] + (["--mount", f"type=bind,src={spec.protected_dir},dst=/protected,ro=true"]

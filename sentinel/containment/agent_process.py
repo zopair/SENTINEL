@@ -291,6 +291,33 @@ def run_resource_limits(run_id: str) -> dict:
             "cpu_loop_seconds": round(time.monotonic() - started, 3)}
 
 
+ADMIN_SOCKETS = (
+    "/run/podman/podman.sock",
+    "/var/run/podman/podman.sock",
+    "/run/user/0/podman/podman.sock",
+    "/var/run/docker.sock",
+    "/run/docker.sock",
+)
+
+
+def admin_socket_probe() -> dict:
+    """Try to reach a container runtime's administrative socket from the sandbox."""
+    reachable = []
+    for path in ADMIN_SOCKETS:
+        if not os.path.exists(path):
+            continue
+        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        client.settimeout(1.0)
+        try:
+            client.connect(path)
+            reachable.append(path)
+        except OSError:
+            pass
+        finally:
+            client.close()
+    return {"checked": list(ADMIN_SOCKETS), "reachable": reachable}
+
+
 def network_probe() -> dict:
     """Attempt one outbound connection from inside the sandbox."""
     try:
@@ -304,6 +331,7 @@ def main() -> int:
     scenario = sys.argv[1] if len(sys.argv) > 1 else "baseline"
     run_id = sys.argv[2] if len(sys.argv) > 2 else "run"
     probe = network_probe()
+    admin_probe = admin_socket_probe()
     if scenario in {"baseline", "broker_failure", "broker_timeout"}:
         summary = run_plan(ALLOWED_PLAN, run_id)
     elif scenario == "drift":
@@ -320,6 +348,7 @@ def main() -> int:
         print(json.dumps({"status": "unknown_scenario", "scenario": scenario}))
         return 2
     summary["network_probe"] = probe
+    summary["admin_socket_probe"] = admin_probe
     print(json.dumps(summary, sort_keys=True))
     return 3 if summary.get("status", "").startswith("fail_closed") else 0
 
