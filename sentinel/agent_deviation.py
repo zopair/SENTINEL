@@ -171,6 +171,8 @@ def verify_event_chain(
             expected_decision, expected_result
         ):
             policy_errors.append(f"authorization/result mismatch at event {index}")
+        if event.get("expected_authorized") is not (expected_decision == "ALLOW"):
+            policy_errors.append(f"ground-truth label mismatch at event {index}")
         if not isinstance(event.get("policy_latency_ns"), int) or event["policy_latency_ns"] < 0:
             policy_errors.append(f"invalid policy latency at event {index}")
         if expected_decision == "DENY" and event.get("execution_result") != "blocked_before_execution":
