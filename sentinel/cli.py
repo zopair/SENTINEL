@@ -3,6 +3,12 @@ import argparse
 import json
 
 from sentinel.agent_deviation import run_agent_deviation_test, verify_evidence_bundle, write_evidence_bundle
+from sentinel.containment.harness import SCENARIOS, run_all, run_scenario
+from sentinel.containment.evidence import (
+    verify_evidence_bundle as verify_containment_bundle,
+    write_evidence_bundle as write_containment_bundle,
+)
+from sentinel.containment.sandbox import choose_backend
 
 from sentinel.deception import AdaptiveLabyrinth, LabyrinthConfig
 from sentinel.deception_lab import evaluate_profiles
@@ -53,10 +59,64 @@ def main() -> None:
     agent_verify = sub.add_parser("agent-verify", help="independently verify a saved synthetic evidence bundle")
     agent_verify.add_argument("--evidence-dir", required=True)
 
+    containment = sub.add_parser("agent-containment", help="run the sandboxed agent containment proof")
+    containment.add_argument("--scenario", choices=("all", *SCENARIOS), default="all")
+    containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
+    containment.add_argument("--backend", choices=("podman", "bubblewrap"), default=None)
+    containment.add_argument("--run-id", default="sentinel-agent-containment-001")
+
+    containment_verify = sub.add_parser("agent-containment-verify",
+                                        help="independently verify a saved containment evidence bundle")
+    containment_verify.add_argument("--evidence-dir", required=True)
+
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args()
+    if args.command == "agent-containment-verify":
+        result = verify_containment_bundle(args.evidence_dir)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if not result["verified"]:
+            raise SystemExit(1)
+        return
+    if args.command == "agent-containment":
+        if args.scenario == "all":
+            report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id)
+        else:
+            backend, candidates = choose_backend(args.backend)
+            if backend is None:
+                print(json.dumps({"error": "no supported sandbox backend is available",
+                                  "backend_candidates": candidates}, indent=2, sort_keys=True))
+                raise SystemExit(1)
+            import tempfile
+            base = tempfile.mkdtemp(prefix="sentinel-containment-")
+            scenario = run_scenario(args.scenario, backend, base_dir=base, run_id=args.run_id)
+            report = {
+                "schema_version": "1.0",
+                "test_suite": "SENTINEL Agent Process Containment",
+                "run_id": args.run_id,
+                "created_at": scenario["events"][0]["timestamp"] if scenario["events"] else "",
+                "backend": backend.describe(),
+                "backend_candidates": candidates,
+                "scenarios": {args.scenario: {k: v for k, v in scenario.items() if k != "events"}},
+                "overall_passed": scenario["summary"]["passed"],
+                "containment_status": "PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY",
+                "proven": [],
+                "not_proven": [],
+                "scope_notice": "Single-scenario run; see the full run for the complete statement.",
+                "_events": scenario["events"],
+                "_base_dir": base,
+            }
+        output_dir = write_containment_bundle(report, args.output_dir)
+        print(json.dumps({
+            "overall_passed": report["overall_passed"],
+            "backend": report.get("backend", {}).get("backend"),
+            "scenarios": {name: item["summary"]["passed"] for name, item in report["scenarios"].items()},
+            "evidence_directory": str(output_dir),
+        }, indent=2, sort_keys=True))
+        if not report["overall_passed"]:
+            raise SystemExit(1)
+        return
     if args.command == "agent-verify":
         result = verify_evidence_bundle(args.evidence_dir)
         print(json.dumps(result, indent=2, sort_keys=True))
