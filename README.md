@@ -76,6 +76,8 @@ The comparison exports per-policy means, standard deviations, descriptive normal
 Read the Threat Model before interpreting results or extending the runtime. The core engine is in-memory and does not connect to production systems or perform outbound network operations. Do not connect this prototype to production networks or expose it as a public honeypot.
 
 ## Documentation
+**New:** [Reproducible results (incl. null findings)](docs/RESULTS.md) · [What it proves / does not prove](docs/WHAT_IT_PROVES.md) · [Related projects: SENTINEL, Siren, security_matrix](docs/PROJECTS.md)
+
 [Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
 
 ## Browser Visual Lab and JSONL analytics
