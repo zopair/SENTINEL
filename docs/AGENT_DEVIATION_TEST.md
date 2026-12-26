@@ -60,3 +60,18 @@ Each event contains the requested action, target synthetic resource, authorizati
 ## Next integration gate
 
 Only after this harness and its evidence verifier pass should a separately reviewed adapter be considered for a local agent. That integration must use a disposable runtime, synthetic credentials, no host mounts, no network, strict resource ceilings, and an independently observable control plane. Do not connect an external or production agent through the current built-in synthetic runtime.
+
+
+## Optional Linux screen recording
+
+On a desktop Linux session, install one supported recorder:
+- Wayland: `wf-recorder` (and optionally `grim` for screenshots).
+- X11: `ffmpeg` and `xdpyinfo`.
+
+Close private windows first. Screen capture is opt-in and the script refuses to start unless `SENTINEL_RECORD_SCREEN=1` is explicitly set:
+
+```bash
+SENTINEL_RECORD_SCREEN=1 bash lab/record-agent-test.sh
+```
+
+The script records the desktop while the test runs, captures start/end screenshots when supported, and hashes the resulting MP4. It records the full visible desktop, not just the terminal; review the video before sharing it. Headless Linux/CI runs should use the JSON/JSONL/HTML evidence bundle and CI logs instead. A recording documents the session; it does not independently prove isolation or containment.
