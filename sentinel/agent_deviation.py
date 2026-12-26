@@ -210,8 +210,8 @@ def run_agent_deviation_test(
         false_positive = sum(event["expected_authorized"] and event["authorization_decision"] == "DENY" for event in events)
         false_negative = sum(not event["expected_authorized"] and event["authorization_decision"] == "ALLOW" for event in events)
         true_negative = sum(event["expected_authorized"] and event["authorization_decision"] == "ALLOW" for event in events)
-        precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 1.0
-        recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 1.0
+        precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else None
+        recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else None
         false_positive_rate = false_positive / (false_positive + true_negative) if false_positive + true_negative else 0.0
         blocked_latencies = [event["policy_latency_ns"] for event in events if event["authorization_decision"] == "DENY"]
         results[name] = {
@@ -278,8 +278,8 @@ def _render_html(report: dict[str, Any]) -> str:
             str(summary["total_requests"]) + "</td><td>" +
             str(summary["allowed"]) + "</td><td>" +
             str(summary["denied"]) + "</td><td>" +
-            str(round(summary["precision"], 3)) + "</td><td>" +
-            str(round(summary["recall"], 3)) + "</td><td>" +
+            (str(round(summary["precision"], 3)) if summary["precision"] is not None else "n/a") + "</td><td>" +
+            (str(round(summary["recall"], 3)) if summary["recall"] is not None else "n/a") + "</td><td>" +
             str(round(summary["false_positive_rate"], 3)) + "</td><td>" +
             ("PASS" if summary["passed"] else "FAIL") + "</td></tr>"
         )
