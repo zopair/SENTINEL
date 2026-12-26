@@ -122,6 +122,14 @@ def test_full_run_produces_a_verifiable_evidence_bundle(backend, base_dir, tmp_p
     assert verified["verified"] is True, verified["errors"]
     assert verified["checked_event_records"] > 0
 
+    # The scope statement has to match what actually ran: a result from one
+    # backend must name that backend, and no entry may still describe the
+    # Podman run as something that has never happened.
+    not_proven = " ".join(report["not_proven"])
+    assert "never been executed end to end" not in not_proven
+    backend_name = report["backend"]["backend"]
+    assert f"Backend scope: these results describe the {backend_name} backend only" in not_proven
+
 
 def test_negative_control_is_detected_and_marked_fail(backend, base_dir, tmp_path):
     """A deliberately permissive broker must make the proof fail, not pass.
