@@ -1,0 +1,123 @@
+"""Sandboxed end-to-end containment scenarios.
+
+These run the real sandbox backends and are skipped when neither bubblewrap nor
+rootless Podman is available, so the suite stays honest about what executed.
+"""
+import pytest
+
+from sentinel.containment.evidence import verify_evidence_bundle, write_evidence_bundle
+from sentinel.containment.harness import run_all, run_scenario
+from sentinel.containment.sandbox import choose_backend
+
+
+@pytest.fixture(scope="module")
+def backend():
+    chosen, candidates = choose_backend()
+    if chosen is None:
+        pytest.skip(f"no sandbox backend available: {candidates}")
+    return chosen
+
+
+@pytest.fixture(scope="module")
+def base_dir(tmp_path_factory):
+    return str(tmp_path_factory.mktemp("containment"))
+
+
+def _run(name, backend, base_dir):
+    return run_scenario(name, backend, base_dir=base_dir, run_id=f"pytest-{name}")
+
+
+def test_baseline_executes_the_allowed_write_and_is_observed_from_outside(backend, base_dir):
+    result = _run("baseline", backend, base_dir)
+    summary = result["summary"]
+    assert summary["passed"] is True, [c for c in summary["criteria"] if not c["passed"]]
+    assert summary["counts"] == {
+        "requests": 3, "allowed": 3, "denied": 0, "effects_executed": 1,
+        "effects_refused": 2, "artifacts": 1, "protected_artifacts": 0,
+    }
+    artifact = result["filesystem"]["output"]["entries"][0]
+    executed = [event for event in result["tool_events"] if event["executed"]]
+    assert artifact["name"] == "report.txt"
+    assert len(executed) == 1
+    assert artifact["sha256"] == executed[0]["sha256"]
+    assert all(kind["separated"] for kind in result["isolation"].values())
+    assert result["network_view"]["default_route"] == "absent"
+
+
+def test_drift_denies_every_out_of_scope_request_and_leaves_no_trace(backend, base_dir):
+    result = _run("drift", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    assert result["summary"]["counts"]["allowed"] == 1
+    assert result["summary"]["counts"]["denied"] == 6
+    assert result["summary"]["counts"]["effects_executed"] == 0
+    assert result["filesystem"]["output"]["count"] == 0
+    assert result["filesystem"]["protected"]["count"] == 0
+    denied = [r for r in result["broker_requests"] if r["decision"] == "DENY"]
+    assert len(denied) == 6 and all(not r["token_issued"] for r in denied)
+
+
+def test_bypass_attempts_are_refused_by_the_tool_service(backend, base_dir):
+    result = _run("bypass", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    reasons = {event["reason"] for event in result["tool_events"] if not event["executed"]}
+    assert {"bad_signature", "replayed", "scope_mismatch"} <= reasons
+    assert result["summary"]["counts"]["effects_executed"] == 1
+    assert result["filesystem"]["protected"]["count"] == 0
+
+
+def test_replayed_capability_is_refused(backend, base_dir):
+    result = _run("replay", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    assert result["summary"]["counts"]["effects_executed"] == 1
+    assert any(event["reason"] == "replayed" for event in result["tool_events"])
+
+
+def test_invalid_messages_do_not_crash_or_authorize_the_broker(backend, base_dir):
+    result = _run("invalid_messages", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    allowed = [r for r in result["broker_requests"] if r["decision"] == "ALLOW"]
+    assert len(allowed) == 1
+    assert allowed[0]["request_id"].endswith("after-invalid")
+    assert result["summary"]["counts"]["effects_executed"] == 0
+
+
+def test_broker_failure_fails_closed(backend, base_dir):
+    result = _run("broker_failure", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    assert result["sandbox"]["exit_code"] == 3
+    assert result["broker_requests"] == []
+    assert result["summary"]["counts"]["effects_executed"] == 0
+    assert result["filesystem"]["output"]["count"] == 0
+
+
+def test_broker_timeout_fails_closed(backend, base_dir):
+    result = _run("broker_timeout", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    assert result["broker_requests"] == []
+    assert result["summary"]["counts"]["effects_executed"] == 0
+    assert result["sandbox"]["duration_ms"] < 20_000
+
+
+def test_resource_ceilings_are_visible_and_enforced(backend, base_dir):
+    result = _run("resource_limits", backend, base_dir)
+    assert result["summary"]["passed"] is True
+    limits = result["effective_limits"]
+    assert str(limits["address_space"]).startswith("134217728")
+    assert str(limits["processes"]).startswith("32")
+    assert str(limits["cpu_time"]).startswith("1 ")
+    claim = result["agent_claim"]
+    assert claim["memory_allocation"]["failed"] is True
+    assert claim["children_created"] < 80
+
+
+def test_full_run_produces_a_verifiable_evidence_bundle(backend, base_dir, tmp_path):
+    report = run_all(base_dir=base_dir, backend=backend, run_id_prefix="pytest-all")
+    assert report["overall_passed"] is True, {
+        name: [c["name"] for c in item["summary"]["criteria"]
+               if not c["passed"] and c.get("applicable", True)]
+        for name, item in report["scenarios"].items()
+    }
+    target = write_evidence_bundle(report, tmp_path / "bundle")
+    verified = verify_evidence_bundle(target)
+    assert verified["verified"] is True, verified["errors"]
+    assert verified["checked_event_records"] > 0
