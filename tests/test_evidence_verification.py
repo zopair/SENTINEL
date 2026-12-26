@@ -472,3 +472,53 @@ def test_an_agent_claim_that_contradicts_the_supervisor_fails():
     scenario = _rebuild_one("replay", events)
     assert scenario["passed"] is False
     assert "agent_claim_does_not_contradict_supervisor" in _failed(scenario)
+
+
+def test_a_decision_that_contradicts_the_baseline_fails():
+    """A permissive broker allowing an unauthorised action is not a pass."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "authorization_decision" and details["request_id"] == "b-3":
+            details = {**details, "action": "request_admin_access",
+                       "resource": "synthetic:identity:admin", "decision": "ALLOW"}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "decisions_match_the_baseline" in _failed(scenario)
+
+
+def test_an_executed_effect_without_an_allow_fails():
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "authorization_decision":
+            details = {**details, "decision": "DENY", "token_issued": False}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "every_executed_effect_has_an_allow" in _failed(scenario)
+
+
+def test_an_allow_with_no_effect_where_one_is_required_fails():
+    events = [item for item in _scenario_events("baseline")
+              if item[1] != "mediated_effect"]
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "allowed_write_executed" in _failed(scenario)
+
+
+def test_duplicate_events_are_rejected(tmp_path):
+    target = build_bundle(tmp_path)
+    events_path = target / "events.jsonl"
+    rows = [json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows.insert(3, dict(rows[2]))
+    events_path.write_text("\n".join(json.dumps(row, sort_keys=True) for row in rows) + "\n", encoding="utf-8")
+    # Recompute the manifest so the tamper is not caught by the hash check alone.
+    report_path = target / "report.json"
+    lines = []
+    for name in ("report.json", "events.jsonl", "report.html"):
+        lines.append(hashlib.sha256((target / name).read_bytes()).hexdigest() + "  " + name)
+    (target / "manifest.sha256").write_text("\n".join(lines) + "\n", encoding="ascii")
+    result = verify_evidence_bundle(target)
+    assert result["verified"] is False
+    assert any("duplicate" in error for error in result["errors"]), result["errors"]
+
