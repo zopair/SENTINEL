@@ -183,6 +183,33 @@ synthetic image. It is not evidence about rootful Docker, another container
 runtime, another kernel, or a differently configured host, and it is not
 generalised onto the bubblewrap backend.
 
+## Rootful Docker: a separate claim
+
+Docker is a third backend with its own CI job, `agent-process-containment-docker`,
+and its own evidence. It is never selected by accident: the backend requires
+`SENTINEL_DOCKER_BACKEND=1` as well as a pinned `SENTINEL_AGENT_IMAGE`, so a host
+that merely has Docker installed cannot silently change what a run proves.
+
+Same isolation flags as the Podman backend, with one difference that matters:
+Docker has no `keep-id`, so the container runs as `--user=<host uid>:<host gid>`.
+That is the same least-privilege result reached another way, and it keeps the
+0700 socket directory and 0600 sockets exactly as they are, with no permission
+widened. The container is never privileged, gets `--cap-drop=ALL`,
+`--security-opt=no-new-privileges`, `--network=none`, `--read-only`, a tmpfs
+`/tmp`, and no administrative socket of any kind.
+
+What this backend cannot claim, and does not:
+
+- A normal Docker daemon is rootful. A compromised daemon, a compromised host
+  kernel, or a co-tenant with daemon access is outside what these flags contain.
+  The report says so in its `not_proven` list, in Docker's own words, and the CI
+  job records the daemon's security options before it runs anything.
+- Nothing from the rootless Podman results is carried over, and nothing from this
+  backend is carried over to Podman or bubblewrap.
+
+The Docker job is the only source of Docker results. Until it passes, no Docker
+result is claimed here.
+
 ## What this proves, and what it does not
 
 Proven by the recorded run (see the bundle for the exact numbers):
