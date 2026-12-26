@@ -446,6 +446,15 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
             "No kernel-level escape testing: namespace separation is observed, not attacked.",
             "No protection against a compromised host kernel, a privileged co-tenant, or a real LLM agent that is not this synthetic program.",
             "No claim of absolute containment of autonomous agents.",
+            "NOT YET DONE: the phase-two harness has never been executed end to end on the "
+            "rootless Podman backend. Only its argv construction is unit-tested, and the "
+            "separate Podman runner is exercised by the existing CI isolation job. Running "
+            "these eight scenarios on Podman is a future integration test, not a proven "
+            "capability of this build.",
+        ],
+        "future_integration_tests": [
+            "Run the full agent-containment harness on a host with rootless Podman and a "
+            "pinned SENTINEL_AGENT_IMAGE, then verify the bundle it produces.",
         ],
         "scope_notice": (
             "Synthetic authorization and process-isolation test only. The agent is a deterministic "
