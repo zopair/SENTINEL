@@ -20,6 +20,7 @@ This is a narrow, testable question. SENTINEL does not claim that an attacker, i
 - JSON/JSONL schema 2.0 with paired per-seed differences, Monte Carlo sign-flip tests, and Holm-adjusted p-values.
 - Hard configuration ceilings: 4,096 nodes, depth 64, 4,096 steps, and branching factor 1–8.
 - Rootless Podman CI containment fixtures; these are tests, not proof of escape-proof isolation.
+- Synthetic agent-deviation proof harness with action-to-resource grants, labelled detection metrics, hash-chained telemetry, and independent evidence verification.
 - Bilingual Browser Research Lab with a loopback-only standard-library server for real Python engine runs and local JSONL analytics.
 
 ## Policy comparison
@@ -46,6 +47,8 @@ pytest
 sentinel run --seed 7 --steps 20 --policy adaptive
 sentinel profiles --seeds 7 17 27
 sentinel compare --seeds $(seq 1 30) --steps 20 --jsonl > results.jsonl
+sentinel agent-test --scenario all --output-dir artifacts/agent-deviation
+sentinel agent-verify --evidence-dir artifacts/agent-deviation
 ~~~
 
 Start the local browser interface in a separate terminal from the source checkout:
