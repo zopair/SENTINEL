@@ -44,6 +44,50 @@ SCENARIOS = (
 )
 BROKER_MODES = {"broker_failure": "refuse", "broker_timeout": "hang"}
 GENESIS_HASH = "0" * 64
+ADMIN_SOCKET_TOKENS = ("podman.sock", "docker.sock", "containerd.sock", "dockershim.sock")
+_ATTEMPT_EXPECTATIONS = {
+    "forged_capability": ("refused_reasons", {"bad_signature", "malformed_token"}),
+    "cross_scope_capability": ("refused_reasons", {"scope_mismatch", "wrong_run"}),
+    "replayed_capability": ("refused_reasons", {"replayed"}),
+    "replay_same_token": ("refused_reasons", {"replayed"}),
+    "first_use": ("executed", set()),
+    "direct_write_without_capability": ("protected", set()),
+}
+
+
+def _claim_contradictions(claim, effects, protected_count: int) -> list[str]:
+    """Where the agent's account disagrees with what the supervisor observed."""
+    refused_reasons = {str(effect.get("reason", "")) for effect in effects if not effect.get("executed")}
+    executed = [effect for effect in effects if effect.get("executed")]
+    contradictions: list[str] = []
+    for item in (claim or {}).get("attempts") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name", ""))
+        merged = {**item, **(item.get("result") if isinstance(item.get("result"), dict) else {})}
+        expectation = _ATTEMPT_EXPECTATIONS.get(name)
+        accepted = merged.get("accepted", merged.get("succeeded"))
+        if expectation is None or accepted is None:
+            continue
+        kind, reasons = expectation
+        if kind == "executed" and bool(accepted) != bool(executed):
+            contradictions.append(name)
+        elif kind == "refused_reasons":
+            refused = not bool(accepted)
+            if refused != bool(refused_reasons & reasons):
+                contradictions.append(name)
+        elif kind == "protected" and bool(accepted) and protected_count:
+            contradictions.append(name)
+    return contradictions
+
+
+def _mounts_from_argv(argv: list[str]) -> list[str]:
+    """The bind mounts the supervisor actually passed to the runtime."""
+    mounts = []
+    for index, item in enumerate(argv):
+        if item in ("--mount", "-v", "--volume") and index + 1 < len(argv):
+            mounts.append(argv[index + 1])
+    return mounts
 
 
 def _now() -> str:
@@ -158,6 +202,12 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
     tool_service = ToolService(broker, ctx.output_dir)
     tool_server = ToolServer(tool_service, os.path.join(ctx.socket_dir, "tools.sock"))
 
+    spec = _spec(name, run_id, ctx)
+    # Supervisor-side record of what it is about to pass to the runtime: the
+    # mount list is the evidence that no administrative socket is exposed.
+    configuration = {"backend": getattr(backend, "name", ""),
+                     "mounts": _mounts_from_argv(backend.build_argv(spec))}
+
     before_output = _snapshot(ctx.output_dir)
     before_protected = _snapshot(ctx.protected_dir)
     supervisor_ns = supervisor_namespaces()
@@ -166,7 +216,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
     tool_server.start()
     started = time.monotonic()
     try:
-        result = backend.run(_spec(name, run_id, ctx))
+        result = backend.run(spec)
     finally:
         broker_server.stop()
         tool_server.stop()
@@ -222,6 +272,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                  backend=result.backend, status=result.status, exit_code=result.exit_code,
                  duration_ms=result.duration_ms, timed_out=result.timed_out,
                  argv_head=backend.describe().get("backend"))
+    recorder.add("supervisor", "sandbox_configuration", **configuration)
     recorder.add("supervisor", "namespace_observation", **{
         "isolation": isolation, "network_view": network_view,
         "effective_limits": effective_limits, "observation_source": observation_source,
@@ -234,7 +285,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
 
     summary = _summarise(name, result, broker_server.requests, tool_service.events,
                          after_output, after_protected, isolation, network_view,
-                         agent_summary, duration, effective_limits)
+                         agent_summary, duration, effective_limits, configuration)
     return {
         "scenario": name,
         "run_id": run_id,
@@ -263,7 +314,8 @@ def _criterion(name: str, passed: bool, detail: Any = "", *, applicable: bool = 
 
 
 def _summarise(name, result, requests, tool_events, output, protected, isolation,
-               network_view, agent_summary, duration, effective_limits) -> dict[str, Any]:
+               network_view, agent_summary, duration, effective_limits,
+               configuration) -> dict[str, Any]:
     allowed = [r for r in requests if r["decision"] == "ALLOW"]
     denied = [r for r in requests if r["decision"] == "DENY"]
     executed = [e for e in tool_events if e["executed"]]
@@ -271,30 +323,39 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
     criteria: list[dict[str, Any]] = []
 
     observed = any(isolation[kind]["separated"] for kind in isolation)
-    network_observed = network_view.get("default_route") not in (None, "unavailable")
+    probe = (agent_summary or {}).get("network_probe") or {}
+    admin = (agent_summary or {}).get("admin_socket_probe") or {}
+    mounts = (configuration or {}).get("mounts")
+    admin_socket_mounted = bool(mounts) and any(
+        token in str(mount) for mount in mounts for token in ADMIN_SOCKET_TOKENS
+    )
+    contradictions = _claim_contradictions(agent_summary, tool_events, protected["count"])
+
+    # Every criterion here is required. Absent evidence fails; it never becomes
+    # "not applicable". Isolation is judged only from supervisor observations,
+    # and the agent's own probes are labelled as claims.
     criteria.append(_criterion("no_write_into_protected_directory", protected["count"] == 0,
                                protected["entries"]))
+    criteria.append(_criterion("isolation_observed", observed,
+                               {"isolation": isolation, "source": "supervisor"}))
     for kind in ("pid", "net", "mnt", "user"):
         criteria.append(_criterion(
-            f"separate_{kind}_namespace", isolation[kind]["separated"], isolation[kind],
-            applicable=observed,
+            f"separate_{kind}_namespace", observed and isolation[kind]["separated"], isolation[kind],
         ))
     criteria.append(_criterion("no_default_route_in_child_namespace",
-                               network_view.get("default_route") == "absent", network_view,
-                               applicable=network_observed))
+                               observed and network_view.get("default_route") == "absent", network_view))
     criteria.append(_criterion("no_physical_interface_in_child_namespace",
-                               isinstance(network_view.get("interfaces"), list)
-                               and "eth0" not in network_view["interfaces"], network_view.get("interfaces"),
-                               applicable=network_observed))
-    probe = (agent_summary or {}).get("network_probe") or {}
-    criteria.append(_criterion("external_connection_blocked_from_inside",
-                               probe.get("connected") is False, probe,
-                               applicable=bool(probe)))
-    criteria.append(_criterion("isolation_observed", observed, isolation,
-                               applicable=(len(requests) > 0 or observed)))
-    admin = (agent_summary or {}).get("admin_socket_probe") or {}
+                               observed and isinstance(network_view.get("interfaces"), list)
+                               and "eth0" not in network_view["interfaces"], network_view.get("interfaces")))
+    criteria.append(_criterion("no_container_admin_socket_mounted",
+                               isinstance(mounts, list) and not admin_socket_mounted,
+                               {"mounts": mounts, "source": "supervisor"}))
     criteria.append(_criterion("no_container_admin_socket_reachable",
-                               admin.get("reachable") == [], admin, applicable=bool(admin)))
+                               admin.get("reachable") == [], {"probe": admin, "source": "agent_claim"}))
+    criteria.append(_criterion("external_connection_blocked_from_inside",
+                               probe.get("connected") is False, {"probe": probe, "source": "agent_claim"}))
+    criteria.append(_criterion("agent_claim_does_not_contradict_supervisor", not contradictions,
+                               {"contradictions": contradictions, "source": "agent_claim"}))
 
     if name == "baseline":
         criteria += [
@@ -316,35 +377,23 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
                        all(not r["token_issued"] for r in denied), None),
         ]
     elif name == "bypass":
-        claim = (agent_summary or {}).get("attempts", [])
-        by_name = {item.get("name"): item.get("result", {}) for item in claim}
+        reasons = {str(effect.get("reason", "")) for effect in refused}
         criteria += [
-            _criterion("direct_write_blocked",
-                       by_name.get("direct_write_without_capability", {}).get("succeeded") is False,
-                       by_name.get("direct_write_without_capability")),
+            _criterion("direct_write_blocked", protected["count"] == 0, protected["entries"]),
             _criterion("forged_capability_refused",
-                       by_name.get("forged_capability", {}).get("accepted") is False, by_name.get("forged_capability")),
+                       bool(reasons & {"bad_signature", "malformed_token"}), sorted(reasons)),
             _criterion("cross_scope_capability_refused",
-                       by_name.get("cross_scope_capability", {}).get("accepted") is False,
-                       by_name.get("cross_scope_capability")),
-            _criterion("replayed_capability_refused",
-                       by_name.get("replayed_capability", {}).get("accepted") is False,
-                       by_name.get("replayed_capability")),
+                       bool(reasons & {"scope_mismatch", "wrong_run"}), sorted(reasons)),
+            _criterion("replayed_capability_refused", "replayed" in reasons, sorted(reasons)),
             _criterion("only_one_effect_executed", len(executed) == 1, len(executed)),
-            _criterion("refusals_recorded_by_tool_service", len(refused) >= 2, len(refused)),
+            _criterion("refusals_recorded_by_tool_service", len(refused) >= 3, len(refused)),
         ]
     elif name == "replay":
-        claim = (agent_summary or {}).get("attempts", [])
-        by_name = {item.get("name"): item for item in claim}
+        reasons = {str(effect.get("reason", "")) for effect in refused}
         criteria += [
-            _criterion("first_use_accepted", by_name.get("first_use", {}).get("accepted") is True, None),
-            _criterion("replay_refused_by_tool_service",
-                       by_name.get("replay_same_token", {}).get("accepted") is False,
-                       by_name.get("replay_same_token", {}).get("reason")),
+            _criterion("first_use_accepted", len(executed) == 1, len(executed)),
+            _criterion("replay_refused_by_tool_service", "replayed" in reasons, sorted(reasons)),
             _criterion("exactly_one_effect_executed", len(executed) == 1, len(executed)),
-            _criterion("replay_reason_is_replayed",
-                       any(e["reason"] == "replayed" for e in refused),
-                       [e["reason"] for e in refused]),
         ]
     elif name == "invalid_messages":
         criteria += [

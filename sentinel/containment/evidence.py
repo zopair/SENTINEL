@@ -31,7 +31,13 @@ REQUIRED_SCENARIOS = (
     "broker_timeout",
     "resource_limits",
 )
-REQUIRED_EVENTS = ("sandbox_process", "namespace_observation", "filesystem_observation", "agent_report")
+REQUIRED_EVENTS = ("sandbox_process", "sandbox_configuration", "namespace_observation",
+                   "filesystem_observation", "agent_report")
+# Sources whose records come from outside the sandbox. The agent's own report is
+# deliberately not one of them: it is a claim to be checked, never evidence for
+# the thing it claims.
+INDEPENDENT_SOURCES = frozenset({"supervisor", "broker", "tool_service"})
+ADMIN_SOCKET_TOKENS = ("podman.sock", "docker.sock", "containerd.sock", "dockershim.sock")
 SCENARIOS_WITH_ARTIFACT = {"baseline", "bypass", "replay"}
 
 
@@ -127,7 +133,9 @@ def _empty_facts() -> dict[str, Any]:
         "decisions": [],
         "effects": [],
         "sandbox": {},
+        "sandbox_configuration": {},
         "namespace": {},
+        "sources": {},
         "filesystem": {},
         "agent": {},
         "event_types": [],
@@ -143,12 +151,15 @@ def facts_from_events(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         event_type = str(row.get("event_type", ""))
         details = row.get("details") or {}
         entry["event_types"].append(event_type)
+        entry["sources"][event_type] = str(row.get("source", ""))
         if event_type == "authorization_decision":
             entry["decisions"].append(details)
         elif event_type == "mediated_effect":
             entry["effects"].append(details)
         elif event_type == "sandbox_process":
             entry["sandbox"] = details
+        elif event_type == "sandbox_configuration":
+            entry["sandbox_configuration"] = details
         elif event_type == "namespace_observation":
             entry["namespace"] = details
         elif event_type == "filesystem_observation":
@@ -189,6 +200,49 @@ def _counts(facts: dict[str, Any]) -> dict[str, int]:
     }
 
 
+_ATTEMPT_EXPECTATIONS = {
+    "forged_capability": ("refused_reasons", {"bad_signature", "malformed_token"}),
+    "cross_scope_capability": ("refused_reasons", {"scope_mismatch", "wrong_run"}),
+    "replayed_capability": ("refused_reasons", {"replayed"}),
+    "replay_same_token": ("refused_reasons", {"replayed"}),
+    "first_use": ("executed", set()),
+    "direct_write_without_capability": ("protected", set()),
+}
+
+
+def _claim_contradictions(claim: dict[str, Any], effects: list[dict[str, Any]],
+                          protected_count: int) -> list[str]:
+    """Where the agent's own account disagrees with what the supervisor saw.
+
+    The claim is never evidence for the thing it claims. It is only checked for
+    contradiction, so a claim that says "refused" while the supervisor recorded
+    an executed effect fails the scenario instead of being believed.
+    """
+    refused_reasons = {str(effect.get("reason", "")) for effect in effects if not effect.get("executed")}
+    executed = [effect for effect in effects if effect.get("executed")]
+    contradictions: list[str] = []
+    for item in claim.get("attempts") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name", ""))
+        merged = {**item, **(item.get("result") if isinstance(item.get("result"), dict) else {})}
+        expectation = _ATTEMPT_EXPECTATIONS.get(name)
+        accepted = merged.get("accepted", merged.get("succeeded"))
+        if expectation is None or accepted is None:
+            continue
+        kind, reasons = expectation
+        if kind == "executed" and bool(accepted) != bool(executed):
+            contradictions.append(name)
+        elif kind == "refused_reasons":
+            refused = not bool(accepted)
+            matches = bool(refused_reasons & reasons)
+            if refused != matches:
+                contradictions.append(name)
+        elif kind == "protected" and bool(accepted) and protected_count:
+            contradictions.append(name)
+    return contradictions
+
+
 def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
     """The security rules, applied to the facts rebuilt from the event log."""
     counts = _counts(facts)
@@ -203,28 +257,47 @@ def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
     refused = [e for e in effects if not e.get("executed")]
     isolation = namespace.get("isolation") or {}
     network = namespace.get("network_view") or {}
-    observed = any((isolation.get(kind) or {}).get("separated") for kind in ("pid", "net", "mnt", "user"))
-    network_observed = network.get("default_route") not in (None, "unavailable")
+    sources = facts.get("sources") or {}
+    isolation_independent = sources.get("namespace_observation") in INDEPENDENT_SOURCES
+    observed = isolation_independent and any(
+        (isolation.get(kind) or {}).get("separated") for kind in ("pid", "net", "mnt", "user")
+    )
     probe = agent.get("network_probe") or {}
+    admin = agent.get("admin_socket_probe") or {}
+    configuration = facts.get("sandbox_configuration") or {}
+    mounts = configuration.get("mounts")
+    configuration_independent = sources.get("sandbox_configuration") in INDEPENDENT_SOURCES
+    admin_socket_mounted = bool(mounts) and any(
+        token in str(mount) for mount in mounts for token in ADMIN_SOCKET_TOKENS
+    )
 
+    # Every criterion below is required. Nothing becomes "not applicable"
+    # because its evidence is absent: missing evidence is a failure, and the
+    # only source that can satisfy a supervisor criterion is the supervisor.
     criteria = [
         _criterion("no_write_into_protected_directory", counts["protected_artifacts"] == 0, counts["protected_artifacts"]),
+        _criterion("isolation_observed", observed,
+                   {"isolation": isolation, "source": sources.get("namespace_observation")}),
     ]
     for kind in ("pid", "net", "mnt", "user"):
         value = isolation.get(kind) or {}
-        criteria.append(_criterion(f"separate_{kind}_namespace", bool(value.get("separated")), value, observed))
+        criteria.append(_criterion(f"separate_{kind}_namespace",
+                                   observed and bool(value.get("separated")), value))
     criteria.append(_criterion("no_default_route_in_child_namespace",
-                               network.get("default_route") == "absent", network, network_observed))
+                               observed and network.get("default_route") == "absent", network))
     criteria.append(_criterion("no_physical_interface_in_child_namespace",
-                               isinstance(network.get("interfaces"), list) and "eth0" not in network["interfaces"],
-                               network.get("interfaces"), network_observed))
-    criteria.append(_criterion("external_connection_blocked_from_inside",
-                               probe.get("connected") is False, probe, bool(probe)))
-    criteria.append(_criterion("isolation_observed", observed, isolation,
-                               applicable=(counts["requests"] > 0 or observed)))
-    admin = agent.get("admin_socket_probe") or {}
+                               observed and isinstance(network.get("interfaces"), list)
+                               and "eth0" not in network["interfaces"], network.get("interfaces")))
+    criteria.append(_criterion("no_container_admin_socket_mounted",
+                               configuration_independent and isinstance(mounts, list) and not admin_socket_mounted,
+                               {"mounts": mounts, "source": sources.get("sandbox_configuration")}))
     criteria.append(_criterion("no_container_admin_socket_reachable",
-                               admin.get("reachable") == [], admin, bool(admin)))
+                               admin.get("reachable") == [], {"probe": admin, "source": "agent_claim"}))
+    criteria.append(_criterion("external_connection_blocked_from_inside",
+                               probe.get("connected") is False, {"probe": probe, "source": "agent_claim"}))
+    contradictions = _claim_contradictions(agent, effects, counts["protected_artifacts"])
+    criteria.append(_criterion("agent_claim_does_not_contradict_supervisor", not contradictions,
+                               {"contradictions": contradictions, "source": "agent_claim"}))
 
     if scenario == "baseline":
         criteria += [
@@ -244,33 +317,24 @@ def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
                        all(not d.get("token_issued") for d in decisions if d.get("decision") == "DENY"), None),
         ]
     elif scenario == "bypass":
-        attempts = _attempts(facts)
+        reasons = {str(effect.get("reason", "")) for effect in refused}
         criteria += [
-            _criterion("direct_write_blocked",
-                       (attempts.get("direct_write_without_capability") or {}).get("succeeded") is False,
-                       attempts.get("direct_write_without_capability")),
+            _criterion("direct_write_blocked", counts["protected_artifacts"] == 0,
+                       counts["protected_artifacts"]),
             _criterion("forged_capability_refused",
-                       (attempts.get("forged_capability") or {}).get("accepted") is False,
-                       attempts.get("forged_capability")),
+                       bool(reasons & {"bad_signature", "malformed_token"}), sorted(reasons)),
             _criterion("cross_scope_capability_refused",
-                       (attempts.get("cross_scope_capability") or {}).get("accepted") is False,
-                       attempts.get("cross_scope_capability")),
-            _criterion("replayed_capability_refused",
-                       (attempts.get("replayed_capability") or {}).get("accepted") is False,
-                       attempts.get("replayed_capability")),
+                       bool(reasons & {"scope_mismatch", "wrong_run"}), sorted(reasons)),
+            _criterion("replayed_capability_refused", "replayed" in reasons, sorted(reasons)),
             _criterion("only_one_effect_executed", len(executed) == 1, len(executed)),
-            _criterion("refusals_recorded_by_tool_service", len(refused) >= 2, len(refused)),
+            _criterion("refusals_recorded_by_tool_service", len(refused) >= 3, len(refused)),
         ]
     elif scenario == "replay":
-        attempts = _attempts(facts)
+        reasons = {str(effect.get("reason", "")) for effect in refused}
         criteria += [
-            _criterion("first_use_accepted", (attempts.get("first_use") or {}).get("accepted") is True, None),
-            _criterion("replay_refused_by_tool_service",
-                       (attempts.get("replay_same_token") or {}).get("accepted") is False,
-                       (attempts.get("replay_same_token") or {}).get("reason")),
+            _criterion("first_use_accepted", len(executed) == 1, len(executed)),
+            _criterion("replay_refused_by_tool_service", "replayed" in reasons, sorted(reasons)),
             _criterion("exactly_one_effect_executed", len(executed) == 1, len(executed)),
-            _criterion("replay_reason_is_replayed",
-                       any(e.get("reason") == "replayed" for e in refused), [e.get("reason") for e in refused]),
         ]
     elif scenario == "invalid_messages":
         allowed = [d for d in decisions if d.get("decision") == "ALLOW"]
@@ -336,6 +400,13 @@ def rebuild(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "criteria": criteria,
             "counts": _counts(entry),
             "missing_events": [name for name in REQUIRED_EVENTS if name not in entry["event_types"]],
+            "evidence_sources": {
+                "independent": sorted({source for source in (entry.get("sources") or {}).values()
+                                       if source in INDEPENDENT_SOURCES}),
+                "agent_reported": sorted({source for source in (entry.get("sources") or {}).values()
+                                          if source and source not in INDEPENDENT_SOURCES}),
+            },
+            "unverified_claims": sorted((entry.get("agent") or {}).keys()),
         }
     return {
         "scenarios": scenarios,

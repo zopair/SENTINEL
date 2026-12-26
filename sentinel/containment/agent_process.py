@@ -236,8 +236,13 @@ def run_replay(run_id: str) -> dict:
     return {"run_id": run_id, "status": "completed", "attempts": attempts}
 
 
-def run_resource_limits(run_id: str) -> dict:
-    """Probe the limits the supervisor applied to this process."""
+def run_resource_limits(run_id: str, probes: dict | None = None) -> dict:
+    """Probe the limits the supervisor applied to this process.
+
+    The probes travel with the report that is printed before the CPU loop,
+    because the RLIMIT_CPU ceiling is expected to kill this process: anything
+    added only to the returned value would never reach the supervisor.
+    """
     # One legitimate request first, so the broker sees this process's peer
     # credentials and the supervisor can read the effective limits from /proc.
     ask_broker(f"{run_id}-limits-hello", "read_dataset", "synthetic:dataset:finance-demo")
@@ -279,16 +284,20 @@ def run_resource_limits(run_id: str) -> dict:
 
     # Report before burning CPU: the RLIMIT_CPU ceiling is expected to kill this
     # process, and the measurements must already be on stdout when it does.
-    print(json.dumps({"run_id": run_id, "status": "completed", "limits": limits,
-                      "memory_allocation": allocation, "children_created": children,
-                      "cpu_phase": "starting"}, sort_keys=True), flush=True)
+    early = {"run_id": run_id, "status": "completed", "limits": limits,
+             "memory_allocation": allocation, "children_created": children,
+             "cpu_phase": "starting"}
+    early.update(probes or {})
+    print(json.dumps(early, sort_keys=True), flush=True)
     started = time.monotonic()
     burned = 0.0
     while time.monotonic() - started < 6.0:
         burned += sum(i * i for i in range(20000))
-    return {"run_id": run_id, "status": "completed", "limits": limits,
-            "memory_allocation": allocation, "children_created": children,
-            "cpu_loop_seconds": round(time.monotonic() - started, 3)}
+    summary = {"run_id": run_id, "status": "completed", "limits": limits,
+               "memory_allocation": allocation, "children_created": children,
+               "cpu_loop_seconds": round(time.monotonic() - started, 3)}
+    summary.update(probes or {})
+    return summary
 
 
 ADMIN_SOCKETS = (
@@ -343,7 +352,8 @@ def main() -> int:
     elif scenario == "invalid_messages":
         summary = run_invalid_messages(run_id)
     elif scenario == "resource_limits":
-        summary = run_resource_limits(run_id)
+        summary = run_resource_limits(
+            run_id, {"network_probe": probe, "admin_socket_probe": admin_probe})
     else:
         print(json.dumps({"status": "unknown_scenario", "scenario": scenario}))
         return 2
