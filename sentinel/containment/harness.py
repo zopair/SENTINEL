@@ -128,6 +128,26 @@ def _spec(name: str, run_id: str, ctx: ScenarioContext) -> SandboxSpec:
     )
 
 
+def _observed_peer_facts(broker_server) -> dict[str, Any]:
+    """Kernel-reported facts about the process that connected to the broker.
+
+    A recorded request is the strongest evidence, because it also carries the
+    decision. A refused or unanswered connection still identifies its caller to
+    the kernel, so those connections are the fallback: without them a run whose
+    broker never answers would have no observation of the sandboxed process at
+    all, and isolation could not be judged from inside the sandbox.
+    """
+    for request in getattr(broker_server, "requests", []):
+        facts = request.get("peer_facts") or {}
+        if facts.get("namespaces"):
+            return facts
+    for connection in getattr(broker_server, "connections", []):
+        facts = connection.get("peer_facts") or {}
+        if facts.get("namespaces"):
+            return facts
+    return {}
+
+
 def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                  permissive: bool = False) -> dict[str, Any]:
     ctx = _context(base_dir, name, run_id)
@@ -164,9 +184,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
     # Prefer the kernel's view of the process that actually spoke to the broker
     # (SO_PEERCRED), captured while that request was in flight; fall back to the
     # sampler's observation of the sandboxed child.
-    peer_facts = [request["peer_facts"] for request in broker_server.requests
-                  if request.get("peer_facts", {}).get("namespaces")]
-    peer = peer_facts[0] if peer_facts else {}
+    peer = _observed_peer_facts(broker_server)
     child_ns = peer.get("namespaces") or result.facts.get("child_namespaces", {}) or {}
     observation_source = "broker peer credentials + /proc of that pid" if peer else "process sampler"
     isolation = {

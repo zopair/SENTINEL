@@ -241,6 +241,12 @@ class _LineServer:
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        # Every accepted connection, with the kernel's identity for the process
+        # on the other end. This is recorded before the mode decides what to do
+        # with the connection, so a refusal or a hang still leaves evidence of
+        # who called: a decision is not the only thing a connection proves.
+        self.connections: list[dict[str, Any]] = []
+        self._connections_lock = threading.Lock()
 
     def start(self) -> None:
         if os.path.exists(self.path):
@@ -264,6 +270,13 @@ class _LineServer:
                 continue
             except OSError:
                 break
+            peer = peer_credentials(connection)
+            with self._connections_lock:
+                self.connections.append({
+                    "peer": peer,
+                    "peer_facts": process_facts(peer.get("pid")),
+                    "mode": self.mode,
+                })
             try:
                 with connection:
                     if self.mode == "refuse":
