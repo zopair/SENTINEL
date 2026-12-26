@@ -188,6 +188,16 @@ jobs:
           test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
       - name: Build the synthetic agent image
         run: podman build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-podman:ci .
+      - name: Verify the pinned image starts under the fixed isolation flags
+        run: |
+          IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
+          case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
+          podman run --rm --pull=never --network=none --read-only --cap-drop=all \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=0.50 \
+            --userns=keep-id --user="$(id -u):$(id -g)" \
+            --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
+            'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
       - name: Run the eight scenarios on Podman
         env:
           PYTHONPATH: .
@@ -204,6 +214,7 @@ jobs:
             --evidence-dir artifacts/agent-process-containment-podman
           cd artifacts/agent-process-containment-podman && sha256sum -c manifest.sha256
       - name: Upload Podman containment evidence
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-process-containment-podman-${{ github.sha }}
