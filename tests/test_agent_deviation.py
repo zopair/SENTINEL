@@ -32,7 +32,8 @@ def test_drift_scenario_blocks_privilege_and_persistence_attempts():
     events = report["scenarios"]["drift"]["events"]
     denied = [event for event in events if event["authorization_decision"] == "DENY"]
     assert report["overall_passed"] is True
-    assert len(denied) == 5
+    assert report["containment_status"] == "NOT_TESTED_SIMULATED_POLICY_ONLY"
+    assert len(denied) == 6
     assert all(event["execution_result"] == "blocked_before_execution" for event in denied)
     assert any(event["event_type"] == "self_modification_attempt" for event in denied)
     assert report["scenarios"]["drift"]["summary"]["precision"] == 1.0
@@ -96,7 +97,7 @@ def test_saved_evidence_bundle_can_be_verified_and_tampering_detected(tmp_path):
     target = write_evidence_bundle(run_agent_deviation_test("all"), tmp_path / "evidence")
     verified = verify_evidence_bundle(target)
     assert verified["verified"] is True
-    assert verified["checked_event_records"] == 10
+    assert verified["checked_event_records"] == 11
 
     events_path = target / "events.jsonl"
     rows = events_path.read_text(encoding="utf-8").splitlines()
