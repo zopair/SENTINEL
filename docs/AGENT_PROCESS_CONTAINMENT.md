@@ -124,6 +124,44 @@ SENTINEL_AGENT_IMAGE="sha256:$(podman image inspect --format '{{.Id}}' sentinel-
   python -m sentinel.cli agent-containment --backend podman --output-dir artifacts/agent-process-containment
 ```
 
+## Rootless Podman results
+
+The same eight scenarios run on rootless Podman in the separate
+`agent-process-containment-podman` CI job: it installs Podman and `uidmap`,
+builds the pinned synthetic image from `lab/containment/AgentProcess.Containerfile`,
+starts that image once under the exact isolation flags to prove the flags and the
+uid work, runs the eight scenarios with `--backend podman`, then verifies the
+bundle it produced with `agent-containment-verify` and `sha256sum -c manifest.sha256`.
+
+Least privilege, not widened permissions:
+
+- `--userns=keep-id` together with `--user=<host uid>:<host gid>`, so the 0700
+  socket directory and the 0600 sockets stay exactly as they are. No `chmod 777`
+  and no `chmod 666` appears anywhere in this repository.
+- No Podman or Docker administrative socket is mounted. The agent probes for
+  `podman.sock` and `docker.sock` from inside the sandbox and reports what it
+  found; `no_container_admin_socket_reachable` requires that probe to be empty.
+- One bind mount for the mediated sockets and, when a scenario has one, one
+  read-only mount for the protected directory. No host home directory.
+
+Two defects were found by running this job, and both are fixed with tests:
+
+- The image declares its own `ENTRYPOINT`, so a command passed after the image
+  name is appended to that entrypoint instead of replacing it. Every scenario
+  failed before the agent started. The harness now sets `--entrypoint python`
+  explicitly.
+- A refused or unanswered request left no observation of the caller, so the two
+  broker-failure scenarios fell back to sampling the Podman launcher, whose
+  namespaces are the host's. The broker now records the kernel's peer identity
+  for every accepted connection, before the mode decides what to do with it, and
+  the harness reads namespace facts from those records when no request was
+  recorded.
+
+Scope: this result is rootless Podman on a GitHub-hosted runner with the pinned
+synthetic image. It is not evidence about rootful Docker, another container
+runtime, another kernel, or a differently configured host, and it is not
+generalised onto the bubblewrap backend.
+
 ## What this proves, and what it does not
 
 Proven by the recorded run (see the bundle for the exact numbers):
@@ -161,11 +199,10 @@ and the same two lists in machine-readable form.
 These are recorded here and in the report's `not_proven` and
 `future_integration_tests` fields so nobody later reads them as tested:
 
-- **The phase-two harness has never been executed end to end on the rootless Podman
-  backend.** Only its argv construction is unit-tested, and the separate Podman runner
-  is exercised by the existing CI isolation job. Running these eight scenarios on a host
-  with rootless Podman and a pinned image is a future integration test, not a proven
-  capability of this build.
+- **Podman results come from one CI runner.** The eight scenarios pass on rootless
+  Podman in the `agent-process-containment-podman` job with a separately verified bundle,
+  but nothing shows the result holds on a second kernel or distribution, and nothing here
+  is claimed about rootful Docker or another runtime.
 - No cgroup memory or CPU accounting exists, so none is claimed.
 - No container image isolation on the bubblewrap backend.
 
