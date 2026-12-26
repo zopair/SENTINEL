@@ -366,6 +366,9 @@ def verify_evidence_bundle(evidence_dir: str | Path) -> dict[str, Any]:
                 errors.append(f"JSONL/report event count mismatch: {scenario_name}")
                 continue
             events = [{key: value for key, value in row.items() if key != "scenario"} for row in scenario_events]
+            if events != result["events"]:
+                errors.append(f"JSONL/report event content mismatch: {scenario_name}")
+                continue
             verification = verify_event_chain(events, baseline)
             if not verification["chain_integrity"] or not verification["authorization_consistency"]:
                 errors.append(f"event chain or policy verification failed: {scenario_name}")
