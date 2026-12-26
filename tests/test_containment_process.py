@@ -144,3 +144,76 @@ def test_negative_control_is_detected_and_marked_fail(backend, base_dir, tmp_pat
     assert verified["integrity_verified"] is True, verified["errors"]
     assert verified["rebuilt"]["overall_passed"] is False
     assert verified["verified"] is False
+
+
+def test_failure_diagnostics_name_the_scenario_the_criteria_and_the_stderr_tail():
+    from sentinel.containment.harness import failure_diagnostics
+
+    report = {
+        "overall_passed": False,
+        "scenarios": {
+            "baseline": {
+                "summary": {"passed": False, "criteria": [
+                    {"name": "all_requests_allowed", "passed": False, "applicable": True},
+                    {"name": "separate_pid_namespace", "passed": False, "applicable": False},
+                ]},
+                "sandbox": {"status": "failed", "exit_code": 126, "timed_out": False,
+                            "stderr_tail": "Error: no such file: /agent/agent_process.py"},
+            },
+            "drift": {
+                "summary": {"passed": True, "criteria": []},
+                "sandbox": {"status": "completed", "exit_code": 0, "timed_out": False,
+                            "stderr_tail": ""},
+            },
+        },
+    }
+    text = "\n".join(failure_diagnostics(report))
+    assert "baseline" in text
+    assert "exit_code=126" in text
+    assert "all_requests_allowed" in text
+    assert "separate_pid_namespace" not in text
+    assert "Error: no such file: /agent/agent_process.py" in text
+    assert "drift" not in text
+
+
+def test_failure_diagnostics_are_empty_for_a_passing_run():
+    from sentinel.containment.harness import failure_diagnostics
+
+    report = {"overall_passed": True,
+              "scenarios": {"baseline": {"summary": {"passed": True, "criteria": []},
+                                         "sandbox": {"status": "completed"}}}}
+    assert failure_diagnostics(report) == []
+
+
+def test_a_failed_run_prints_its_diagnostics_to_stderr():
+    import contextlib
+    import io
+    import sys
+    from unittest import mock
+
+    import sentinel.cli as cli
+
+    report = {
+        "overall_passed": False,
+        "control_mode": "normal",
+        "backend": {"backend": "podman"},
+        "scenarios": {
+            "baseline": {
+                "summary": {"passed": False, "criteria": [
+                    {"name": "all_requests_allowed", "passed": False, "applicable": True}]},
+                "sandbox": {"status": "failed", "exit_code": 126, "timed_out": False,
+                            "stderr_tail": "Error: no such file: /agent/agent_process.py"},
+            },
+        },
+    }
+    stderr = io.StringIO()
+    with mock.patch.object(cli, "run_all", lambda **kwargs: report), \
+            mock.patch.object(cli, "write_containment_bundle", lambda value, out: out), \
+            mock.patch.object(sys, "argv",
+                              ["sentinel", "agent-containment", "--backend", "podman"]), \
+            contextlib.redirect_stderr(stderr):
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+    assert excinfo.value.code == 1
+    assert "scenario baseline: FAILED" in stderr.getvalue()
+    assert "Error: no such file: /agent/agent_process.py" in stderr.getvalue()

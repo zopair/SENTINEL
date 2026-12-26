@@ -295,6 +295,31 @@ def test_podman_backend_keeps_the_host_identity_and_mounts_no_admin_socket():
     assert not any("podman.sock" in mount or "docker.sock" in mount for mount in mounts)
 
 
+def test_podman_command_overrides_the_image_entrypoint_exactly_once():
+    """The image declares its own ENTRYPOINT, so the harness must override it.
+
+    Without --entrypoint the image entrypoint and the harness command are
+    concatenated, and the container runs the entrypoint with the harness
+    arguments as its own: every scenario fails before the agent starts.
+    """
+    from sentinel.containment.sandbox import PodmanSandbox, SandboxSpec
+
+    image = "sha256:" + "f" * 64
+    spec = SandboxSpec(scenario="drift", run_id="argv", socket_dir="/run/socket-dir")
+    backend = PodmanSandbox(image=image)
+    backend._resolve = lambda: "/usr/bin/podman"
+    argv = backend.build_argv(spec)
+    assert "--entrypoint" in argv
+    image_index = argv.index(image)
+    assert argv[image_index - 2] == "--entrypoint"
+    assert argv[image_index - 1] == "python"
+    assert argv[image_index + 1:] == [
+        "-I", "-B", "/agent/sandbox_entry.py", "/agent/agent_process.py", "drift", "argv",
+    ]
+    assert argv.count("/agent/agent_process.py") == 1
+    assert argv.count("/agent/sandbox_entry.py") == 1
+
+
 def test_server_loop_returns_quietly_without_a_socket():
     server = BrokerServer(_broker(), "/nonexistent/broker.sock")
     server._serve()  # no start(): must return rather than raise or spin
