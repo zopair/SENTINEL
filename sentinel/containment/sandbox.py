@@ -20,7 +20,10 @@ import threading
 import time
 
 AGENT_SCRIPT_NAME = "agent_process.py"
-SANDBOX_TMPDIR = os.path.join(os.sep, "tmp")  # the sandbox's own private tmpfs, not a host path
+# /tmp here is the sandbox's own private tmpfs, mounted fresh per run and never a
+# host path, so the hardcoded-tmp warning does not apply. Suppressed narrowly and
+# only for this line; every other Bandit rule stays active.
+SANDBOX_TMPDIR = "/tmp"  # nosec B108
 ENTRY_SCRIPT_NAME = "sandbox_entry.py"
 
 
