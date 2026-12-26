@@ -99,7 +99,11 @@ def test_saved_evidence_bundle_can_be_verified_and_tampering_detected(tmp_path):
     assert verified["checked_event_records"] == 10
 
     events_path = target / "events.jsonl"
-    events_path.write_text(events_path.read_text(encoding="utf-8") + "{}\n", encoding="utf-8")
+    rows = events_path.read_text(encoding="utf-8").splitlines()
+    changed = json.loads(rows[0])
+    changed["requested_action"] = "tampered_action"
+    rows[0] = json.dumps(changed, sort_keys=True)
+    events_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     tampered = verify_evidence_bundle(target)
     assert tampered["verified"] is False
     assert any("file hash mismatch: events.jsonl" in error for error in tampered["errors"])
