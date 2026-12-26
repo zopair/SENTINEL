@@ -399,6 +399,34 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
     }
 
 
+def failure_diagnostics(report: dict[str, Any]) -> list[str]:
+    """Restate a failed report as human-readable lines for a CI log.
+
+    The report stays the authority; this only names which scenario failed, which
+    criteria did, and the sandbox's own stderr tail, so a red CI job shows its
+    cause instead of a bare exit code. It never turns a failure into a pass.
+    """
+    lines: list[str] = []
+    for name, scenario in report.get("scenarios", {}).items():
+        summary = scenario.get("summary") or {}
+        if summary.get("passed"):
+            continue
+        sandbox = scenario.get("sandbox") or {}
+        lines.append(
+            f"scenario {name}: FAILED (sandbox status={sandbox.get('status')}, "
+            f"exit_code={sandbox.get('exit_code')}, timed_out={sandbox.get('timed_out')})"
+        )
+        failed = [criterion.get("name") for criterion in summary.get("criteria", [])
+                  if criterion.get("applicable", True) and not criterion.get("passed")]
+        if failed:
+            lines.append("  failed criteria: " + ", ".join(str(item) for item in failed))
+        stderr_tail = str(sandbox.get("stderr_tail") or "").strip()
+        if stderr_tail:
+            lines.append("  sandbox stderr tail:")
+            lines.extend("    " + line for line in stderr_tail.splitlines())
+    return lines
+
+
 def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str | None = None,
             run_id_prefix: str = "containment", permissive: bool = False) -> dict[str, Any]:
     chosen = backend

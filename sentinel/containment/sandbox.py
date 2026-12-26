@@ -325,7 +325,12 @@ class PodmanSandbox:
             "-e", f"SENTINEL_REPLY_TIMEOUT={spec.reply_timeout}",
             "-e", "SENTINEL_DIRECT_TARGET=/protected/report.txt",
         ] + [flag for name, value in _limit_env(spec) for flag in ("-e", f"{name}={value}")] + [
-            self.image, "python", "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
+            # The image declares its own ENTRYPOINT, so the interpreter is set
+            # explicitly here. Passing "python" as the command instead would
+            # append it to the image entrypoint and run the entrypoint with the
+            # wrong arguments.
+            "--entrypoint", "python",
+            self.image, "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
             "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id,
         ]
 
