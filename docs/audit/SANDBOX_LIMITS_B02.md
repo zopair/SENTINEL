@@ -136,8 +136,22 @@ None. No schema file, event shape, verifier or evidence bundle changes. The publ
 their bytes; the harness report gains three keys under `sandbox` (`output`, `process_group`,
 `cleanup_errors`) that are not part of the signed record.
 
-## 10. Links
+## 10. CI
+
+Run 52174759942 at `f85965c9`, 9 jobs: 8 success and 1 skipped (`commit-gen2-evidence`). That
+includes the new `sandbox-limits` job, which runs `tests/test_sandbox_limits.py` on every push and
+pull request, and the four containment jobs, which run the real backends.
+
+The new job failed on its first run, and the reason is kept here rather than dropped: it installed
+only `pytest` and invoked the console script, so the repository root was not on `sys.path` and the
+import of `sentinel` failed before any test ran (`ModuleNotFoundError: No module named 'sentinel'`,
+run 52173714301). The job now installs the project the way the other jobs do and runs
+`python -m pytest`. No test was changed to make the job pass.
+
+## 11. Links
 
 - Branch: `p2/sandbox-limits`, cut from `bd88fefe`.
-- Pull request: opened against `p1/read-effect-truth`, draft, not merged.
+- Pull request: [#19](https://github.com/zopair/SENTINEL/pull/19), against `p1/read-effect-truth`,
+  draft, not merged.
+- CI: https://github.com/zopair/SENTINEL/actions/runs/52174759942
 - Baseline: PR #17, `63d199b1`.
