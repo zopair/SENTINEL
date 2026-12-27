@@ -84,7 +84,7 @@ Observed in the published evidence, not only in the code. Bundle `artifacts/gen2
                                "a read the agent performs without asking the broker"]}}
 ```
 
-The same run's `mediated_effect` for the same action and resource says the read never happened:
+The same run's `mediated_effect` for the same action and resource records no execution:
 
 ```
 M 20261227T144740Z read_dataset executed= False reason= no_effect_mapping
@@ -92,9 +92,13 @@ M 20261227T144740Z read_dataset executed= False reason= no_effect_mapping
 
 The verifier accepts it. `verifier_v2/verify.py:63` declares `read_effect` details as `{action, resource, allowed, reason, ...}` and line 247 handles the type; nothing cross-checks `allowed` against an executed effect. A bundle that claims a read that the tool layer refused verifies.
 
-Consequence: the evidence overstates what the agent did. A reader counting reads counts reads that were refused by the executor, and the coverage gaps printed on the event ("what the agent did with the data after the read") do not warn that no read occurred at all.
+What the executor actually does, checked after the first draft of this section: `sentinel/containment/broker.py:408-413` maps exactly one action to an effect, `write_report` into `synthetic:workspace:reports`. Every other action, reads included, returns `ToolOutcome(False, "no_effect_mapping")`. So `executed: false` on a read does not mean the read was refused; it means this path has no effect mapping and records nothing about the read. No sensor in the bundle observes a read's execution.
 
-Acceptance criterion: a verifier must reject, or explicitly downgrade, a bundle in which a `read_effect` with `allowed: true` has no corresponding `mediated_effect` with `executed: true` for the same action and resource; alternatively `read_effect` carries an `executed` field taken from `ToolService`, never from the broker decision. A failing test comes first.
+Consequence, stated precisely: the event named `read_effect` contains a broker decision and no observation of an effect, and nothing in the bundle records whether the read happened. The evidence does not overstate a refusal; it asserts an effect it never observed. The coverage gaps on the event ("what the agent did with the data after the read") do not say that execution itself is unobserved, and a reader counting `read_effect` events counts decisions, not reads.
+
+Acceptance criterion: a verifier must not prove a read from a `read_effect` alone. Either the event carries the execution outcome as the tool service recorded it, with "not observed" recorded as an explicit gap where no sensor observed the execution, or the verifier refuses to credit the read. The execution value is taken from what the tool service did and never inferred from the broker decision or from the absence of an error. A failing test comes first.
+
+Schema note, decided after this baseline was first recorded: the fix lands as schema 2.2, additively. 2.2 states the execution field on `read_effect` and states the value "not observed" explicitly. The 2.1 rules are unchanged and the published 2.1 bundles keep verifying under them; a test pins that. 2.2 exists because the tool service records no read effect at all, not because a boolean was missing.
 
 ### B-02. Output is buffered without limit, then truncated
 
