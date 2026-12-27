@@ -25,15 +25,15 @@ import pathlib
 import re
 from typing import Any
 
-from . import crypto
+from . import crypto, tree_math as _merkle
 from .activation import SchemaError as _ActivationSchemaError  # noqa: F401  (documented import)
 from .activation import load_manifest, verify_activation
 from .broker import canonical
 from .keys import KeyRing
 from .policy_engine import PolicyError, decide, load_policy
 from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
-from .schema import (OBSERVATION_EVENT_TYPES, SchemaError, validate_event,
-                     worst_verdict)
+from .schema import (OBSERVATION_EVENT_TYPES, VERDICT_PRECEDENCE, SchemaError,
+                     validate_event, worst_verdict)
 
 BUNDLE_MANIFEST = "manifest.json"
 
@@ -101,10 +101,142 @@ class _Report:
         }
 
 
+#: Specification 1.3, section 13. The anchor artifact, kept outside the bundle.
+ANCHOR_FIELDS = ("anchor_version", "bundle_manifest_sha256", "inclusion", "log_id", "run_id",
+                 "tree_head")
+HEAD_FIELDS = ("key_id", "log_id", "root_hash", "signature", "timestamp", "tree_size")
+INCLUSION_FIELDS = ("audit_path", "leaf_hash", "leaf_index")
+
+
+def _manifest_digest(directory: pathlib.Path) -> str:
+    manifest = directory / "manifest.json"
+    return _sha256(manifest.read_bytes()) if manifest.is_file() else ""
+
+
+def _anchor_keys(anchor: dict[str, Any], anchor_public_key: bytes
+                 ) -> tuple[list[str], dict[str, bytes]]:
+    """The keys this anchor can be checked with: the one given, plus any cross-signed successors."""
+    findings: list[str] = []
+    keys = {"ed25519:" + _sha256(bytes(anchor_public_key))[:16]: bytes(anchor_public_key)}
+    for record in anchor.get("rotations") or []:
+        statement = {key: value for key, value in record.items()
+                     if key not in ("signature_by_old", "signature_by_new")}
+        old = keys.get(record.get("old_key_id"))
+        try:
+            new_public = bytes.fromhex(str(record.get("new_public_key", "")))
+        except ValueError:
+            findings.append("unverified: a rotation statement carries no usable public key")
+            continue
+        if old is None:
+            findings.append("unverified: a rotation statement starts from a key this verifier "
+                            "was not given")
+            continue
+        try:
+            signed = canonical(statement)
+            old_ok = crypto.verify(signed, bytes.fromhex(record["signature_by_old"]), old)
+            new_ok = crypto.verify(signed, bytes.fromhex(record["signature_by_new"]), new_public)
+        except (ValueError, KeyError, TypeError):
+            findings.append("unverified: a rotation statement cannot be checked")
+            continue
+        if not (old_ok and new_ok):
+            findings.append("unverified: a rotation statement is not signed by both keys")
+            continue
+        keys.setdefault(str(record["new_key_id"]), new_public)
+    return findings, keys
+
+
+def _anchor_findings(manifest_sha256: str, run_id: str, anchor: dict[str, Any] | None,
+                     anchor_public_key: bytes) -> list[str]:
+    """Every reason the anchor does not hold, each prefixed with the verdict it earns."""
+    if anchor is None:
+        return ["unanchored: no anchor was supplied for this bundle"]
+    if not isinstance(anchor, dict):
+        return ["unverified: the anchor is not an object"]
+    optional = {"rotations", "compromised"}
+    if set(anchor) - optional != set(ANCHOR_FIELDS):
+        return ["unverified: the anchor does not carry the fields 1.3 defines"]
+
+    findings: list[str] = []
+    if anchor.get("anchor_version") != "1":
+        findings.append("unverified: anchor_version is not 1")
+    head = anchor.get("tree_head") or {}
+    inclusion = anchor.get("inclusion") or {}
+    if set(head) != set(HEAD_FIELDS) or set(inclusion) != set(INCLUSION_FIELDS):
+        return findings + ["unverified: the head or the inclusion proof is not the shape 1.3 defines"]
+
+    rotation_findings, keys = _anchor_keys(anchor, anchor_public_key)
+    findings.extend(rotation_findings)
+    head_key = keys.get(str(head.get("key_id")))
+    if head_key is None:
+        findings.append("unverified: the head names a key this verifier cannot reach")
+    else:
+        try:
+            signed = canonical({key: value for key, value in head.items()
+                                if key not in ("key_id", "signature")})
+            signature = bytes.fromhex(str(head.get("signature", "")))
+        except (ValueError, TypeError) as exc:
+            findings.append(f"unverified: the head cannot be canonicalised: {exc}")
+        else:
+            if not crypto.verify(signed, signature, head_key):
+                findings.append("unverified: the tree head signature does not verify")
+
+    if head.get("log_id") != anchor.get("log_id"):
+        findings.append("not_proven: the head belongs to a different log")
+    if anchor.get("bundle_manifest_sha256") != manifest_sha256:
+        findings.append("not_proven: the anchor is for a different bundle")
+    if anchor.get("run_id") != run_id:
+        findings.append("not_proven: the anchor names a different run")
+
+    compromised = anchor.get("compromised") or {}
+    if compromised and compromised.get("key_id") == head.get("key_id") \
+            and int(inclusion.get("leaf_index", 0)) >= int(compromised.get("from_leaf_index", 0)):
+        findings.append("not_proven: the anchoring key is declared compromised at or before "
+                        "this position")
+
+    try:
+        leaf = bytes.fromhex(str(inclusion["leaf_hash"]))
+        root = bytes.fromhex(str(head["root_hash"]))
+        path = [bytes.fromhex(str(node)) for node in inclusion["audit_path"]]
+        index = int(inclusion["leaf_index"])
+        size = int(head["tree_size"])
+    except (KeyError, ValueError, TypeError) as exc:
+        findings.append(f"not_proven: the inclusion proof cannot be read: {exc}")
+        return findings
+    if leaf != _merkle.leaf_hash(bytes.fromhex(manifest_sha256)):
+        findings.append("not_proven: the leaf is not this bundle's manifest digest")
+    if not _merkle.verify_inclusion(leaf, index, size, path, root):
+        findings.append("not_proven: the inclusion proof does not reach the signed head")
+    return findings
+
+
+def _apply_anchor(directory: pathlib.Path, anchor: dict[str, Any] | None,
+                  anchor_public_key: bytes | None, result: dict[str, Any]) -> dict[str, Any]:
+    """An anchor can lower a verdict; it can never raise one."""
+    if anchor_public_key is None:
+        result["anchored"] = False
+        return result
+    findings = _anchor_findings(_manifest_digest(directory), str(result.get("run_id", "")),
+                                anchor, anchor_public_key)
+    result["anchor_problems"] = findings
+    result["anchored"] = not findings
+    if not findings:
+        return result
+    worst = worst_verdict([finding.split(":", 1)[0] for finding in findings])
+    if VERDICT_PRECEDENCE[worst] > VERDICT_PRECEDENCE[result["verdict"]]:
+        result["verdict"] = worst
+    if worst == "unverified":
+        result["integrity"] = "unverified"
+    elif worst == "not_proven" and result["integrity"] == "proven":
+        result["integrity"] = "not_proven"
+    return result
+
+
 def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                   supervisor_public_key: bytes, activation_public_key: bytes,
                   policy: dict[str, Any] | None = None,
-                  policy_public_key: bytes | None = None) -> dict[str, Any]:
+                  policy_public_key: bytes | None = None,
+                  anchor_public_key: bytes | None = None,
+                  anchor: dict[str, Any] | None = None) -> dict[str, Any]:
     """Verify one generation-2 bundle and return the verdict it earned."""
     directory = pathlib.Path(directory)
     report = _Report()
@@ -600,4 +732,4 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
     result["sources"] = {source: len(items) for source, items in by_source.items()}
     result["expected_sources"] = expected_sources
     result["run_id"] = events[0].get("run_id") if events else ""
-    return result
+    return _apply_anchor(directory, anchor, anchor_public_key, result)
