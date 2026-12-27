@@ -83,17 +83,20 @@ Generation-2 bundles carry `events.jsonl`, `run_manifest.json`,
 `activation_manifest.json`, `policy.json`, `keys.json`, `provenance.json` and
 `manifest.json` with the sha256 of every file.
 
-| Backend | Where | Verification |
-|---|---|---|
-| bubblewrap | committed at `artifacts/gen2/agent-process-containment/` | `verdict: proven`, integrity proven, completeness proven, 80 events, no failed check |
-| rootless Podman | CI run 52076569789, artifact `agent-process-containment-podman-…` | the job's "Verify the generation-2 evidence bundle" step passed |
-| Docker with userns-remap | CI run 52076569789, artifact `agent-process-containment-docker-userns-remap-…` | the job's gen2 verification step passed |
-| Docker without userns-remap | CI run 52076569789, artifact `agent-process-containment-docker-…` | the job's gen2 verification step passed; the run itself remains the published by-design failure, and generation 2 does not change that verdict |
+All four are committed in the repository under `artifacts/gen2/<backend>/`, and each was
+re-verified from a fresh clone of the branch with `scripts/verify_gen2_bundle.py`.
 
-Open item, stated plainly: the three CI bundles live as CI artifacts with 90-day
-retention, not as files in the repository. The workflow regenerates them on every run,
-so they are reproducible, but committing them into the repository is the one durability
-step left. It is not hidden behind a pass.
+| Backend | Bundle | Verification from a fresh clone |
+|---|---|---|
+| bubblewrap | `artifacts/gen2/agent-process-containment/` (local run) | proven, integrity proven, completeness proven, 80 events, no failed check |
+| rootless Podman | `artifacts/gen2/agent-process-containment-podman/` (run 52101687414, head 805b700) | proven, integrity proven, completeness proven, 80 events, no failed check |
+| Docker with userns-remap | `artifacts/gen2/agent-process-containment-docker-userns-remap/` (run 52101687414, head 805b700) | proven, integrity proven, completeness proven, 80 events, no failed check |
+| Docker without userns-remap | `artifacts/gen2/agent-process-containment-docker/` (run 52101687414, head 805b700) | proven, integrity proven, completeness proven, 80 events, no failed check; the run itself remains the published by-design failure, and generation 2 does not change that verdict |
+
+Each CI bundle's `provenance.json` names its run id, run URL, head SHA and backend. The
+producing jobs upload the bundle as a run artifact; one serialized job then downloads
+them and commits all of them in a single push, so the jobs cannot race each other, and a
+missing bundle fails that job instead of passing quietly.
 
 ## 6. CI
 
@@ -152,12 +155,12 @@ generation 2 does not prove.
 
 ## 9. Limitations
 
-Blocking: none identified.
+Blocking: none identified. The durability item from the first version of this report is
+closed: all four bundles are in the repository and re-verify from a fresh clone.
 
 Open, and named rather than deferred silently:
 
-1. The three CI-generated bundles are CI artifacts, not repository files (section 5).
-2. A source can sign a secret into an event and the verifier will accept it; the secret
+1. A source can sign a secret into an event and the verifier will accept it; the secret
    scan is the compensating control (section 7).
 3. The supervisor remains the trust anchor, and process authenticity is not proven.
 4. `read_effect`, `secret_use` and `delegation_grant` are reserved and inactive.
