@@ -67,6 +67,9 @@ def main() -> None:
     containment.add_argument("--run-id", default="sentinel-agent-containment-001")
     containment.add_argument("--gen2-output-dir", default=None,
                              help="also write a signed generation-2 evidence bundle here")
+    containment.add_argument("--gen2-schema-version", choices=("2.0", "2.1"), default="2.1",
+                             help="schema for the generation-2 bundle: 2.1 records reads and "
+                                  "secret uses as observations, 2.0 does not")
     containment.add_argument("--negative-control", action="store_true",
                              help="run with a deliberately permissive broker; the result must be FAIL")
 
@@ -88,7 +91,8 @@ def main() -> None:
         if args.scenario == "all":
             report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id,
                              permissive=args.negative_control,
-                             gen2_dir=args.gen2_output_dir)
+                             gen2_dir=args.gen2_output_dir,
+                             gen2_schema_version=args.gen2_schema_version)
         else:
             backend, candidates = choose_backend(args.backend)
             if backend is None:
