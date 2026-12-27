@@ -1,7 +1,7 @@
 # SENTINEL — Project Inventory, Tests & Environments
 
 **Snapshot branch:** presentation/enterprise-showcase  
-**Snapshot base:** b9abe7bd69b981b3a27cc8e133dd527f7282273d  
+**Code-count baseline:** b9abe7bd69b981b3a27cc8e133dd527f7282273d; presentation docs were added afterward  
 **Version metadata:** 1.0.0-rc.1  
 **Counting method:** tracked files in the Git tree; physical and non-empty Python source lines counted from file contents. Counts are a snapshot and must be recalculated after source changes.
 
@@ -9,7 +9,7 @@
 
 | Measure | Count |
 |---|---:|
-| Tracked files | 145 |
+| Tracked files after presentation docs | 147 |
 | Python files | 54 |
 | Python physical lines | 8,701 |
 | Python non-empty lines | 7,428 |
@@ -22,7 +22,7 @@
 | Test function definitions matching test_* | 206 |
 | pytest parametrization decorators | 10 |
 | Evidence bundle directories | 5 |
-| Real screenshot captures in manifest | 12 |
+| Provenance-documented screenshot captures in manifest | 11 |
 
 **How to read the code-line count:** 8,701 is a physical-line count across every tracked Python file, including blank lines, comments, tests, and support scripts. The 5,184-line figure is the main application package under sentinel/; the 3,047 test lines are separate. The 206 figure counts declared test functions, not pytest's expanded collected cases. Parametrized tests can expand into multiple cases.
 
@@ -31,7 +31,7 @@
 | File type | Count |
 |---|---:|
 | Python | 54 |
-| Markdown | 32 |
+| Markdown | 34 |
 | JSONL | 9 |
 | JSON | 9 |
 | HTML | 7 |
@@ -124,7 +124,7 @@ Five durable evidence directories are committed:
 - artifacts/agent-process-containment-docker/
 - artifacts/agent-process-containment-docker-userns-remap/
 
-The screenshot manifest lists twelve genuine captures of GitHub pages and CI jobs. It also records items not captured and the reasons; local terminal screenshots were not fabricated.
+The screenshot manifest lists eleven provenance-documented captures of GitHub pages and CI jobs. The assets folder contains twelve PNGs; job-tests-tamper-step.png is not listed in the manifest and is therefore not counted as a documented capture. The manifest also records items not captured and the reasons; local terminal screenshots were not fabricated.
 
 ## 8. Reproduction and recalculation
 
@@ -148,4 +148,4 @@ To validate the structured project history:
 python scripts/validate_history.py docs/history
 ~~~
 
-The line counts above are a snapshot of the branch named at the top of this document. Re-run the commands after code changes rather than treating these numbers as permanent product metrics.
+The file inventory reflects the presentation branch after two new Markdown documents were added; source-line counts were measured from its code baseline b9abe7b and are unchanged by those documentation additions. The line counts above are a snapshot of that code baseline. Re-run the commands after code changes rather than treating these numbers as permanent product metrics.
