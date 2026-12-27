@@ -29,6 +29,11 @@ this branch prepares.
   suite, so an overwrite of historical evidence fails the build.
 
 ### Fixed
+- A re-run of the containment proof with its default output directory replaced the published
+  generation-1 bundle in place, and the suite stayed green because the bundle's manifest was
+  rewritten with the new digests. The published bytes are restored, every published bundle is
+  now pinned in `specs/reference_bundles.json` (10 bundles, 58 files), and a write into a
+  directory that already holds a bundle is refused unless the caller passes `--force`.
 - The verifier package was not installed, so plain `pytest` could not import it and every
   Phase B CI run failed while local runs hid it; `verifier_v2*` and `scripts*` are now packaged.
 - The CI evidence job could replace a published reference bundle; it now writes only when a
