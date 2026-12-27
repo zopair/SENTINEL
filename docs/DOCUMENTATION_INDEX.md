@@ -23,6 +23,7 @@ resolve.
 | [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
+| [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
 | [CONTAINMENT_GATEWAY.md](CONTAINMENT_GATEWAY.md) | security engineer | The mediation design for tool requests |
