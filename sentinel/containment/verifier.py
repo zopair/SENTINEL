@@ -311,6 +311,17 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                 bytes.fromhex(details["public_key"]))[:16]:
             registration_problems.append(f"{source}: key_id does not match the registered public key")
         registrations[source] = details
+        # A registration that verified is the supervisor's statement of which
+        # key this source holds, so the verifier adopts it. That is the trust
+        # boundary: source keys are trusted because the supervisor said so, and
+        # only for as long as the registration itself verifies.
+        if (not registration_problems and details.get("public_key")
+                and not keyring.has(details["key_id"])):
+            try:
+                keyring.add(details["key_id"], bytes.fromhex(details["public_key"]), source=source)
+            except ValueError:
+                registration_problems.append(f"{source}: registered public key is not hexadecimal")
+                registrations.pop(source, None)
     report.check("source_registration", not registration_problems,
                  "; ".join(registration_problems[:5]) if registration_problems
                  else f"{len(registrations)} registrations signed by the supervisor")

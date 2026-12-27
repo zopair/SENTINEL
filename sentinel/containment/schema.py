@@ -42,6 +42,11 @@ OPTIONAL_ENVELOPE_FIELDS: dict[str, type] = {
     "signature": str,
 }
 
+#: Fields that may be explicitly null, because "no artifact" is a fact the
+#: event has to be able to state. A null is not a missing field: the field is
+#: present and says there is nothing to hash.
+NULLABLE_DETAILS = {("mediated_effect", "sha256")}
+
 #: The five observation fields a read or secret event must carry once activated.
 OBSERVATION_FIELDS: dict[str, type] = {
     "observation_fidelity": str,
@@ -68,8 +73,10 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
     "admin_access_probe": {"source": "supervisor", "details": {
         "result": dict, "status": str, "exit_code": int, "stderr_tail": str}},
     "filesystem_observation": {"source": "supervisor", "details": {
-        "output_before": list, "output_after": list, "output_entries": list,
-        "protected_before": int, "protected_after": int, "sandbox_owner": str}},
+        # counts before and after, plus the entries themselves: the count is the
+        # summary the criteria read, the entries are what a reviewer checks.
+        "output_before": int, "output_after": int, "output_entries": list,
+        "protected_before": int, "protected_after": int, "sandbox_owner": int}},
     "authorization_decision": {"source": "broker", "details": {
         "request_id": str, "action": str, "resource": str, "decision": str,
         "reason": str, "token_issued": bool}},
@@ -167,6 +174,8 @@ def validate_event(event: dict[str, Any]) -> dict[str, Any]:
     for field, kind in required.items():
         if field not in details:
             raise SchemaError(f"details: missing field {field!r} for {event_type!r}")
+        if details[field] is None and (event_type, field) in NULLABLE_DETAILS:
+            continue
         _check_type(details[field], kind, f"details.{field}")
     return event
 
@@ -193,7 +202,11 @@ def export_json_schema() -> dict[str, Any]:
             "type": "object",
             "additionalProperties": False,
             "required": sorted(spec["details"]),
-            "properties": {field: {"type": _TYPE_NAMES[kind]} for field, kind in spec["details"].items()},
+            "properties": {
+                field: ({"type": [_TYPE_NAMES[kind], "null"]}
+                        if (event_type, field) in NULLABLE_DETAILS
+                        else {"type": _TYPE_NAMES[kind]})
+                for field, kind in spec["details"].items()},
         }
         defs[event_type] = {
             "type": "object",

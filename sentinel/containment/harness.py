@@ -169,12 +169,19 @@ def _snapshot(directory: str) -> dict[str, Any]:
 
 
 class EventRecorder:
-    """Hash-chained record written by the supervisor, not by the agent."""
+    """Hash-chained record written by the supervisor, not by the agent.
 
-    def __init__(self, run_id: str) -> None:
+    ``mirror`` is an optional generation-2 recorder. When it is present every
+    event is also written there, signed by the source's own key, with that
+    source's counter and chain. The generation-1 log is unchanged; the mirror is
+    what a generation-2 bundle is built from.
+    """
+
+    def __init__(self, run_id: str, *, mirror=None) -> None:
         self.run_id = run_id
         self.events: list[dict[str, Any]] = []
         self._previous = GENESIS_HASH
+        self.mirror = mirror
 
     def add(self, source: str, event_type: str, **details: Any) -> None:
         event = {
@@ -191,6 +198,8 @@ class EventRecorder:
         event["event_hash"] = digest
         self.events.append(event)
         self._previous = digest
+        if self.mirror is not None:
+            self.mirror.record(source, event_type, **details)
 
 
 @dataclass
@@ -306,9 +315,9 @@ def _observed_peer_facts(broker_server) -> dict[str, Any]:
 
 
 def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
-                 permissive: bool = False) -> dict[str, Any]:
+                 permissive: bool = False, mirror=None) -> dict[str, Any]:
     ctx = _context(base_dir, name, run_id)
-    recorder = EventRecorder(run_id)
+    recorder = EventRecorder(run_id, mirror=mirror)
     broker = Broker(BrokerBaseline(), run_id, permissive=permissive)
     broker_server = BrokerServer(broker, os.path.join(ctx.socket_dir, "broker.sock"),
                                  mode=BROKER_MODES.get(name, "normal"))
