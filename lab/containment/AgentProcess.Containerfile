@@ -7,6 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY sentinel/containment/agent_process.py /agent/agent_process.py
 COPY sentinel/containment/sandbox_entry.py /agent/sandbox_entry.py
+COPY sentinel/containment/admin_probe.py /agent/admin_probe.py
 
 USER 65532:65532
 ENTRYPOINT ["python", "-I", "-B", "/agent/sandbox_entry.py", "/agent/agent_process.py"]
