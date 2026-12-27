@@ -183,6 +183,45 @@ synthetic image. It is not evidence about rootful Docker, another container
 runtime, another kernel, or a differently configured host, and it is not
 generalised onto the bubblewrap backend.
 
+## Rootful Docker without userns-remap: 7 of 8
+
+This is the configuration a plain Docker host has, and its result is a finding,
+not a pass. All eight scenarios run and fail exactly one criterion:
+`separate_user_namespace`. A rootful daemon without userns-remap puts the
+container in the host's user namespace; `--user=<host uid>:<host gid>` makes the
+process non-root but does not create a separate user namespace. The verifier
+refuses to mark the run isolated, and the CI job is red on purpose.
+
+Everything else passes on this configuration, from supervisor observations:
+separate pid, net and mnt namespaces; no default route and no physical interface
+in the child; no administrative socket in the mount list and none reachable from
+inside; nothing written into the protected directory; every decision matched the
+baseline; every executed effect had an ALLOW and produced the artifact with the
+recorded hash; broker failure and broker timeout failed closed; the resource
+limit scenario was killed at its ceiling. The claim for this configuration is
+"seven of eight, and the eighth is missing, with the verifier saying so".
+
+## Rootful Docker with userns-remap: the second configuration
+
+The second CI job enables userns-remap for the runner user at the daemon level
+(`/etc/docker/daemon.json`, then a Docker restart), confirms the daemon reports
+userns in its security options, and then runs the same eight scenarios through
+the same verifier with the criteria unchanged.
+
+Because remapping moves the container's uids into the runner's subuid range, the
+supervisor hands the socket directory and the sockets to the mapped uid. Only the
+owner changes: the directory stays 0700 and the sockets stay 0600, and nothing is
+widened. The expected uid is computed from `/etc/subuid` and `/etc/subgid`, and
+the run is judged by the kernel's peer credentials for the process that connected
+to the broker, not by the daemon configuration: `peer_uid_matches_the_sandbox_user`
+compares the uid the kernel reported with the uid the sandbox was given. The same
+run also covers file ownership after the remap, administrative-socket access,
+resource limits, fail-closed behaviour, artifact hashes, and the tamper and
+negative-control tests.
+
+The two Docker configurations are reported separately, never merged into one
+number, and neither is generalised onto the rootless Podman backend.
+
 ## Rootful Docker: a separate claim
 
 Docker is a third backend with its own CI job, `agent-process-containment-docker`,
