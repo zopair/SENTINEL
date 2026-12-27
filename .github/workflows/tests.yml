@@ -163,22 +163,11 @@ jobs:
         run: |
           python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
           cd artifacts/agent-process-containment && sha256sum -c manifest.sha256
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
           python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment --allow-unanchored
-      - name: Verify the generation-2 evidence bundle
-        env:
-          PYTHONPATH: .
-        run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-podman --allow-unanchored
-      - name: Verify the generation-2 evidence bundle
-        env:
-          PYTHONPATH: .
-        run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker --allow-unanchored
-      - name: Verify the generation-2 evidence bundle
-        env:
-          PYTHONPATH: .
-        run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker-userns-remap --allow-unanchored
       - name: Upload containment evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -277,6 +266,11 @@ jobs:
             echo "push attempt $attempt failed; retrying"
             sleep $((attempt * 5))
           done
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-podman --allow-unanchored
       - name: Upload Podman containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -366,6 +360,11 @@ jobs:
             echo "push attempt $attempt failed; retrying"
             sleep $((attempt * 5))
           done
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker --allow-unanchored
       - name: Upload Docker containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -493,6 +492,11 @@ jobs:
             echo "push attempt $attempt failed; retrying"
             sleep $((attempt * 5))
           done
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker-userns-remap --allow-unanchored
       - name: Upload the Docker userns-remap evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
