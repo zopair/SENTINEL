@@ -26,6 +26,12 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Run unit and property-based tests
         run: pytest
+      - name: Show every evidence-tamper case rejecting its bundle
+        run: pytest tests/test_evidence_tamper.py tests/test_evidence_verification.py -v --no-header
+      - name: Validate the history records and the documentation contract
+        run: |
+          python scripts/validate_history.py docs/history
+          pytest tests/test_history_records.py tests/test_documentation.py -v --no-header
       - name: Reproducibility check (published 30-seed comparison)
         run: python scripts/check_reproducibility.py
       - name: Static security analysis (Bandit)
