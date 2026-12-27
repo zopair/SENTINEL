@@ -79,33 +79,39 @@ run allocated freely. It now measures in a fresh interpreter, against that proce
 
 ## 3a. How the memory number is measured
 
-The measurement runs in a fresh interpreter, not inside pytest, because `VmHWM` is a monotonic
+The supervisor runs in a fresh interpreter, not inside pytest, because `VmHWM` is a monotonic
 high-water mark: a delta taken in a process that has already peaked high can pass while the run
-allocated freely. The helper process imports the launch path, records its own resident set from
-`/proc/self/status`, runs the flood through `_run`, and then reports
-`resource.getrusage(RUSAGE_SELF).ru_maxrss`, which is that process's absolute peak RSS, so the
-number is about this run and nothing else. The child writes 256 MiB to stdout in 1 MiB blocks.
+allocated freely.
 
-Measured on this machine at the head this report describes:
+The peak is sampled from outside, from `/proc/<pid>/status` field `VmHWM`, every 10 ms while the
+helper process runs. `VmHWM` is that process's own high-water mark, which is exactly the question.
+The process's own `ru_maxrss` is recorded too and not asserted on: on this kernel it read higher
+than `VmHWM` for the same run (26.67 MiB against 18.41 MiB), so it is not a clean measure of what
+the supervisor itself held. The child writes 256 MiB to stdout in 1 MiB blocks.
 
-| Cap | Written | Retained | Baseline RSS | Peak RSS | Old code peak |
+Measured at the head this report describes:
+
+| Cap | Written | Retained | Baseline RSS | Sampled peak | Old code, sampled peak |
 |---|---|---|---|---|---|
-| 65536 bytes (default) | 268,435,456 | 65,536 | 18,481,152 | 28,000,256 | 824,614,912 |
-| 16,777,216 bytes | 268,435,456 | 16,777,216 | 18,399,232 | 52,666,368 | 841,445,376 |
+| 65,536 bytes (default) | 256 MiB | 65,536 B | 17.48 MiB | 18.41 MiB | 786.49 MiB |
+| 16,777,216 bytes | 256 MiB | 16,777,216 B | 17.55 MiB | 50.45 MiB | 802.40 MiB |
 
-The old-code column is the same measurement with `_run` restored from `bd88fefe`: 786 MiB and
-802 MiB for a 256 MiB stream. The tests assert bounds, not these values: under 64 MiB peak with the
-default cap, and under 96 MiB with the 16 MiB cap. The numbers are one machine's; the bounds are
-what CI checks.
+The old-code column is the same measurement with `_run` restored from `bd88fefe`. The tests assert
+bounds, not these values: under 64 MiB sampled peak with the default cap, and under 96 MiB with the
+16 MiB cap. The numbers are one machine's; the bounds are what CI checks.
+
+One implementation detail belongs here because it affects the peak: the reader fills one reused
+64 KiB buffer with `os.readv` for every chunk instead of allocating a new bytes object per read. A
+256 MiB stream is 4,096 reads, and a per-read allocation churns the allocator for no reason.
 
 ## 3b. What the cap bounds, and what it does not
 
 Precisely: the cap bounds what the supervisor **retains** per stream, not every byte it touches.
-During a read it transiently holds one 64 KiB chunk per stream, and the retained bytes are decoded
-to a string of at most the cap. So a run's supervisor memory is bounded by roughly the cap plus a
-chunk plus the interpreter, which the table above shows: 26.7 MiB peak against a 17.6 MiB baseline
-with the default cap. It is not true that memory never exceeds the cap, and this report does not
-claim it.
+During a read it holds one reused 64 KiB buffer per stream, and the retained bytes are decoded to a
+string of at most the cap. So a run's supervisor memory is bounded by roughly the cap plus that
+buffer plus the interpreter, which the table above shows: an 18.41 MiB sampled peak against a
+17.48 MiB baseline with the default cap. It is not true that memory never exceeds the cap, and
+this report does not claim it.
 
 ## 4. The fix
 
@@ -136,10 +142,10 @@ claim it.
 ## 5. The tests, after
 
     $ pytest tests/test_sandbox_limits.py -o addopts="" -q
-    16 passed in 8.80s
+    16 passed in 8.85s
 
     $ pytest -o addopts="" -q                                  # full suite at this branch
-    419 passed in 90.62s (0:01:30)
+    419 passed in 95.20s (0:01:35)
 
 That is 403 tests before this change set and 16 new ones, the five additions listed in section 3
 included. Numbers are locally measured; the CI `tests` job runs the same suite.

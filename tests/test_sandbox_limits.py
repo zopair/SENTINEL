@@ -93,20 +93,38 @@ print(json.dumps({{
 """
 
 
+def _status_field(pid: int, name: str) -> int:
+    for line in pathlib.Path(f"/proc/{pid}/status").read_text().splitlines():
+        if line.startswith(name + ":"):
+            return int(line.split()[1]) * 1024
+    return 0
+
+
 def _measure_in_a_fresh_process(cap: int, megabytes: int) -> dict:
     """Measure the supervisor's own peak memory in a process that has no history.
 
-    VmHWM is a high-water mark, so a delta taken inside pytest can pass while the run
-    allocated freely: pytest may already have peaked above the run. A fresh interpreter has no
-    such history, and `ru_maxrss` is that process's absolute peak, so the number is about this
-    run and nothing else.
+    Two reasons for the shape of this. First, the supervisor runs in a fresh interpreter: a delta
+    taken inside pytest against a high-water mark pytest had already raised can pass while the run
+    allocated freely. Second, the peak is sampled from outside, from `/proc/<pid>/status`
+    `VmHWM`, which is that process's own high-water mark. The process's own `ru_maxrss` is
+    reported too, but not asserted on: on some kernels it can include a reaped descendant, and the
+    question here is what the supervisor held, not what its child did.
     """
     script = ISOLATED_MEASURE.format(repo=str(pathlib.Path(__file__).resolve().parents[1]),
                                      cap=cap, megabytes=megabytes)
-    completed = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
-                               timeout=300, check=False)
-    assert completed.returncode == 0, completed.stderr[-2000:]
-    return json.loads(completed.stdout.strip().splitlines()[-1])
+    process = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True)
+    sampled = 0
+    while process.poll() is None:
+        try:
+            sampled = max(sampled, _status_field(process.pid, "VmHWM"))
+        except OSError:
+            break
+        time.sleep(0.01)
+    stdout, _ = process.communicate(timeout=300)
+    assert process.returncode == 0, stdout[-2000:]
+    measured = json.loads(stdout.strip().splitlines()[-1])
+    measured["sampled_peak_rss"] = sampled
+    return measured
 
 
 def test_output_flood_does_not_grow_supervisor_memory():
@@ -121,9 +139,9 @@ def test_output_flood_does_not_grow_supervisor_memory():
     assert measured["stdout_bytes"] >= 256 * 1024 * 1024, measured
     assert measured["stdout_truncated"] is True, measured
     assert measured["retained"] <= 65536, measured
-    # Absolute peak of the supervisor process, not a delta: the interpreter itself is ~12 MiB.
-    assert measured["peak_rss"] < 64 * 1024 * 1024, measured
-    assert measured["peak_rss"] - measured["baseline_rss"] < 48 * 1024 * 1024, measured
+    # Sampled from outside, so it is this process's own high-water mark and not a delta.
+    assert measured["sampled_peak_rss"] < 64 * 1024 * 1024, measured
+    assert measured["sampled_peak_rss"] - measured["baseline_rss"] < 48 * 1024 * 1024, measured
 
 
 def test_a_large_cap_still_does_not_collect_the_whole_stream():
@@ -138,7 +156,7 @@ def test_a_large_cap_still_does_not_collect_the_whole_stream():
     assert measured["stdout_bytes"] >= 256 * 1024 * 1024, measured
     assert measured["retained"] <= 16 * 1024 * 1024, measured
     # 16 MiB retained, its decoded string, and the interpreter: far below the 256 MiB written.
-    assert measured["peak_rss"] < 96 * 1024 * 1024, measured
+    assert measured["sampled_peak_rss"] < 96 * 1024 * 1024, measured
 
 
 def test_stderr_keeps_the_true_tail_and_is_capped():

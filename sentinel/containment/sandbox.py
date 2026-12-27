@@ -161,6 +161,10 @@ class _StreamReader(threading.Thread):
 
     def run(self) -> None:
         kept = bytearray()
+        # One buffer, reused for every read: os.readv fills it in place, so a long
+        # stream does not churn a new 64 KiB object per chunk through the allocator.
+        buffer = bytearray(65536)
+        view = memoryview(buffer)
         while not self.stopped.is_set():
             try:
                 ready, _, _ = select.select([self.fd], [], [], 0.2)
@@ -169,21 +173,22 @@ class _StreamReader(threading.Thread):
             if not ready:
                 continue
             try:
-                chunk = os.read(self.fd, 65536)
+                count = os.readv(self.fd, [view])
             except OSError:
                 break
-            if not chunk:
+            if not count:
                 break
-            self.total += len(chunk)
+            self.total += count
             if self.cap:
                 if self.keep == "head":
                     room = self.cap - len(kept)
                     if room > 0:
-                        kept += chunk[:room]
+                        kept += view[: min(room, count)]
                 else:
-                    kept += chunk
+                    kept += view[:count]
                     if len(kept) > self.cap:
                         del kept[: len(kept) - self.cap]
+        view.release()
         self.data = bytes(kept)
 
 
