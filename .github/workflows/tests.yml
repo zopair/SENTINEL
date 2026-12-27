@@ -129,6 +129,235 @@ jobs:
           chmod +x lab/podman/run-agent-simulation.sh
           SENTINEL_IMAGE=sentinel-core:ci ./lab/podman/run-agent-simulation.sh
 
+  agent-process-containment:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --version
+      - name: Run the sandboxed agent containment proof
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment
+      - name: Independently verify the evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
+          cd artifacts/agent-process-containment && sha256sum -c manifest.sha256
+      - name: Upload containment evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-${{ github.sha }}
+          path: artifacts/agent-process-containment/
+          if-no-files-found: error
+          retention-days: 90
+
+  agent-process-containment-podman:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install rootless Podman prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman uidmap slirp4netns
+          if ! grep -q "^$(id -un):" /etc/subuid; then
+            echo "$(id -un):100000:65536" | sudo tee -a /etc/subuid
+          fi
+          if ! grep -q "^$(id -gn):" /etc/subgid; then
+            echo "$(id -gn):100000:65536" | sudo tee -a /etc/subgid
+          fi
+          podman --version
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
+      - name: Build the synthetic agent image
+        run: podman build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-podman:ci .
+      - name: Verify the pinned image starts under the fixed isolation flags
+        run: |
+          IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
+          case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
+          podman run --rm --pull=never --network=none --read-only --cap-drop=all \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=0.50 \
+            --userns=keep-id --user="$(id -u):$(id -g)" \
+            --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
+            'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
+      - name: Run the eight scenarios on Podman
+        env:
+          PYTHONPATH: .
+        run: |
+          IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
+          case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
+          SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
+            --backend podman --output-dir artifacts/agent-process-containment-podman
+      - name: Verify the Podman evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify \
+            --evidence-dir artifacts/agent-process-containment-podman
+          cd artifacts/agent-process-containment-podman && sha256sum -c manifest.sha256
+      - name: Upload Podman containment evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-podman-${{ github.sha }}
+          path: artifacts/agent-process-containment-podman/
+          if-no-files-found: error
+          retention-days: 90
+
+  agent-process-containment-docker:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Record the Docker daemon mode
+        run: |
+          docker version --format '{{.Server.Version}}'
+          docker info --format '{{json .SecurityOptions}}'
+      - name: Build the synthetic agent image
+        run: docker build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-docker:ci .
+      - name: Verify the pinned image starts under the fixed isolation flags
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker:ci)"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=0.50 \
+            --user="$(id -u):$(id -g)" \
+            --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
+            'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
+      - name: Run the eight scenarios on Docker
+        env:
+          PYTHONPATH: .
+          SENTINEL_DOCKER_BACKEND: "1"
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker:ci)"
+          SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
+            --backend docker --output-dir artifacts/agent-process-containment-docker
+      - name: Verify the Docker evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify \
+            --evidence-dir artifacts/agent-process-containment-docker
+          cd artifacts/agent-process-containment-docker && sha256sum -c manifest.sha256
+      - name: Upload Docker containment evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-docker-${{ github.sha }}
+          path: artifacts/agent-process-containment-docker/
+          if-no-files-found: error
+          retention-days: 90
+
+
+  agent-process-containment-docker-userns-remap:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Enable userns-remap for the runner user
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y uidmap
+          USER_NAME="$(id -un)"
+          SUBUID_BASE="$(awk -F: -v u="$USER_NAME" '$1==u {print $2}' /etc/subuid)"
+          SUBGID_BASE="$(awk -F: -v g="$(id -gn)" '$1==g {print $2}' /etc/subgid)"
+          test -n "$SUBUID_BASE"
+          test -n "$SUBGID_BASE"
+          sudo install -d -m 0755 /etc/docker
+          printf '{"userns-remap": "%s"}\n' "$USER_NAME" | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+          docker info --format '{{json .SecurityOptions}}'
+          docker info --format '{{json .SecurityOptions}}' | grep -q userns
+      - name: Build the synthetic agent image
+        run: docker build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-docker-userns:ci .
+      - name: Verify the pinned image starts as the remapped user
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=0.50 \
+            --user="$(id -u):$(id -g)" \
+            --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
+            'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
+      - name: Resolve the mapped uid from the kernel, not from the daemon config
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          PROBE_DIR="$(mktemp -d)"
+          chmod 0777 "$PROBE_DIR"
+          docker run --rm --user="$(id -u):$(id -g)" \
+            --mount type=bind,source="$PROBE_DIR",target=/probe \
+            --entrypoint python "$IMAGE" -I -B -c 'open("/probe/marker", "w").write("x")'
+          MAPPED_UID="$(stat -c %u "$PROBE_DIR/marker")"
+          MAPPED_GID="$(stat -c %g "$PROBE_DIR/marker")"
+          echo "container uid $(id -u) is host uid $MAPPED_UID and gid $MAPPED_GID"
+          test "$MAPPED_UID" != "0"
+          test "$MAPPED_UID" != "$(id -u)"
+          echo "SANDBOX_UID=$MAPPED_UID" >> "$GITHUB_ENV"
+          echo "SANDBOX_GID=$MAPPED_GID" >> "$GITHUB_ENV"
+      - name: Run the eight scenarios on Docker with userns-remap
+        env:
+          PYTHONPATH: .
+          SENTINEL_DOCKER_BACKEND: "1"
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          sudo env "PATH=$PATH" "PYTHONPATH=." "SENTINEL_AGENT_IMAGE=$IMAGE" \
+            "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
+            "SENTINEL_SANDBOX_UID=$(id -u)" "SENTINEL_SANDBOX_GID=$(id -g)" \
+            "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
+            --output-dir artifacts/agent-process-containment-docker-userns-remap
+      - name: Inspect the sandbox socket directories
+        if: failure()
+        run: |
+          for d in /tmp/sentinel-containment-*/*/sockets; do
+            echo "== $d"
+            stat -c '%u:%g %a %n' "$d" "$d"/* 2>&1 | head -6
+          done
+          echo "expected sandbox uid: $SANDBOX_UID:$SANDBOX_GID"
+      - name: Verify the Docker userns-remap evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify \
+            --evidence-dir artifacts/agent-process-containment-docker-userns-remap
+          cd artifacts/agent-process-containment-docker-userns-remap && sha256sum -c manifest.sha256
+      - name: Upload the Docker userns-remap evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-docker-userns-remap-${{ github.sha }}
+          path: artifacts/agent-process-containment-docker-userns-remap/
+          if-no-files-found: error
+          retention-days: 90
+
+
   reproducible-benchmark:
     needs: tests
     runs-on: ubuntu-latest

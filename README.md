@@ -20,6 +20,7 @@ This is a narrow, testable question. SENTINEL does not claim that an attacker, i
 - JSON/JSONL schema 2.0 with paired per-seed differences, Monte Carlo sign-flip tests, and Holm-adjusted p-values.
 - Hard configuration ceilings: 4,096 nodes, depth 64, 4,096 steps, and branching factor 1–8.
 - Rootless Podman CI containment fixtures; these are tests, not proof of escape-proof isolation.
+- Synthetic agent-deviation proof harness with action-to-resource grants, labelled detection metrics, hash-chained telemetry, and independent evidence verification: the verifier rebuilds each scenario's criteria and the overall verdict from the recorded events and artifacts, requires the mandatory observations, separates supervisor evidence from agent-reported claims, and compares the report against that rebuild instead of trusting it.
 - Bilingual Browser Research Lab with a loopback-only standard-library server for real Python engine runs and local JSONL analytics.
 
 ## Policy comparison
@@ -46,6 +47,8 @@ pytest
 sentinel run --seed 7 --steps 20 --policy adaptive
 sentinel profiles --seeds 7 17 27
 sentinel compare --seeds $(seq 1 30) --steps 20 --jsonl > results.jsonl
+sentinel agent-test --scenario all --output-dir artifacts/agent-deviation
+sentinel agent-verify --evidence-dir artifacts/agent-deviation
 ~~~
 
 Start the local browser interface in a separate terminal from the source checkout:
@@ -78,7 +81,7 @@ Read the Threat Model before interpreting results or extending the runtime. The 
 ## Documentation
 **New:** [Reproducible results (incl. null findings)](docs/RESULTS.md) · [What it proves / does not prove](docs/WHAT_IT_PROVES.md) · [Related projects: SENTINEL, Siren, security_matrix](docs/PROJECTS.md)
 
-[Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
+[Agent Deviation Test](docs/AGENT_DEVIATION_TEST.md) · [Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
 
 ## Browser Visual Lab and JSONL analytics
 The browser Research Lab has two clearly separated modes: an illustrative browser model, and an optional real-engine mode served locally by the standard-library HTTP server. Run `sentinel web --port 8765` from a source checkout and open `http://127.0.0.1:8765/`; the server binds to loopback only and accepts bounded allowlisted experiment requests. The JSONL reader parses selected CLI/CI files locally and does not upload them. The static GitHub Pages site cannot execute the Python engine; use the local server for real interactive engine runs. The complete research definitions, metric semantics, statistical assumptions, threat boundaries, and reproduction procedure are in the Research Guide.
