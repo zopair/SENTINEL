@@ -74,6 +74,7 @@ resolve.
 | [adr/0004-durable-evidence-in-the-repository.md](adr/0004-durable-evidence-in-the-repository.md) | reviewer | Why CI commits its own bundle |
 | [adr/0005-independent-admin-probe.md](adr/0005-independent-admin-probe.md) | reviewer | Why the agent does not report on itself |
 | [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
+| [adr/0007-merkle-anchoring-log.md](adr/0007-merkle-anchoring-log.md) | reviewer | Why a Merkle log anchors a bundle, why the anchor lives outside it, and what anchoring does not prove |
 
 | [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
 
