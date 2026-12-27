@@ -26,6 +26,21 @@
 
 **How to read the code-line count:** 8,701 is a physical-line count across every tracked Python file, including blank lines, comments, tests, and support scripts. The 5,184-line figure is the main application package under sentinel/; the 3,047 test lines are separate. The 206 figure counts declared test functions, not pytest's expanded collected cases. Parametrized tests can expand into multiple cases.
 
+
+
+### Additional automation and runtime-definition files
+
+These are counted separately from Python source so configuration is not silently presented as application logic.
+
+| File group | Files | Physical lines |
+|---|---:|---:|
+| Shell scripts | 4 | 198 |
+| GitHub Actions workflow YAML | 2 | 541 |
+| Containerfiles | 3 | 29 |
+| HTML interfaces and generated evidence reports | 7 | Not included in the Python source count; some files contain minified inline markup and scripts |
+
+The measured Python total remains 8,701 physical lines. Adding the shell scripts, workflow definitions, and Containerfiles gives 9,469 physical lines across those measured text groups; this is not a language-normalized SLOC metric and excludes HTML, Markdown, JSON/JSONL data, and generated evidence payloads.
+
 ## 2. File inventory by type
 
 | File type | Count |
