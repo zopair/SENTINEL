@@ -53,16 +53,38 @@ verifiable source, not a guess, and it is recorded as a derivation in
 `specs/sensor_version_resolution.json`, next to the `"unknown"` the bundle itself carries. The
 bundle bytes are not edited: what the bundle says stays what the bundle says.
 
-The bubblewrap bundle records `1.0.0rc1`, the normalised form of the same release, but its
-provenance names no commit, so nothing in that bundle ties it to a revision. It is recorded as
-`recorded`, and its entry says so.
+The bubblewrap bundle is the different case, and the difference matters. It records `1.0.0rc1`
+itself, which is the normalised form of the same release, but its provenance names no commit, so
+nothing in that bundle ties it to a revision. That value is therefore **recorded, not resolved**:
+the bundle says a version, and no source in the bundle corroborates it. `specs/sensor_version_resolution.json`
+labels it `recorded` rather than `derived`, and a test refuses to label a bundle `recorded` if it
+carries `"unknown"`. Recorded is what the bundle asserts; derived is what a source establishes.
+Only the three bundles that name their commit reach the second.
 
-| Bundle | Recorded | Resolution | Version | Source |
+| Bundle | Recorded in the bundle | How it was answered | Version | Source |
 |---|---|---|---|---|
-| agent-process-containment-bubblewrap | `1.0.0rc1` | recorded | 1.0.0-rc.1 | the bundle's own events; no commit named |
+| agent-process-containment-bubblewrap | `1.0.0rc1` | **recorded, not resolved** | 1.0.0-rc.1 | the bundle's own events; no commit named, so nothing corroborates it |
 | agent-process-containment-docker | `unknown` | derived | 1.0.0-rc.1 | `head_sha 3c089842`, `pyproject.toml` at that commit |
 | agent-process-containment-docker-userns-remap | `unknown` | derived | 1.0.0-rc.1 | same commit |
 | agent-process-containment-podman | `unknown` | derived | 1.0.0-rc.1 | same commit |
+
+### The published states, pinned before and after this change
+
+The version question is answered beside the evidence, not inside it, so the published states must
+be exactly what they were. These are the values at `ab42f80` (before this branch) and at this
+branch, and a test asserts all three for all four bundles against the record in
+`specs/sensor_version_resolution.json`:
+
+| Bundle | Verdict | Integrity | Completeness |
+|---|---|---|---|
+| agent-process-containment-bubblewrap | not_proven | not_proven | proven |
+| agent-process-containment-docker | not_proven | not_proven | proven |
+| agent-process-containment-docker-userns-remap | not_proven | not_proven | proven |
+| agent-process-containment-podman | not_proven | not_proven | proven |
+
+All four share the same three states, and all four are `not_proven` for the reason B-01 recorded: a
+broker decision on a read that no sensor observed executing. The sensor version is a separate
+question, reported separately, and it changes none of these values.
 
 ## 5. The fix
 
