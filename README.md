@@ -5,7 +5,7 @@
 
 SENTINEL is an open-source cybersecurity research prototype exploring adaptive cyber deception in a bounded, fictional environment. It generates inert synthetic decoy assets, runs controlled exploration policies, and exports reproducible telemetry.
 
-> **Status:** Research prototype · version 0.1.0 · not a production security boundary, public honeypot, authentication system, or certified security control.
+> **Status:** Research prototype · version 1.0.0-rc.1 · not a production security boundary, public honeypot, authentication system, or certified security control.
 
 ## Research question
 Can a deterministic adaptive exploration heuristic change how a scripted explorer spends a fixed interaction budget inside a synthetic decoy graph, compared with non-adaptive and standard search baselines?
@@ -19,7 +19,7 @@ This is a narrow, testable question. SENTINEL does not claim that an attacker, i
 - Fictional decoy documents and synthetic telemetry.
 - JSON/JSONL schema 2.0 with paired per-seed differences, Monte Carlo sign-flip tests, and Holm-adjusted p-values.
 - Hard configuration ceilings: 4,096 nodes, depth 64, 4,096 steps, and branching factor 1–8.
-- Rootless Podman CI containment fixtures; these are tests, not proof of escape-proof isolation.
+- Agent process containment proof: eight scenarios executed in a real sandbox on bubblewrap, rootless Podman and Docker, each verdict rebuilt from hash-chained events by an independent verifier that never trusts the agent's own report. See [docs/AGENT_PROCESS_CONTAINMENT.md](docs/AGENT_PROCESS_CONTAINMENT.md). These are tests, not proof of escape-proof isolation.
 - Synthetic agent-deviation proof harness with action-to-resource grants, labelled detection metrics, hash-chained telemetry, and independent evidence verification: the verifier rebuilds each scenario's criteria and the overall verdict from the recorded events and artifacts, requires the mandatory observations, separates supervisor evidence from agent-reported claims, and compares the report against that rebuild instead of trusting it.
 - Bilingual Browser Research Lab with a loopback-only standard-library server for real Python engine runs and local JSONL analytics.
 
@@ -66,6 +66,15 @@ The engine reports nodes created/visited, steps, deepest visited level, interact
 
 The comparison exports per-policy means, standard deviations, descriptive normal-approximation 95% confidence intervals, paired per-seed differences against Static Decoy, two-sided paired sign-flip Monte Carlo p-values (10,000 permutations), and Holm-adjusted p-values across the declared policy/metric family. Runtime is excluded from policy comparisons because it is sensitive to host noise. The intervals are descriptive and the permutation tests depend on exchangeability assumptions; neither establishes real-world effectiveness. Report inconclusive and negative findings.
 
+## Proof of Concept & Enterprise Customization Readiness
+This repository is a proof of concept, not a product. What is ready today is the research engine, its
+reproducible evidence bundles, and the agent-containment test harness with independent verification, which an
+organisation can adapt to its own environment under the MIT license. What is not ready, and is not claimed:
+production deployment, multi-tenant operation, an operational detection or response workflow, a supported
+release train, or any certification, accreditation or audit attestation. Enterprise customization (private
+backends, policy packs, telemetry sinks, integration with an existing control plane) is engineering work that
+has not been done here, and nothing in this repository should be read as a commitment to deliver it.
+
 ## Limitations
 - Adaptive is a hand-designed deterministic heuristic, not machine learning.
 - Six scripted profiles are not independent evidence of generalization; policy/profile co-design may bias results.
@@ -81,7 +90,7 @@ Read the Threat Model before interpreting results or extending the runtime. The 
 ## Documentation
 **New:** [Reproducible results (incl. null findings)](docs/RESULTS.md) · [What it proves / does not prove](docs/WHAT_IT_PROVES.md) · [Related projects: SENTINEL, Siren, security_matrix](docs/PROJECTS.md)
 
-[Agent Deviation Test](docs/AGENT_DEVIATION_TEST.md) · [Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
+[Agent Deviation Test](docs/AGENT_DEVIATION_TEST.md) · [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md) · [Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
 
 ## Browser Visual Lab and JSONL analytics
 The browser Research Lab has two clearly separated modes: an illustrative browser model, and an optional real-engine mode served locally by the standard-library HTTP server. Run `sentinel web --port 8765` from a source checkout and open `http://127.0.0.1:8765/`; the server binds to loopback only and accepts bounded allowlisted experiment requests. The JSONL reader parses selected CLI/CI files locally and does not upload them. The static GitHub Pages site cannot execute the Python engine; use the local server for real interactive engine runs. The complete research definitions, metric semantics, statistical assumptions, threat boundaries, and reproduction procedure are in the Research Guide.
