@@ -51,3 +51,22 @@ def test_a_deleted_event_is_caught_in_the_generation_two_bundle(tmp_path):
     events_path.write_text("\n".join(lines[:-2]) + "\n")
     report = _verify(bundle, directory)
     assert report["verdict"] != "proven", report
+
+
+def test_the_verification_script_reports_proven_for_a_real_bundle(tmp_path):
+    import subprocess
+    import sys
+
+    backend, _notes = choose_backend()
+    bundle = new_recorder("run-gen2-script")
+    run_scenario("baseline", backend, base_dir=str(tmp_path / "run"),
+                 run_id="run-gen2-script", mirror=bundle["recorder"])
+    directory = pathlib.Path(tmp_path) / "bundle"
+    finish(bundle, directory)
+    root = pathlib.Path(__file__).resolve().parents[1]
+    completed = subprocess.run(
+        [sys.executable, str(root / "scripts" / "verify_gen2_bundle.py"),
+         "--bundle-dir", str(directory), "--allow-unanchored"],
+        capture_output=True, text=True, env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"})
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert '"verdict": "proven"' in completed.stdout
