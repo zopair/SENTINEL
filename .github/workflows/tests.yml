@@ -564,9 +564,13 @@ jobs:
         run: |
           set -euo pipefail
           for backend in agent-process-containment-podman agent-process-containment-docker agent-process-containment-docker-userns-remap; do
-            source_dir=$(find downloaded -type d -path "*/artifacts/gen2/$backend" | head -1)
+            # upload-artifact stores paths relative to the least common ancestor of
+            # the declared paths, so the bundle may sit under gen2/<name> or
+            # artifacts/gen2/<name> inside the artifact. Accept either.
+            source_dir=$(find downloaded -type d \( -path "*/artifacts/gen2/$backend" -o -path "*/gen2/$backend" \) | head -1)
             if [ -z "$source_dir" ]; then
-              echo "no bundle for $backend in this run's artifacts"
+              echo "no bundle for $backend in this run's artifacts; the artifact layout is:"
+              find downloaded -maxdepth 5 -type d | head -40
               exit 1
             fi
             python scripts/commit_gen2_bundle.py --bundle-dir "$source_dir" \
