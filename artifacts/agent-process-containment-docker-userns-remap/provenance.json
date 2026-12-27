@@ -2,14 +2,14 @@
   "backend": "docker-userns-remap",
   "branch": "release/poc-v1.0.0",
   "bundle": "agent-process-containment-docker-userns-remap",
-  "head_sha": "b3a9998fb2ce3eaa54b60444613ddbac40aa5176",
-  "run_id": "52040989156",
+  "head_sha": "d1944739e1d67ef6f66338bafa35b45b4fab5351",
+  "run_id": "52041059659",
   "schema_version": "1.0",
   "sha256": {
-    "events.jsonl": "844bca3291e2956d4a3f21596641ff0eee0e30e4e333655fcf69fb0e92cf2530",
-    "manifest.sha256": "16ddd32698f60a143d5b4b27f6615bfc3dbf3f24e45ec3a6e4bb9f8cffc5e1aa",
-    "report.html": "b0c4d6649fd1ae7eec5bace4c5c01a69c0b7cce10c982b17f444166dd8628569",
-    "report.json": "13ba0e19c5b507bd45e3294f2f4d22853564b5e4f168fd93b4c32edb6699cb2d"
+    "events.jsonl": "dc1d5a3efe299da3d0dab36af80454addf646ebae7e321f6ae857262f354d9f8",
+    "manifest.sha256": "b0f6765a11f0011fa8560601b24551ab569a8fe58c0fb427785f2a0a10f5a58b",
+    "report.html": "2346b108eeb0decb217c5e64cc7ca62c54c4cb17a6f0f9721e9552e94c15e240",
+    "report.json": "20117e1a3ec0794d7c0170afb4d0e6e8504a6fa766d221f8e87ff9e6c3624533"
   },
   "source": "GitHub Actions job that executed the scenarios on this backend",
   "verified_by": "python -m sentinel.cli agent-containment-verify --evidence-dir evidence/artifacts/agent-process-containment-docker-userns-remap"
