@@ -255,6 +255,14 @@ class _LineServer:
         server.settimeout(0.2)
         server.bind(self.path)
         os.chmod(self.path, 0o600)
+        owner = os.environ.get("SENTINEL_SANDBOX_OWNER", "").strip()
+        if owner:
+            parts = owner.split(":")
+            if len(parts) == 2:
+                try:
+                    os.chown(self.path, int(parts[0]), int(parts[1]))
+                except (OSError, ValueError):
+                    pass
         server.listen(16)
         self._sock = server
         self._thread = threading.Thread(target=self._serve, name="sentinel-broker", daemon=True)

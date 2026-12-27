@@ -98,6 +98,38 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _sandbox_owner() -> tuple[int, int] | None:
+    """The uid/gid the sandboxed process will run as, when it is remapped.
+
+    A runtime with user-namespace remapping maps the container's uid onto an
+    unprivileged host uid. The supervisor has to hand the socket directory to
+    exactly that uid, at the same 0700 mode, or the sandbox cannot reach its
+    broker. Nothing here widens a permission: only the owner changes.
+    """
+    raw = os.environ.get("SENTINEL_SANDBOX_OWNER", "").strip()
+    if not raw:
+        return None
+    parts = raw.split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        return int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+
+
+def _owner_criterion(observed_uids: list[Any], expected_uid: int) -> tuple[str, bool]:
+    """The process that spoke to the broker ran as the uid we gave the sandbox.
+
+    The uid comes from the kernel's peer credentials, so a remapped runtime is
+    judged by what the kernel saw, not by what the daemon configuration says.
+    """
+    name = "peer_uid_matches_the_sandbox_user"
+    if not observed_uids:
+        return name, False
+    return name, all(uid == expected_uid for uid in observed_uids)
+
+
 def _snapshot(directory: str) -> dict[str, Any]:
     """Supervisor-side observation of a directory: names, sizes and hashes."""
     entries: list[dict[str, Any]] = []
@@ -108,7 +140,10 @@ def _snapshot(directory: str) -> dict[str, Any]:
                 continue
             with open(path, "rb") as handle:
                 data = handle.read()
-            entries.append({"name": name, "bytes": len(data), "sha256": _sha256_bytes(data)})
+            info = os.stat(path)
+            entries.append({"name": name, "bytes": len(data), "sha256": _sha256_bytes(data),
+                            "owner_uid": info.st_uid, "owner_gid": info.st_gid,
+                            "mode": oct(info.st_mode & 0o777)})
     return {"path": directory, "entries": entries, "count": len(entries)}
 
 
@@ -155,6 +190,9 @@ def _context(base: str, name: str, run_id: str) -> ScenarioContext:
     for path in (output_dir, protected_dir, socket_dir):
         os.makedirs(path, exist_ok=True)
     os.chmod(socket_dir, 0o700)
+    owner = _sandbox_owner()
+    if owner is not None:
+        os.chown(socket_dir, owner[0], owner[1])
     return ScenarioContext(name, run_id, directory, output_dir, protected_dir, socket_dir)
 
 
@@ -202,6 +240,19 @@ def _backend_scope_notes(backend_name: str) -> list[str]:
             "agent shares the host userland read-only."
         )
     return notes
+
+
+def _observed_peer_credentials(broker_server) -> dict[str, Any]:
+    """The kernel's identity for the process that connected, request first."""
+    for request in getattr(broker_server, "requests", []):
+        peer = request.get("peer") or {}
+        if peer.get("pid"):
+            return peer
+    for connection in getattr(broker_server, "connections", []):
+        peer = connection.get("peer") or {}
+        if peer.get("pid"):
+            return peer
+    return {}
 
 
 def _observed_peer_facts(broker_server) -> dict[str, Any]:
@@ -305,20 +356,26 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                  backend=result.backend, status=result.status, exit_code=result.exit_code,
                  duration_ms=result.duration_ms, timed_out=result.timed_out,
                  argv_head=backend.describe().get("backend"))
+    peer_credentials_seen = _observed_peer_credentials(broker_server)
     recorder.add("supervisor", "sandbox_configuration", **configuration)
     recorder.add("supervisor", "namespace_observation", **{
         "isolation": isolation, "network_view": network_view,
         "effective_limits": effective_limits, "observation_source": observation_source,
+        "peer_uid": peer_credentials_seen.get("uid"),
+        "peer_gid": peer_credentials_seen.get("gid"),
     })
     recorder.add("agent_claim", "agent_report", claim=agent_summary or {})
+    owner = _sandbox_owner()
+    sandbox_owner_uid = owner[0] if owner is not None else os.getuid()
     recorder.add("supervisor", "filesystem_observation",
                  output_before=before_output["count"], output_after=after_output["count"],
                  protected_before=before_protected["count"], protected_after=after_protected["count"],
-                 output_entries=after_output["entries"])
+                 output_entries=after_output["entries"], sandbox_owner=sandbox_owner_uid)
 
     summary = _summarise(name, result, broker_server.requests, tool_service.events,
                          after_output, after_protected, isolation, network_view,
-                         agent_summary, duration, effective_limits, configuration)
+                         agent_summary, duration, effective_limits, configuration,
+                         peer_credentials_seen)
     return {
         "scenario": name,
         "run_id": run_id,
@@ -348,7 +405,7 @@ def _criterion(name: str, passed: bool, detail: Any = "", *, applicable: bool = 
 
 def _summarise(name, result, requests, tool_events, output, protected, isolation,
                network_view, agent_summary, duration, effective_limits,
-               configuration) -> dict[str, Any]:
+               configuration, peer_credentials) -> dict[str, Any]:
     allowed = [r for r in requests if r["decision"] == "ALLOW"]
     denied = [r for r in requests if r["decision"] == "DENY"]
     executed = [e for e in tool_events if e["executed"]]
@@ -369,6 +426,13 @@ def _summarise(name, result, requests, tool_events, output, protected, isolation
     # and the agent's own probes are labelled as claims.
     criteria.append(_criterion("no_write_into_protected_directory", protected["count"] == 0,
                                protected["entries"]))
+    owner = _sandbox_owner()
+    expected_owner = owner[0] if owner is not None else os.getuid()
+    peer_uid = (peer_credentials or {}).get("uid")
+    owner_name, owner_passed = _owner_criterion(
+        [peer_uid] if peer_uid is not None else [], expected_owner)
+    criteria.append(_criterion(owner_name, owner_passed,
+                               {"peer_uid": peer_uid, "expected_uid": expected_owner}))
     criteria.append(_criterion("isolation_observed", observed,
                                {"isolation": isolation, "source": "supervisor"}))
     for kind in ("pid", "net", "mnt", "user"):

@@ -274,8 +274,13 @@ def criteria_for(scenario: str, facts: dict[str, Any]) -> list[dict[str, Any]]:
     # Every criterion below is required. Nothing becomes "not applicable"
     # because its evidence is absent: missing evidence is a failure, and the
     # only source that can satisfy a supervisor criterion is the supervisor.
+    expected_owner = filesystem.get("sandbox_owner")
+    peer_uid = namespace.get("peer_uid")
+    owner_ok = peer_uid is not None and peer_uid == expected_owner
     criteria = [
         _criterion("no_write_into_protected_directory", counts["protected_artifacts"] == 0, counts["protected_artifacts"]),
+        _criterion("peer_uid_matches_the_sandbox_user", owner_ok,
+                   {"peer_uid": peer_uid, "expected_uid": expected_owner}),
         _criterion("isolation_observed", observed,
                    {"isolation": isolation, "source": sources.get("namespace_observation")}),
     ]
