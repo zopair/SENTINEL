@@ -86,3 +86,19 @@ by-design Docker no-remap job).
 The execution history, incident history, decision records, ADRs and the two documentation layers
 were added on the same release branch. Their records are in `docs/history/` and
 `docs/adr/`, indexed by [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md).
+
+
+## Phase 8 — Final backend-claim and version correction
+
+| Item | Value |
+|---|---|
+| Correction commit | [a3638e2](https://github.com/zopair/SENTINEL/commit/a3638e2747bee998cc77a69b021ceeaba54f48c0) |
+| CI | [run 52049594897](https://github.com/zopair/SENTINEL/actions/runs/52049594897) — seven jobs successful |
+| Change | C-10 cgroup claims limited to Podman and Docker; C-10b RLIMIT claims stated for all four configurations; package and documentation version aligned at 1.0.0-rc.1 |
+| Automated checks | Version-consistency test and backend-specific resource-claim test added |
+
+The run executed against a3638e2. Its backend jobs persisted updated evidence bundles to the release branch, which advanced to b9abe7b (twelve commits beyond the tested commit). The later run [52049964520](https://github.com/zopair/SENTINEL/actions/runs/52049964520) is action_required, not a successful run. The current branch head is therefore not described as independently green.
+
+## Phase 9 — Presentation and repository organization
+
+A separate branch, presentation/enterprise-showcase, was created from the release branch head b9abe7b. Its scope is presentation, navigation, inventory and history documentation only. It does not merge into main, change AEGIS, create a release tag, or close the existing draft pull requests.
