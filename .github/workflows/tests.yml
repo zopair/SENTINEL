@@ -181,7 +181,7 @@ jobs:
           name: agent-process-containment-${{ github.sha }}
           path: |
             artifacts/agent-process-containment/
-            artifacts/gen2/agent-process-containment/
+            artifacts/gen2-observations/agent-process-containment/
           if-no-files-found: error
           retention-days: 90
 
@@ -286,7 +286,7 @@ jobs:
           name: agent-process-containment-podman-${{ github.sha }}
           path: |
             artifacts/agent-process-containment-podman/
-            artifacts/gen2/agent-process-containment-podman/
+            artifacts/gen2-observations/agent-process-containment-podman/
           if-no-files-found: error
           retention-days: 90
 
@@ -327,7 +327,7 @@ jobs:
             --backend docker \
             --output-dir artifacts/agent-process-containment-docker \
             --gen2-output-dir artifacts/gen2-observations/agent-process-containment-docker \
-            --gen2-schema-version 2.1
+            --gen2-schema-version 2.1 \
             --expect separate_user_namespace
       - name: Check the bundle manifest independently of the run
         if: always()
@@ -381,7 +381,7 @@ jobs:
           name: agent-process-containment-docker-${{ github.sha }}
           path: |
             artifacts/agent-process-containment-docker/
-            artifacts/gen2/agent-process-containment-docker/
+            artifacts/gen2-observations/agent-process-containment-docker/
           if-no-files-found: error
           retention-days: 90
 
@@ -514,7 +514,7 @@ jobs:
           name: agent-process-containment-docker-userns-remap-${{ github.sha }}
           path: |
             artifacts/agent-process-containment-docker-userns-remap/
-            artifacts/gen2/agent-process-containment-docker-userns-remap/
+            artifacts/gen2-observations/agent-process-containment-docker-userns-remap/
           if-no-files-found: error
           retention-days: 90
 
