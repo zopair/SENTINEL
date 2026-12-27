@@ -11,7 +11,7 @@
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
 
-> **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. The latest fully green CI run is [52049594897](https://github.com/zopair/SENTINEL/actions/runs/52049594897), executed on commit **a3638e2**. The branch subsequently received CI-generated evidence updates; its current head and CI state are recorded in the [History Book](docs/HISTORY_BOOK.md).
+> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. The latest fully green CI run is [52049594897](https://github.com/zopair/SENTINEL/actions/runs/52049594897), executed on commit **a3638e2**. The branch subsequently received CI-generated evidence updates; its current head and CI state are recorded in the [History Book](docs/HISTORY_BOOK.md).
 
 ---
 
@@ -53,8 +53,8 @@ The containment harness tests whether a synthetic agent process can produce an o
 flowchart TD
     S[Supervisor] --> B[External authorization broker]
     S --> T[Mediated tool service]
-    S --> A[Launches and observes]
-    A[ Synthetic agent process ] -->|Action request| B
+    S -->|launches and observes| A[Synthetic agent process]
+    A -->|Action request| B
     B -->|ALLOW / DENY| A
     A -->|Single-use capability| T
     T -->|Verified effect + hash| E[Evidence bundle]
