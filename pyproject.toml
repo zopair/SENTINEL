@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sentinel-deception-lab"
 version = "1.0.0-rc.1"
-description = "A bounded, synthetic cyber deception research prototype"
+description = "Evidence verification for AI agent execution, with a bounded synthetic cyber-deception research lab"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

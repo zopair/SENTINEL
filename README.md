@@ -23,8 +23,9 @@ same way for everyone, including an air-gapped review machine.
 > [52141359335](https://github.com/zopair/SENTINEL/actions/runs/52141359335) on commit
 > `038e2a83`, eight of eight jobs. **This page itself** was verified by CI run
 > [52144086564](https://github.com/zopair/SENTINEL/actions/runs/52144086564) on commit
-> `3be95dd`, on the documentation branch that carries it. The CI badge above points at the
-> second of those runs.
+> `3be95dd`, seven of the seven jobs that ran, with the evidence-committing job skipped by its
+> own condition on a documentation branch. The CI badge above states what that run did, seven
+> passed and one skipped, and links to this branch's runs rather than to a single one.
 
 ---
 
