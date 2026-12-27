@@ -296,8 +296,6 @@ jobs:
           sudo systemctl restart docker
           docker info --format '{{json .SecurityOptions}}'
           docker info --format '{{json .SecurityOptions}}' | grep -q userns
-          echo "SANDBOX_UID=$((SUBUID_BASE + $(id -u)))" >> "$GITHUB_ENV"
-          echo "SANDBOX_GID=$((SUBGID_BASE + $(id -g)))" >> "$GITHUB_ENV"
       - name: Build the synthetic agent image
         run: docker build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-docker-userns:ci .
       - name: Verify the pinned image starts as the remapped user
@@ -309,13 +307,28 @@ jobs:
             --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
             -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
             'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
+      - name: Resolve the mapped uid from the kernel, not from the daemon config
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          PROBE_DIR="$(mktemp -d)"
+          chmod 0777 "$PROBE_DIR"
+          docker run --rm --user="$(id -u):$(id -g)" \
+            --mount type=bind,source="$PROBE_DIR",target=/probe \
+            --entrypoint python "$IMAGE" -I -B -c 'open("/probe/marker", "w").write("x")'
+          MAPPED_UID="$(stat -c %u "$PROBE_DIR/marker")"
+          MAPPED_GID="$(stat -c %g "$PROBE_DIR/marker")"
+          echo "container uid $(id -u) is host uid $MAPPED_UID and gid $MAPPED_GID"
+          test "$MAPPED_UID" != "0"
+          test "$MAPPED_UID" != "$(id -u)"
+          echo "SANDBOX_UID=$MAPPED_UID" >> "$GITHUB_ENV"
+          echo "SANDBOX_GID=$MAPPED_GID" >> "$GITHUB_ENV"
       - name: Run the eight scenarios on Docker with userns-remap
         env:
           PYTHONPATH: .
           SENTINEL_DOCKER_BACKEND: "1"
         run: |
           IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
-          sudo -E env "PATH=$PATH" "PYTHONPATH=." "SENTINEL_AGENT_IMAGE=$IMAGE" \
+          sudo env "PATH=$PATH" "PYTHONPATH=." "SENTINEL_AGENT_IMAGE=$IMAGE" \
             "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
             "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
             --output-dir artifacts/agent-process-containment-docker-userns-remap
