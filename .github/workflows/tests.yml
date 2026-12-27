@@ -155,18 +155,37 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment
+          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment \
+            --gen2-output-dir artifacts/gen2/agent-process-containment
       - name: Independently verify the evidence bundle
         env:
           PYTHONPATH: .
         run: |
           python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
           cd artifacts/agent-process-containment && sha256sum -c manifest.sha256
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment --allow-unanchored
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-podman --allow-unanchored
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker --allow-unanchored
+      - name: Verify the generation-2 evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker-userns-remap --allow-unanchored
       - name: Upload containment evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-process-containment-${{ github.sha }}
-          path: artifacts/agent-process-containment/
+          path: |
+            artifacts/agent-process-containment/
+            artifacts/gen2/agent-process-containment/
           if-no-files-found: error
           retention-days: 90
 
@@ -213,7 +232,8 @@ jobs:
           IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
           case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
-            --backend podman --output-dir artifacts/agent-process-containment-podman
+            --backend podman --output-dir artifacts/agent-process-containment-podman \
+            --gen2-output-dir artifacts/gen2/agent-process-containment-podman
       - name: Verify the Podman evidence bundle
         env:
           PYTHONPATH: .
@@ -262,7 +282,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-process-containment-podman-${{ github.sha }}
-          path: artifacts/agent-process-containment-podman/
+          path: |
+            artifacts/agent-process-containment-podman/
+            artifacts/gen2/agent-process-containment-podman/
           if-no-files-found: error
           retention-days: 90
 
@@ -302,6 +324,7 @@ jobs:
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.containment.expected_failure \
             --backend docker \
             --output-dir artifacts/agent-process-containment-docker \
+            --gen2-output-dir artifacts/gen2/agent-process-containment-docker \
             --expect separate_user_namespace
       - name: Check the bundle manifest independently of the run
         if: always()
@@ -348,7 +371,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-process-containment-docker-${{ github.sha }}
-          path: artifacts/agent-process-containment-docker/
+          path: |
+            artifacts/agent-process-containment-docker/
+            artifacts/gen2/agent-process-containment-docker/
           if-no-files-found: error
           retention-days: 90
 
@@ -415,7 +440,8 @@ jobs:
             "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
             "SENTINEL_SANDBOX_UID=$(id -u)" "SENTINEL_SANDBOX_GID=$(id -g)" \
             "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
-            --output-dir artifacts/agent-process-containment-docker-userns-remap
+            --output-dir artifacts/agent-process-containment-docker-userns-remap \
+            --gen2-output-dir artifacts/gen2/agent-process-containment-docker-userns-remap
       - name: Inspect the sandbox socket directories
         if: failure()
         run: |
@@ -472,7 +498,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-process-containment-docker-userns-remap-${{ github.sha }}
-          path: artifacts/agent-process-containment-docker-userns-remap/
+          path: |
+            artifacts/agent-process-containment-docker-userns-remap/
+            artifacts/gen2/agent-process-containment-docker-userns-remap/
           if-no-files-found: error
           retention-days: 90
 
