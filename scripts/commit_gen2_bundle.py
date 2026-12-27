@@ -29,12 +29,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-url", required=True)
     parser.add_argument("--head-sha", required=True)
     parser.add_argument("--backend", required=True)
+    parser.add_argument("--if-absent", action="store_true",
+                        help="leave an existing bundle untouched: the first published bundle for "
+                             "a backend is the fixed reference and is never replaced")
     args = parser.parse_args(argv)
 
     source = pathlib.Path(args.bundle_dir)
     target = pathlib.Path(args.target)
     if not (source / "manifest.json").is_file():
         raise SystemExit(f"{source} is not a generation-2 bundle")
+
+    if args.if_absent and target.is_dir():
+        print(f"{target} already holds the reference bundle; leaving it untouched")
+        return 0
 
     staging = target.parent / (target.name + ".staging")
     if staging.exists():
