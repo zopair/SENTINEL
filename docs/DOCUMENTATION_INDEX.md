@@ -32,6 +32,7 @@ resolve.
 | [RUNSPEC_AND_POLICY.md](RUNSPEC_AND_POLICY.md) | engineer, reviewer | The RunSpec fingerprint and expected-source contract, the signed policy, and how decisions are rebuilt |
 | [EVIDENCE_LIMITATIONS.md](EVIDENCE_LIMITATIONS.md) | reviewer | What generation 2 proves and what it does not, including the supervisor trust boundary |
 | [audit/VERDICT_CHANGE_B01.md](audit/VERDICT_CHANGE_B01.md) | reviewer, security engineer | What happened to the four published 2.1 bundle verdicts when the verifier stopped crediting an unobserved read: historical and new verdict side by side, with fingerprints |
+| [audit/B01_REVIEW.md](audit/B01_REVIEW.md) | reviewer | Review of the B-01 change set: the numbers with the commands that produced them, the six tests and the defect each catches, proof each fails without the fix, the over-correction guard, and the duplication check |
 | [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
