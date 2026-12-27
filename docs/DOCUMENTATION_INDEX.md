@@ -75,6 +75,8 @@ resolve.
 | [adr/0005-independent-admin-probe.md](adr/0005-independent-admin-probe.md) | reviewer | Why the agent does not report on itself |
 | [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
 
+| [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
+
 ## Project files
 
 | Document | Audience | Purpose |
