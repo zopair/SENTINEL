@@ -46,10 +46,19 @@ what a third party should implement.
 |---|---|---|
 | Verifier v2: RFC vectors, independence, reference bundles, rejections | 7 | pass |
 | Differential and mutation harness | 1 | pass |
-| **New in Phase B** | **8** | **all pass** |
+| Packaging: the verifier is installed, not only importable from the repository root | 1 | pass |
+| Evidence commit guard: a published bundle survives a later run | 3 | pass |
+| **New in Phase B** | **12** | **all pass** |
 
-Whole local suite after Phase B: 267 passed, 0 failed (one module, `tests/test_adapters.py`,
-cannot be collected locally because `hypothesis` is not installed here; CI installs it).
+Whole suite, run the way CI runs it — a clean copy, `pip install -e .`, then plain
+`pytest`: 328 passed, 0 failed, and `verifier_v2` imports from an unrelated working
+directory. That shape matters. The earlier Phase B numbers were measured with
+`python -m pytest` and the repository root on `sys.path`, which hid a real defect: CI runs
+plain `pytest`, which does not put the repository root on `sys.path`, and
+`packages.find` installed only `sentinel*`, so every Phase B run died collecting
+`tests/test_verifier_v2.py` with `ModuleNotFoundError: verifier_v2`. Section 6 lists the
+runs. `pyproject.toml` now installs `verifier_v2*`, and `tests/test_packaging.py` fails if
+that entry is removed.
 
 The differential harness itself is the substantive check: 4 reference bundles, 8 tampered
 bundles, 5 injected faults — see section 7.
@@ -67,21 +76,35 @@ The four generation-2 bundles are the fixed reference, published by run
 | Docker with userns-remap | `artifacts/gen2/agent-process-containment-docker-userns-remap/` | proven |
 | Docker without userns-remap | `artifacts/gen2/agent-process-containment-docker/` | proven (the run's own criteria failure stands) |
 
-One thing had to be corrected to keep that promise. The CI commit job was replacing a
-published bundle on every push, because each run regenerates its bundle with fresh keys.
-The job now writes only when the bundle is absent (`--if-absent`), and the four bundles
-were restored to the published ones. A published bundle is not a file that the next run
-may overwrite.
+The promise held twice, and both times it needed repair. The CI commit job regenerates
+each bundle with fresh keys on every push and used to replace the published bundle in
+place. The job now writes only when the bundle is absent (`--if-absent`), and the four
+bundles were restored to the bytes `34eed02` holds. One run that started before that
+change, [52114457561](https://github.com/zopair/SENTINEL/actions/runs/52114457561) on
+`bdaf118`, finished after it and force-committed regenerated bundles over three of the
+four — `podman`, `docker`, `docker-userns-remap`. They were restored again, and the
+restore was checked the only way that counts: all 28 files across the four bundles were
+compared one by one with their blobs at `34eed02` (`git hash-object` against
+`git rev-parse 34eed02:<path>`) and every one is identical: 28 files, 0 differing. A
+bundle that verifies but differs from the published reference is still a changed
+reference, so the check is by bytes, not by verdict.
 
 ## 6. CI
 
-* Phase A acceptance run:
-  [52101687414](https://github.com/zopair/SENTINEL/actions/runs/52101687414), all eight
-  jobs success.
-* Phase B runs: the newest head's run is recorded in the handover message. One earlier run
-  (#331) sat waiting for a GitHub approval because its push touched the workflow file;
-  that approval belongs to the repository owner and was never bypassed. It was treated as
-  a non-blocking check throughout.
+| Run | Head | Result |
+|---|---|---|
+| [52101687414](https://github.com/zopair/SENTINEL/actions/runs/52101687414) | `805b700`, Phase A acceptance | all eight jobs success |
+| [52114457561](https://github.com/zopair/SENTINEL/actions/runs/52114457561) | `bdaf118` | all eight jobs success; its commit job then replaced three bundles, section 5 |
+| 52114557964, 52114676004, 52114708534, 52114731192, 52114761870, 52114845507 | Phase B heads | tests job failure: `ModuleNotFoundError: verifier_v2` |
+| [52114891150](https://github.com/zopair/SENTINEL/actions/runs/52114891150) | `4c63a87` | action_required: the bot's own push needs the repository owner's approval, which was never bypassed |
+| [52115657667](https://github.com/zopair/SENTINEL/actions/runs/52115657667) | `890ad49`, packaging fix | all eight jobs success |
+| [52117464419](https://github.com/zopair/SENTINEL/actions/runs/52117464419) | `cfcff64`, restored bundles and the guard tests | all eight jobs success |
+
+Every red run failed at the first step, `pytest`, not at a security check: the suite could
+not import the second verifier. The fix is one packaging line plus a regression test, and
+run 52115657667 is the proof in CI itself, on the head that carries it. That run's
+`commit-gen2-evidence` job also succeeded while the four bundles were present in its
+checkout, and it pushed nothing: the guard did its job in the place the defect happened.
 
 ## 7. Threat review: differential and mutation
 
@@ -152,5 +175,12 @@ the bytes that run 52101687414 produced, and the generation-1 bundles keep their
 The specification is frozen, versioned and pinned to a commit; the second verifier imports
 nothing from the first and shares no module with it; the two agree on every reference
 bundle and refuse every tampered one; all five injected faults are caught by the second
-verifier; the reference bundles are unchanged; CI runs the whole thing; and the limits
+verifier; the four reference bundles are byte-identical to the published ones, all 28
+files; the whole suite passes in CI on the head that carries the fixes, in the shape CI
+actually runs it (run 52117464419, all eight jobs); the guard that protects a published
+bundle is tested, and its tests fail against the tree that had the defect; and the limits
 above are stated rather than papered over.
+
+One Implementation Finding stays open. A secret can still reach the event stream at the
+moment it is emitted: signatures prove the log was not altered afterwards, they cannot
+prevent a secret being written into it. Nothing in this phase claims otherwise.
