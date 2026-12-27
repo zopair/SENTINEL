@@ -47,6 +47,8 @@ resolve.
 | [history/incident_history.jsonl](history/incident_history.jsonl) | reviewer | What went wrong, how it was found, how it was resolved |
 | [history/decision_history.jsonl](history/decision_history.jsonl) | reviewer | Decisions with alternatives, rationale and consequences |
 | [history/screenshots/manifest.json](history/screenshots/manifest.json) | reviewer | Real captures: URL, capture time, and the run or commit each belongs to |
+| [history/local_runs/README.md](history/local_runs/README.md) | reviewer | Why the local runs are text transcripts and not terminal images |
+| [../docs/assets/](../docs/assets/) | reviewer | The eight real page captures referenced by the screenshot manifest |
 | [adr/0001-verifier-rebuilds-from-events.md](adr/0001-verifier-rebuilds-from-events.md) | reviewer | Why the verifier rebuilds rather than trusts |
 | [adr/0002-four-backends-four-claims.md](adr/0002-four-backends-four-claims.md) | reviewer | Why four backends are never merged into one number |
 | [adr/0003-expected-failure-instead-of-continue-on-error.md](adr/0003-expected-failure-instead-of-continue-on-error.md) | reviewer | Why the Docker no-remap job asserts its failure |
