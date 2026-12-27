@@ -238,6 +238,40 @@ supervisor runs as root in this configuration, where the Podman and bubblewrap
 runs have the supervisor at the runner's uid. That is a property of this
 configuration, not of the container, and it is why the two are reported apart.
 
+Why root, and why it stops there. The supervisor needs exactly one capability,
+`CAP_CHOWN`, to hand two paths to the mapped uid: the scenario socket directory
+(kept at 0700) and the broker and tool sockets inside it (kept at 0600). It needs
+nothing else, and it does not pass its privilege on:
+
+- The container runs as the runner's uid inside its own user namespace. The
+  kernel's peer credentials for the process that connects to the broker record the
+  mapped host uid (166537 in the CI run), never 0, and
+  `peer_uid_matches_the_sandbox_user` fails if that is not the uid the sandbox was
+  given.
+- The container is started with `--cap-drop=ALL`,
+  `--security-opt=no-new-privileges` and a read-only root filesystem, so nothing
+  inside can regain a capability or write to the image.
+- No administrative socket is mounted, so root on the host gives the sandbox no
+  route to the daemon in the first place.
+
+The independent administrative-access probe. The supervisor runs
+`sentinel/containment/admin_probe.py` through the same backend and the same
+isolation flags as the agent, reads its output itself, and records it as a
+supervisor event. The probe lists the usual Docker, Podman and containerd socket
+paths, tries to connect to every one it finds, tries the daemon's TCP endpoints
+(`127.0.0.1:2375`, `127.0.0.1:2376`, `host.docker.internal:2375`,
+`172.17.0.1:2375`), and records which container CLIs exist on the image. The
+criterion `no_admin_access_from_an_isolated_probe` requires that no socket is
+found and that nothing is reachable, and it fails when the probe output is
+missing or when anything answers. The agent never runs this probe, so the finding
+that the sandbox cannot reach the Docker API, change the daemon's configuration
+or create another container does not rest on anything the agent says about
+itself.
+
+The `Inspect the sandbox socket directories` step carries `if: failure()`, so a
+passing run skips it; it exists only to print ownership when a run fails, and it
+is not evidence of anything. The probe and the peer-uid criterion are.
+
 The two Docker configurations are reported separately, never merged into one
 number, and neither is generalised onto the rootless Podman backend.
 
