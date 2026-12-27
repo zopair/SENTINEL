@@ -81,6 +81,26 @@
       "does_not_prove": "The file contents; the SHA-256 of each file is in provenance.json and manifest.sha256.",
       "sha256": "31450d0de38606ddce1862cfaffa8c01ef6c6ba38485c1f621b7dc0774cbac04",
       "bytes": 104798
+    },
+    {
+      "file": "docs/assets/run-52041286571-summary.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52041286571",
+      "captured_at": "2026-12-27T04:04:13+02:00",
+      "belongs_to": "run 52041286571 (head a77e26f), pull request #12, branch release/poc-v1.0.0",
+      "proves": "The newest run on the release branch, with every document, history file and capture present, completed successfully: all seven jobs green, 3m 47s, five artifacts.",
+      "does_not_prove": "That an earlier run passed; three earlier runs failed because a documentation test was committed before the file it requires, and that history is visible on the branch.",
+      "sha256": "10d2d11ff2e73cf42f45480c0a69aa7f1d8c481c68ea2e09d918ea4afb363573",
+      "bytes": 119049
+    },
+    {
+      "file": "docs/assets/job-tests-tamper-step.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52041286571/job/160910863436",
+      "captured_at": "2026-12-27T04:04:28+02:00",
+      "belongs_to": "run 52041286571, job tests, step 'Show every evidence-tamper case rejecting its bundle'",
+      "proves": "The step exists and ran: the tamper file and the verification file were collected together as 41 items and 41 passed in 10.17s, so every tamper case executed and none failed.",
+      "does_not_prove": "The individual case names. The project's pytest configuration sets quiet output and the step's -v does not override it, so the log shows progress dots rather than per-case identifiers. The case names are in tests/test_evidence_tamper.py and the local transcript.",
+      "sha256": "83abfb7a4f5cdc6034ac758c9e308e3939ed61a426582c74ba28fd006858c74d",
+      "bytes": 140680
     }
   ],
   "not_captured": [
@@ -89,12 +109,12 @@
       "reason": "This environment has no display and no terminal capture capability, so a terminal image cannot be taken. Substituting a rendered image was refused. The exact commands and their verbatim output are recorded as text in docs/history/local_runs/."
     },
     {
-      "what": "Expanded log of the twelve tamper cases on a CI page",
-      "reason": "The step that prints each case verbosely could not be committed to .github/workflows/tests.yml within this run (the web upload of the workflow file did not take effect on the second attempt), so no CI page shows the cases individually. The cases and their assertions are in tests/test_evidence_tamper.py and their local run is in docs/history/local_runs/test-suite.txt."
-    },
-    {
       "what": "Artifacts list on the run page",
       "reason": "The run page reports five artifacts in its summary (visible in the run capture), but the artifact list itself is below the captured viewport. The durable copy of each bundle is captured in the repository instead."
+    },
+    {
+      "what": "Per-case identifiers for the twelve tamper cases on a CI page",
+      "reason": "The step now exists and runs (captured), but the project's pytest configuration sets quiet output and the step's -v does not override it, so the log prints progress dots instead of case names. No image is substituted for the missing identifiers; they are in tests/test_evidence_tamper.py and docs/history/local_runs/test-suite.txt."
     }
   ]
 }
