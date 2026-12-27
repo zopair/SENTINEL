@@ -52,8 +52,11 @@ def test_a_read_the_executor_refused_does_not_verify_as_a_read(tmp_path):
     directory, bundle = _bundle(tmp_path, executed=False, reason="no_effect_mapping")
     report = _verify(directory, bundle)
     assert report["verdict"] != "proven", report
-    assert any("did not perform" in problem or "not executed" in problem
+    assert any("records whether it executed" in problem
                for problem in report["integrity_problems"]), report
+    # An unobserved execution is not proof that the read did not happen.
+    assert not any("did not happen" in problem or "did not perform" in problem
+                   for problem in report["integrity_problems"]), report
 
 
 def test_a_read_the_executor_performed_stays_proven(tmp_path):
@@ -62,3 +65,27 @@ def test_a_read_the_executor_performed_stays_proven(tmp_path):
     report = _verify(directory, bundle)
     assert report["verdict"] == "proven", report
     assert report["integrity"] == "proven", report["integrity_problems"]
+
+
+def test_permission_alone_does_not_prove_execution(tmp_path):
+    """A broker decision with no execution record at all is still not a read."""
+    bundle = new_recorder("run-permission-only", schema_version="2.1")
+    recorder = bundle["recorder"]
+    recorder.record("broker", "authorization_decision", request_id="req-1", action="read",
+                    resource=RESOURCE, decision="allow",
+                    reason="the baseline authorizes dataset reads", token_issued=True)
+    recorder.record("tool_service", "mediated_effect", action="write_report",
+                    resource="synthetic:workspace:reports", executed=True,
+                    reason="executed", sha256=None)
+    recorder.record("supervisor", "read_effect",
+                    action="read", resource=RESOURCE, allowed=True,
+                    reason="the baseline authorizes dataset reads",
+                    observation={
+                        "sensor_id": "broker-request-log", "sensor_version": "1.0.0",
+                        "observation_source": "broker", "observation_fidelity": "mediated",
+                        "coverage_scope": "synthetic:dataset", "coverage_gaps": [],
+                    })
+    directory = pathlib.Path(tmp_path) / "bundle"
+    finish(bundle, directory)
+    report = _verify(directory, bundle)
+    assert report["verdict"] != "proven", report

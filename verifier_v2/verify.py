@@ -268,9 +268,11 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
                         f"coverage gap")
                 if details.get("allowed") is True and (
                         str(details.get("action")), resource) not in executed_reads:
+                    # Permission is not execution, and an unobserved execution is not a
+                    # read that did not happen. The wording states what is missing.
                     limit_problems.append(
-                        f"event {index}: the broker allowed a read of {resource!r} that "
-                        f"the executor did not perform")
+                        f"event {index}: the broker allowed a read of {resource!r}; no "
+                        f"observation in this bundle records whether it executed")
     out.rule("observation_limits", not limit_problems,
              "; ".join(limit_problems[:5]) or "every observation says what it covered")
     if limit_problems:
