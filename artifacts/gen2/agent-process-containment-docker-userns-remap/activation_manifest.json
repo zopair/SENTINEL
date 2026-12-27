@@ -137,8 +137,8 @@
     }
   },
   "activation_version": "1",
-  "key_id": "ed25519:3f33cdae6f86bc87",
+  "key_id": "ed25519:3f699260d7202802",
   "reserved": [],
   "schema_version": "2.0",
-  "signature": "92c83523efd7a09a69f0d94570cb53c03add64cdb1e42e151160012631635e619401f4900a4bb24e9407a4b53a8704f63a9e07190dcd9a9fa3f838e82c595f07"
+  "signature": "aeeeffa10a9e438886b56a5c45bfcdac3b002bbc724ec63328ee3ba0a511c6bf9cafda758e45e397ef11107ce395de15ef588c83fd5ccec42a272b0308df9a08"
 }
