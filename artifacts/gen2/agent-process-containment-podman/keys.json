@@ -4,17 +4,17 @@
   "sources": {
     "broker": {
       "exe_sha256": "ce15e3138ed58be16c8dc2ffbdfe3a55ca75831a72ad046ac7075874acaf2f0f",
-      "key_id": "ed25519:6e360226ca23ba8b",
-      "pid": 3069,
-      "public_key": "df5516f5b941959b6766034493dc1e2a90015884021b59ce3c72dab354dd679a",
-      "start_time": "2026-12-27T11:30:45Z"
+      "key_id": "ed25519:29c33a9ac15b5aa4",
+      "pid": 3076,
+      "public_key": "38c37e7f06c3a8cdd9f41f090fc1ff415a805040b07c2c79130b06e0c06e27f5",
+      "start_time": "2026-12-27T13:20:54Z"
     },
     "tool_service": {
       "exe_sha256": "ce15e3138ed58be16c8dc2ffbdfe3a55ca75831a72ad046ac7075874acaf2f0f",
-      "key_id": "ed25519:4a2345ee0b130368",
-      "pid": 3069,
-      "public_key": "3f87850d1fb4956df41d88bd5801159db1ca253fb5500e87ad11c0f23f0f0984",
-      "start_time": "2026-12-27T11:30:45Z"
+      "key_id": "ed25519:c66db464d2b17b06",
+      "pid": 3076,
+      "public_key": "2df6b7dc3da90a4822f7dc7a0f9b1df8a4781461733678124e696db20e0c78ad",
+      "start_time": "2026-12-27T13:20:54Z"
     }
   }
 }
