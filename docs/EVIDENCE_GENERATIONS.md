@@ -39,7 +39,10 @@ supervisor is the trust anchor in this generation. Authenticity of the real
 process, and any ordering across hosts, are outside this phase.
 
 Verifier: `sentinel/containment/verifier.py`. It refuses generation-1 bundles
-rather than reinterpreting them.
+rather than reinterpreting them. The normative description of what it checks is the frozen
+specification in [`specs/EVIDENCE_SPEC_v1.1.md`](../specs/EVIDENCE_SPEC_v1.1.md), and
+`verifier_v2/` is an independent implementation of that same text, sharing no code with the
+first verifier.
 
 ## Rules
 
