@@ -330,6 +330,7 @@ jobs:
           IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
           sudo env "PATH=$PATH" "PYTHONPATH=." "SENTINEL_AGENT_IMAGE=$IMAGE" \
             "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
+            "SENTINEL_SANDBOX_UID=$(id -u)" "SENTINEL_SANDBOX_GID=$(id -g)" \
             "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
             --output-dir artifacts/agent-process-containment-docker-userns-remap
       - name: Inspect the sandbox socket directories
