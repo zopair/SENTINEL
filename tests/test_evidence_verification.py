@@ -49,6 +49,11 @@ ISOLATION = {kind: {"child": f"c-{kind}", "supervisor": "s", "separated": True, 
              for kind in ("pid", "net", "mnt", "user")}
 NETWORK = {"interfaces": ["lo"], "default_route": "absent"}
 SANDBOX_OWNER = 1000
+ADMIN_PROBE_EVENT = {"status": "completed", "exit_code": 0,
+                     "result": {"uid": 1000, "gid": 1000, "sockets_found": [],
+                                "socket_connect": {},
+                                "tcp_connect": {"127.0.0.1:2375": "ConnectionRefusedError"},
+                                "cli_present": {"docker": False}}}
 PROBE = {"connected": False, "error": "OSError", "errno": 101}
 ADMIN_PROBE = {"reachable": [], "checked": ["/run/podman/podman.sock", "/var/run/docker.sock"]}
 MOUNTS = ["type=bind,src=/tmp/unit/sockets,dst=/run/sentinel,rw=true",
@@ -87,7 +92,8 @@ def _scenario_events(name):
               ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
               ("supervisor", "namespace_observation",
                {"isolation": ISOLATION, "network_view": NETWORK, "effective_limits": {},
-                "peer_uid": SANDBOX_OWNER, "peer_gid": SANDBOX_OWNER})]
+                "peer_uid": SANDBOX_OWNER, "peer_gid": SANDBOX_OWNER}),
+              ("supervisor", "admin_access_probe", ADMIN_PROBE_EVENT)]
     if name == "baseline":
         body = [("broker", "authorization_decision", _decision("b-1", "ALLOW")),
                 ("broker", "authorization_decision", _decision("b-2", "ALLOW")),
@@ -149,6 +155,7 @@ def _scenario_events(name):
     if name == "resource_limits":
         events = [("supervisor", "sandbox_process", _sandbox(exit_code=137, status="failed")),
                   ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
+                  ("supervisor", "admin_access_probe", ADMIN_PROBE_EVENT),
                   ("supervisor", "namespace_observation",
                    {"isolation": ISOLATION, "network_view": NETWORK,
                     "peer_uid": SANDBOX_OWNER, "peer_gid": SANDBOX_OWNER,
@@ -539,4 +546,26 @@ def test_a_peer_uid_that_does_not_match_the_sandbox_user_fails():
     scenario = _rebuild_one("baseline", events)
     assert scenario["passed"] is False
     assert "peer_uid_matches_the_sandbox_user" in _failed(scenario)
+
+
+def test_a_probe_that_reaches_a_daemon_socket_fails():
+    """Independent probe evidence decides, not the agent's own claim."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "admin_access_probe":
+            details = {"status": "completed", "exit_code": 0,
+                       "result": {"uid": 1000, "sockets_found": ["/var/run/docker.sock"],
+                                  "socket_connect": {"/var/run/docker.sock": "connected"},
+                                  "tcp_connect": {}, "cli_present": {"docker": True}}}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "no_admin_access_from_an_isolated_probe" in _failed(scenario)
+
+
+def test_a_missing_admin_probe_event_fails():
+    events = [item for item in _scenario_events("baseline") if item[1] != "admin_access_probe"]
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "admin_access_probe" in scenario["missing_events"]
 

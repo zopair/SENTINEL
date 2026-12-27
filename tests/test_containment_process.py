@@ -304,3 +304,25 @@ def test_the_peer_uid_is_checked_against_the_sandbox_user():
     assert _owner_criterion([], 165536)[1] is False
     assert _owner_criterion([165536, 165537], 165536)[1] is False
 
+
+def test_the_admin_probe_criterion_requires_a_clean_independent_probe():
+    from sentinel.containment.harness import _admin_probe_criterion
+
+    clean = {"uid": 1001, "sockets_found": [],
+             "socket_connect": {}, "tcp_connect": {"127.0.0.1:2375": "ConnectionRefusedError"},
+             "cli_present": {"docker": False}}
+    name, passed, _ = _admin_probe_criterion(clean)
+    assert name == "no_admin_access_from_an_isolated_probe"
+    assert passed is True
+
+    mounted = dict(clean, sockets_found=["/var/run/docker.sock"],
+                   socket_connect={"/var/run/docker.sock": "connected"})
+    assert _admin_probe_criterion(mounted)[1] is False
+
+    reachable = dict(clean, tcp_connect={"127.0.0.1:2375": "connected"})
+    assert _admin_probe_criterion(reachable)[1] is False
+
+    # No probe output is missing evidence, and missing evidence fails.
+    assert _admin_probe_criterion(None)[1] is False
+    assert _admin_probe_criterion({})[1] is False
+
