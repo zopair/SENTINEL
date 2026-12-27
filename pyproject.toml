@@ -23,7 +23,7 @@ dev = [
 sentinel = "sentinel.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["sentinel*"]
+include = ["sentinel*", "verifier_v2*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
