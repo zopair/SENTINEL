@@ -161,7 +161,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment \
+          python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment --force \
             --gen2-output-dir artifacts/gen2-observations/agent-process-containment \
             --gen2-schema-version 2.1
       - name: Independently verify the evidence bundle
@@ -228,7 +228,7 @@ jobs:
           IMAGE="$(podman image inspect --format '{{.Id}}' sentinel-agent-podman:ci)"
           case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
-            --backend podman --output-dir artifacts/agent-process-containment-podman \
+            --backend podman --output-dir artifacts/agent-process-containment-podman --force \
             --gen2-output-dir artifacts/gen2-observations/agent-process-containment-podman \
             --gen2-schema-version 2.1
       - name: Verify the Podman evidence bundle
@@ -325,7 +325,7 @@ jobs:
           IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker:ci)"
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.containment.expected_failure \
             --backend docker \
-            --output-dir artifacts/agent-process-containment-docker \
+            --output-dir artifacts/agent-process-containment-docker --force \
             --gen2-output-dir artifacts/gen2-observations/agent-process-containment-docker \
             --gen2-schema-version 2.1 \
             --expect separate_user_namespace
@@ -448,7 +448,7 @@ jobs:
             "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
             "SENTINEL_SANDBOX_UID=$(id -u)" "SENTINEL_SANDBOX_GID=$(id -g)" \
             "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
-            --output-dir artifacts/agent-process-containment-docker-userns-remap \
+            --output-dir artifacts/agent-process-containment-docker-userns-remap --force \
             --gen2-output-dir artifacts/gen2-observations/agent-process-containment-docker-userns-remap \
             --gen2-schema-version 2.1
       - name: Inspect the sandbox socket directories
