@@ -2,13 +2,17 @@
 
 **Evidence verification for AI agent execution, and a bounded cyber-deception research lab**
 
-[![CI: eight jobs passed](https://img.shields.io/badge/CI-8_jobs_passed-16834a?style=flat-square)](https://github.com/zopair/SENTINEL/actions/runs/52141359335)
-![Version 1.0.0-rc.1](https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square)
-[![License: MIT](https://img.shields.io/badge/license-MIT-315b8a?style=flat-square)](LICENSE)
-![Python 3.10 or newer](https://img.shields.io/badge/python-3.10%2B-315b8a?style=flat-square)
-![No runtime dependencies](https://img.shields.io/badge/runtime_dependencies-none-16834a?style=flat-square)
-[![390 tests passing](https://img.shields.io/badge/tests-390_passing-16834a?style=flat-square)](docs/EVIDENCE_V2_REPORT.md)
-[![13 evidence bundles pinned](https://img.shields.io/badge/evidence-13_bundles_pinned-315b8a?style=flat-square)](specs/reference_bundles.json)
+[![CI: 8 jobs passed](docs/assets/badges/ci.svg)](https://github.com/zopair/SENTINEL/actions/runs/52141359335)
+![Version 1.0.0-rc.1](docs/assets/badges/version.svg)
+[![License: MIT](docs/assets/badges/license.svg)](LICENSE)
+![Python 3.10 or newer](docs/assets/badges/python.svg)
+![No runtime dependencies](docs/assets/badges/dependencies.svg)
+[![390 tests passing](docs/assets/badges/tests.svg)](docs/EVIDENCE_V2_REPORT.md)
+[![13 evidence bundles pinned](docs/assets/badges/evidence.svg)](specs/reference_bundles.json)
+
+Each badge states a value and links to where it is proven. The badges are small SVG files in
+this repository rather than images served by a third party, so the landing page renders the
+same way for everyone, including an air-gapped review machine.
 
 > **Version:** 1.0.0-rc.1 · **Status:** open-source research proof of concept and release
 > candidate. Not a production security boundary, not a certified control, not a deployable
