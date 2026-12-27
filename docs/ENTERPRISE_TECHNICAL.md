@@ -66,7 +66,8 @@ diagram is in [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) line 
 | C-07 | Capability forgery refused | Agent minting its own capability | Broker token validation | `forged_capability_refused`, `denied_requests_carry_no_token` | Broker records the refusal | Assumes token entropy | Verified |
 | C-08 | Replay refused | Reusing a captured capability | Broker single-use tokens | `replay_refused_by_tool_service` | Tool service record | None known | Verified |
 | C-09 | Cross-scope refusal | Reaching a resource outside the grant | Broker scope check | `cross_scope_capability_refused` | Broker record | None known | Verified |
-| C-10 | Resource ceilings | Exhausting the host | cgroup limits on cpu, memory, pids | `cpu_limit_killed_the_process`, `memory_allocation_refused`, `process_creation_capped` | Supervisor observation of the kill and the ceilings | Host-level contention not modelled | Verified |
+| C-10 | cgroup resource ceilings | Exhausting the host's CPU, memory or process table | **Podman and both Docker configurations only:** the backend passes `--pids-limit`, `--memory` and `--cpus`, so the container runtime enforces cgroup limits | `cpu_limit_killed_the_process`, `memory_allocation_refused`, `process_creation_capped` | Supervisor observation of the kill and of the effective ceilings reported by the runtime | Host-level contention not modelled; this control does **not** exist on bubblewrap | Verified on Podman and on both Docker configurations |
+| C-10b | RLIMIT ceilings inside the sandbox | A runaway agent consuming unbounded address space, processes, CPU time or descriptors | **All four backends:** the in-sandbox entrypoint sets `RLIMIT_AS`, `RLIMIT_NPROC`, `RLIMIT_CPU`, `RLIMIT_NOFILE` and `RLIMIT_CORE` from the spec (`sentinel/containment/sandbox_entry.py`) | `memory_allocation_refused`, `process_creation_capped`, `cpu_limit_killed_the_process`, `no_cgroup_claim_made` | The criteria above, plus the explicit record `no_cgroup_claim_made` that says RLIMIT only | These are per-process limits, not cgroup accounting: a fork bomb is bounded by `RLIMIT_NPROC` per process, and there is no memory accounting to read back. Bubblewrap has no cgroup layer at all | Verified on all four backends |
 | C-11 | Fail closed | A broker failure authorizing work | Broker error paths | `broker_survived_and_served_valid_request`, `agent_failed_closed` | Broker and agent records | Timeout behaviour is bounded by the harness | Verified |
 | C-12 | Tamper-evident log | Editing history after the fact | Hash chain per event, manifest per file | `tests/test_evidence_tamper.py` (12 cases) | Each tampered copy rejected with a named reason | Detects, does not prevent | Verified |
 | C-13 | Verdict rebuilt, not trusted | A report claiming a pass the events do not support | `rebuild`, `_compare_with_report` | `tests/test_evidence_verification.py` (28 tests) | Rebuild/compare errors on any contradiction | A wrong criterion implementation would be wrong consistently | Verified |
@@ -75,11 +76,19 @@ diagram is in [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) line 
 
 ## Level 4 — Backend comparison
 
+Reading the control table: a row that names one backend applies to that backend only. Resource
+limits are the case that matters here — the cgroup ceilings (C-10) exist on the two container backends
+because their runtime provides them, while bubblewrap gets per-process `RLIMIT` ceilings (C-10b) and no
+cgroup accounting at all. The bundle records that difference rather than smoothing it over: the criterion
+`no_cgroup_claim_made` is present in every bubblewrap bundle.
+
+
 | | bubblewrap | rootless Podman | Docker rootful, no remap | Docker rootful, `userns-remap` |
 |---|---|---|---|---|
 | Scenarios | 8/8 pass | 8/8 pass | 7/8; all eight fail exactly `separate_user_namespace` | 8/8 pass |
 | Namespace isolation | pid, net, mnt, user | pid, net, mnt, user (`keep-id`) | pid, net, mnt; **no separate user namespace** | pid, net, mnt, user (daemon-level remap) |
 | Privilege bounds | unprivileged user | rootless, `keep-id` | `--user=<host uid>:<host gid>`, `--cap-drop=ALL`, `no-new-privileges`, read-only rootfs | same, plus daemon remap into the subuid range |
+| Resource ceilings | RLIMIT only (`RLIMIT_AS`, `RLIMIT_NPROC`, `RLIMIT_CPU`, `RLIMIT_NOFILE`), no cgroup accounting | cgroup (`--pids-limit`, `--memory`, `--cpus`) **and** the same RLIMIT set inside the sandbox | cgroup (`--pids-limit`, `--memory`, `--cpus`) **and** the same RLIMIT set | cgroup **and** the same RLIMIT set |
 | Process identity proof | supervisor `/proc` | supervisor `/proc` + broker SO_PEERCRED | same | SO_PEERCRED (mapped host uid, e.g. 166537) |
 | Socket handling | 0700 dir, 0600 sockets, owned by the runner | same, `keep-id` | same, no chown needed | supervisor chowns the two paths to the mapped uid; **no mode widened** |
 | Supervisor privilege | runner uid | runner uid | runner uid | root, for `CAP_CHOWN` only |
