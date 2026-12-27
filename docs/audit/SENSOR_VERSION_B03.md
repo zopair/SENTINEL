@@ -86,6 +86,38 @@ All four share the same three states, and all four are `not_proven` for the reas
 broker decision on a read that no sensor observed executing. The sensor version is a separate
 question, reported separately, and it changes none of these values.
 
+### What the three fields mean, because one of them is misleading
+
+`integrity` reading `not_proven` does not mean the bytes failed. The second verifier's output for
+the bubblewrap bundle, rule by rule:
+
+    verdict not_proven | integrity not_proven | completeness proven
+
+    PASS  bundle_readable          PASS  file_hashes          PASS  schema
+    PASS  canonical_time           FAIL  observation_limits   PASS  activation
+    PASS  run_manifest             PASS  run_spec_fingerprint PASS  expected_sources
+    PASS  key_rotations            PASS  registrations       PASS  signatures
+    PASS  keys                    PASS  hash_chain           PASS  counters
+    PASS  global_order             PASS  checkpoints          PASS  process_fingerprint
+    PASS  policy                   PASS  policy_decisions     PASS  finalization
+    PASS  finalized_sources        PASS  finalization_matches_log
+    PASS  expected_sources_registered
+
+Every rule that tests the bytes passes. The one failing rule is `observation_limits`, and it fails
+on the unobserved read B-01 recorded. The verifier writes that finding through `out.broken()`,
+which appends to the list the `integrity` field is computed from:
+
+    def broken(self, kind, detail):
+        self.integrity.append(f"{kind}: {detail}")
+
+    integrity = "proven" if not self.integrity else "not_proven"
+
+So in this verifier `integrity` means "no finding of any kind was recorded", not "the bytes
+verify". The first verifier, on the same bytes, reports `proven` for all three fields and no failing
+rule. Both statements are true of what they describe; the field name is what makes them read as a
+contradiction. This is documented rather than changed, and the choice to separate the two meanings
+is a proposed finding below.
+
 ## 5. The fix
 
 - **One declared version.** `sentinel/__init__.py` now declares `1.0.0-rc.1`, the same release as
@@ -152,6 +184,19 @@ question, reported separately, and it changes none of these values.
   through). The repository's two declared versions are closed with it.
 - **Open, stated:** a bundle whose provenance names no commit cannot be tied to a code revision;
   the bubblewrap bundle is in that position.
+- **Proposed for the owner's decision: the `integrity` field is overloaded.** It reads
+  `not_proven` whenever any finding is recorded, including a finding about what the evidence can
+  claim rather than about the bytes. Two options, with their consequences:
+  1. **Keep the field and document it.** What this branch does: the field means "no finding of any
+     kind was recorded", stated in this report, in `docs/audit/VERDICT_CHANGE_B01.md` and in the
+     limitations page. Nothing in any published output changes, and a reader must learn the field's
+     meaning rather than infer it from its name.
+  2. **Separate the two meanings.** `integrity` would mean "the bytes verify" and a new field would
+     carry claim-level findings. On all four published bundles `integrity` would read `proven` and
+     the verdict would still read `not_proven`. The cost is that an existing field in a published
+     verifier's output changes meaning, so every reader and every stored report has to be re-read
+     under the new definition.
+  This branch takes option 1 and does not change the verifier; the decision is the owner's.
 
 ## 10. Links
 
