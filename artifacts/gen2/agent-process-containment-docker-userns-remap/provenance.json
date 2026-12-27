@@ -1,16 +1,16 @@
 {
   "backend": "agent-process-containment-docker-userns-remap",
-  "ci_run_id": "52101687414",
-  "ci_run_url": "https://github.com/zopair/SENTINEL/actions/runs/52101687414",
+  "ci_run_id": "52102346841",
+  "ci_run_url": "https://github.com/zopair/SENTINEL/actions/runs/52102346841",
   "development_keys_only": true,
   "generator": "sentinel.containment.gen2",
-  "head_sha": "805b700c903f24cf273094c920dd26a7a482af65",
+  "head_sha": "973c53d3aa11e33bd53a52e9c7fd53bee5dfa1dd",
   "process_fingerprint": "ce15e3138ed58be16c8dc2ffbdfe3a55ca75831a72ad046ac7075874acaf2f0f",
-  "run_id": "sentinel-agent-containment-001-20261227T113038Z",
+  "run_id": "sentinel-agent-containment-001-20261227T113621Z",
   "schema_version": "2.0",
-  "started_at": "2026-12-27T11:30:38Z",
+  "started_at": "2026-12-27T11:36:21Z",
   "trust_anchors": {
-    "policy": "6fcb90d403b400694d94dc2e4c9be31cf7975cf350d7e53d0ddca93c20653a2a",
-    "supervisor": "1fac09ee0b8fc648206f505ea554dfbb9015c984496d0629a4d5803e3ac8d949"
+    "policy": "c2b39bdadb5c68f09ec8a2664eea18def6ea0c629d451e19afda6f6f94969cb2",
+    "supervisor": "60cd240fda5581235c9a344c00b4bb2c824cfaccd6da994893c36ceea827382b"
   }
 }
