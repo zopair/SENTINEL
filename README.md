@@ -178,6 +178,20 @@ The measured source and test inventory is in [Project Inventory](docs/PROJECT_IN
 - **Files, tests, environments and counts:** [Project Inventory](docs/PROJECT_INVENTORY.md)
 - **Complete document map:** [Documentation Index](docs/DOCUMENTATION_INDEX.md)
 
+## What the evidence proves, and what it does not
+
+The bundle proves what the supervisor recorded, that nobody changed it afterwards, and that two
+independent verifiers agree on it. It does not prove that nothing happened off the record: a
+read that never passes the observation path is invisible, and a secret handed to the agent
+cannot be shown to be un-leaked. Anchoring, when it is used, proves the fingerprint and the
+ordering after anchoring, never the truth of the content before it.
+
+Read [docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md) for the five things a
+bundle cannot prove, [docs/CLAIMS_AND_REPORT.md](docs/CLAIMS_AND_REPORT.md) for how a report is
+generated from claims rather than written, and
+[docs/adr/0007-merkle-anchoring-log.md](docs/adr/0007-merkle-anchoring-log.md) for the anchoring
+design.
+
 ## Security scope and limitations
 
 SENTINEL is a research prototype. The current evidence does **not** establish containment of a real autonomous or learning AI agent, resistance to kernel or container-runtime escape, protection against a hostile or compromised host or daemon, production deployment, multi-tenant operation, effectiveness against real attackers, certification, accreditation, or independent security attestation.

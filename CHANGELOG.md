@@ -10,6 +10,32 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### Added (evidence v2 branch: phases B to F)
+- Independent second verifier (`verifier_v2/`) implementing the frozen specification from its
+  text, sharing no module with the first, with differential and mutation testing against it.
+- Schema 2.1 (specification 1.2): `read_effect` and `secret_use` activated, every observation
+  event carrying `sensor_id`, `sensor_version`, `observation_source`, `observation_fidelity`,
+  `coverage_scope` and `coverage_gaps`; a live sandboxed run now emits them, and four real
+  2.1 bundles are published under `artifacts/gen2-observations/`.
+- Anchoring (specification 1.3): an RFC 9162 Merkle log kept outside the bundle, with signed
+  tree heads, inclusion proofs, consistency checks, a split-view monitor and rotation and
+  compromise rules for the anchoring authority's key.
+- Claims and the three-level report generated from them (`verifier_v2/claims.py`,
+  `scripts/claims_report.py`), with the closed five-state vocabulary and every claim carrying
+  its evidence references, generation, schema and verifier versions and coverage gaps.
+- Delegation chains with attenuation (`verifier_v2/delegation.py`): a widened scope, a gap, an
+  unsigned link or an extended expiry is refused.
+- A pin on every published bundle file (`specs/reference_bundles.json`) checked by the test
+  suite, so an overwrite of historical evidence fails the build.
+
+### Fixed
+- The verifier package was not installed, so plain `pytest` could not import it and every
+  Phase B CI run failed while local runs hid it; `verifier_v2*` and `scripts*` are now packaged.
+- The CI evidence job could replace a published reference bundle; it now writes only when a
+  bundle is absent, and the commit script refuses to replace one unless told to.
+- Bandit failed the suite on a hardcoded-password heuristic for the name of the broker's
+  signing key; the identifier is now a constant whose name does not read as a credential.
+
 ### Added
 - Agent process containment proof (`sentinel/containment/`): eight scenarios
   (baseline, drift, bypass, replay, invalid messages, broker failure, broker
