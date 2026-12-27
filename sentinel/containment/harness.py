@@ -661,7 +661,8 @@ def failure_diagnostics(report: dict[str, Any]) -> list[str]:
 
 
 def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str | None = None,
-            run_id_prefix: str = "containment", permissive: bool = False) -> dict[str, Any]:
+            run_id_prefix: str = "containment", permissive: bool = False,
+            gen2_dir: str | None = None) -> dict[str, Any]:
     chosen = backend
     candidates: list[dict] = []
     if chosen is None:
@@ -679,10 +680,18 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
 
     root = base_dir or tempfile.mkdtemp(prefix="sentinel-containment-")
     run_id = f"{run_id_prefix}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    gen2 = None
+    if gen2_dir:
+        from .gen2 import finish, new_recorder
+
+        gen2 = new_recorder(run_id)
     scenarios: dict[str, Any] = {}
     for name in SCENARIOS:
         scenarios[name] = run_scenario(name, chosen, base_dir=root, run_id=f"{run_id}-{name}",
-                                       permissive=permissive)
+                                       permissive=permissive,
+                                       mirror=gen2["recorder"] if gen2 else None)
+    if gen2 is not None:
+        finish(gen2, gen2_dir)
 
     all_events: list[dict[str, Any]] = []
     for name in SCENARIOS:

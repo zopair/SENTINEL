@@ -95,5 +95,20 @@ def finish(bundle: dict, directory: pathlib.Path | str) -> dict:
         if source != "supervisor":
             recorder.checkpoint(source)
     recorder.finalize()
+    provenance = {
+        "run_id": recorder.run_id,
+        "generator": "sentinel.containment.gen2",
+        "schema_version": "2.0",
+        "started_at": bundle["started_at"],
+        "process_fingerprint": bundle["fingerprint"],
+        # Published so a reviewer can reproduce the verification. They are not
+        # the trust anchor: the verifier must be given these keys from a source
+        # it trusts, and a bundle that names a different key is rejected.
+        "trust_anchors": {
+            "supervisor": bundle["supervisor_public"].hex(),
+            "policy": bundle["policy_public"].hex(),
+        },
+        "development_keys_only": True,
+    }
     return recorder.write_bundle(directory, activation_manifest=bundle["activation"],
-                                 policy=bundle["policy"])
+                                 policy=bundle["policy"], provenance=provenance)
