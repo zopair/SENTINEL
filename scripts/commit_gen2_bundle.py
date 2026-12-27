@@ -1,0 +1,69 @@
+"""Place a generation-2 bundle in a branch checkout, with the run recorded.
+
+The bundle is written by the run itself. This script only adds the facts a
+reviewer needs to find the run again (the CI run id, its URL and the head SHA)
+to `provenance.json`, recomputes `manifest.json` so the bundle stays internally
+consistent, and copies it to the target path in a checkout of the branch.
+
+It never edits an existing bundle in place and never touches generation-1
+evidence.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pathlib
+import shutil
+
+
+def _sha256(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle-dir", required=True)
+    parser.add_argument("--target", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--run-url", required=True)
+    parser.add_argument("--head-sha", required=True)
+    parser.add_argument("--backend", required=True)
+    args = parser.parse_args(argv)
+
+    source = pathlib.Path(args.bundle_dir)
+    target = pathlib.Path(args.target)
+    if not (source / "manifest.json").is_file():
+        raise SystemExit(f"{source} is not a generation-2 bundle")
+
+    staging = target.parent / (target.name + ".staging")
+    if staging.exists():
+        shutil.rmtree(staging)
+    shutil.copytree(source, staging)
+
+    provenance_path = staging / "provenance.json"
+    provenance = json.loads(provenance_path.read_text())
+    provenance.update({
+        "ci_run_id": args.run_id,
+        "ci_run_url": args.run_url,
+        "head_sha": args.head_sha,
+        "backend": args.backend,
+    })
+    provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\n")
+
+    manifest_path = staging / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files"] = {name: _sha256(staging / name)
+                         for name in sorted(manifest.get("files", {}))
+                         if (staging / name).is_file()}
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.move(str(staging), str(target))
+    print(f"placed {target} ({len(manifest['files'])} files) from run {args.run_id}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
