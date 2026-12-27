@@ -62,7 +62,11 @@ def _call(socket_path: str, payload: dict, *, timeout: float = REPLY_TIMEOUT) ->
                 return None
         reply = json.loads(bytes(buffer).split(b"\n", 1)[0])
         return reply if isinstance(reply, dict) else None
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        # Say why on stderr: the supervisor keeps the tail, and a fail-closed run
+        # is only diagnosable if the sandbox says what it could not do.
+        print(f"sandbox-call-failed {socket_path}: {type(exc).__name__}: {exc}",
+              file=sys.stderr, flush=True)
         return None
     finally:
         client.close()
