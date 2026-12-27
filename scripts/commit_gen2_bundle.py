@@ -6,7 +6,9 @@ to `provenance.json`, recomputes `manifest.json` so the bundle stays internally
 consistent, and copies it to the target path in a checkout of the branch.
 
 It never edits an existing bundle in place and never touches generation-1
-evidence.
+evidence. Replacing a bundle that is already there is refused unless the caller
+passes --force, so a job that forgets to ask still cannot overwrite a published
+reference.
 """
 from __future__ import annotations
 
@@ -29,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-url", required=True)
     parser.add_argument("--head-sha", required=True)
     parser.add_argument("--backend", required=True)
+    parser.add_argument("--force", action="store_true",
+                        help="replace an existing bundle; only for one that was never published")
     parser.add_argument("--if-absent", action="store_true",
                         help="leave an existing bundle untouched: the first published bundle for "
                              "a backend is the fixed reference and is never replaced")
@@ -42,6 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.if_absent and target.is_dir():
         print(f"{target} already holds the reference bundle; leaving it untouched")
         return 0
+
+    if target.exists() and not args.force:
+        print(f"refusing to replace {target}: an existing bundle is a fixed reference. "
+              f"Pass --force only for a bundle that was never published.")
+        return 2
 
     staging = target.parent / (target.name + ".staging")
     if staging.exists():
