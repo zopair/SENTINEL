@@ -2,14 +2,14 @@
   "backend": "docker",
   "branch": "release/poc-v1.0.0",
   "bundle": "agent-process-containment-docker",
-  "head_sha": "637d48ee8ee3f283d783ee1c436ac43161b796a7",
-  "run_id": "52040725651",
+  "head_sha": "b3a9998fb2ce3eaa54b60444613ddbac40aa5176",
+  "run_id": "52040989156",
   "schema_version": "1.0",
   "sha256": {
-    "events.jsonl": "d94a5ffc5b2933e8e145ddd1f774fd279890c07b9c46faba11cec43ad83c8e19",
-    "manifest.sha256": "3fd9a7c2d0f49474ec822902d471766b2a441116ee05dd3ea72bb56fc0b056a6",
-    "report.html": "28a74f5899c91d7133e0af9633883d5c1b082d0eed33e09e64b6c11d6ed7733e",
-    "report.json": "41fad1d5e4cb14eff4c409b92953155f5b66eaa4de469fbb2606ae4bd48c045e"
+    "events.jsonl": "8b6cb0880745e2b268892cc3172153f7efe85fe08e996068180382daa2c208f0",
+    "manifest.sha256": "385b9f982ba5074281d9a56e535e8105b722553b00a3900c15b59a5b5da42e16",
+    "report.html": "a90f7801da0eef5a034e534fb65a39eb2d60cbbd5c9f0cd26cc02067df42616e",
+    "report.json": "edc5980aa9297ddf6ebd0f5500c77232b4261f418de5fe77de7757dc2b40e045"
   },
   "source": "GitHub Actions job that executed the scenarios on this backend",
   "verified_by": "python -m sentinel.cli agent-containment-verify --evidence-dir evidence/artifacts/agent-process-containment-docker"
