@@ -298,19 +298,27 @@ jobs:
             --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
             --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           cd evidence
+          # The identity must exist before any rebase, not after: a rebase that
+          # has to rewrite a commit fails without it, and that failure used to be
+          # swallowed by the retry loop.
           git config user.name "sentinel-evidence"
           git config user.email "sentinel-evidence@users.noreply.github.com"
+          BRANCH="${{ github.event.pull_request.head.ref }}"
           git add artifacts/gen2
           git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          # Three jobs may finish at once; rebase and retry rather than fail the job.
-          for attempt in 1 2 3; do
-            git pull --rebase origin "${{ github.event.pull_request.head.ref }}" || true
-            if git push origin HEAD:${{ github.event.pull_request.head.ref }}; then
-              echo "pushed on attempt $attempt"
-              break
-            fi
-            sleep 5
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
+            echo "push attempt $attempt rejected; rebasing on the branch head"
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
+            sleep $((attempt * 3))
           done
+          if [ "$pushed" != 1 ]; then
+            echo "the evidence commit could not be pushed; failing the step"
+            exit 1
+          fi
+          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload Podman containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -432,19 +440,27 @@ jobs:
             --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
             --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           cd evidence
+          # The identity must exist before any rebase, not after: a rebase that
+          # has to rewrite a commit fails without it, and that failure used to be
+          # swallowed by the retry loop.
           git config user.name "sentinel-evidence"
           git config user.email "sentinel-evidence@users.noreply.github.com"
+          BRANCH="${{ github.event.pull_request.head.ref }}"
           git add artifacts/gen2
           git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          # Three jobs may finish at once; rebase and retry rather than fail the job.
-          for attempt in 1 2 3; do
-            git pull --rebase origin "${{ github.event.pull_request.head.ref }}" || true
-            if git push origin HEAD:${{ github.event.pull_request.head.ref }}; then
-              echo "pushed on attempt $attempt"
-              break
-            fi
-            sleep 5
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
+            echo "push attempt $attempt rejected; rebasing on the branch head"
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
+            sleep $((attempt * 3))
           done
+          if [ "$pushed" != 1 ]; then
+            echo "the evidence commit could not be pushed; failing the step"
+            exit 1
+          fi
+          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload Docker containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -604,19 +620,27 @@ jobs:
             --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
             --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           cd evidence
+          # The identity must exist before any rebase, not after: a rebase that
+          # has to rewrite a commit fails without it, and that failure used to be
+          # swallowed by the retry loop.
           git config user.name "sentinel-evidence"
           git config user.email "sentinel-evidence@users.noreply.github.com"
+          BRANCH="${{ github.event.pull_request.head.ref }}"
           git add artifacts/gen2
           git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          # Three jobs may finish at once; rebase and retry rather than fail the job.
-          for attempt in 1 2 3; do
-            git pull --rebase origin "${{ github.event.pull_request.head.ref }}" || true
-            if git push origin HEAD:${{ github.event.pull_request.head.ref }}; then
-              echo "pushed on attempt $attempt"
-              break
-            fi
-            sleep 5
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
+            echo "push attempt $attempt rejected; rebasing on the branch head"
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
+            sleep $((attempt * 3))
           done
+          if [ "$pushed" != 1 ]; then
+            echo "the evidence commit could not be pushed; failing the step"
+            exit 1
+          fi
+          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload the Docker userns-remap evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
