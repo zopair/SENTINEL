@@ -33,9 +33,9 @@ run the containment proofs.
 
 ## 3. The tests, written first
 
-`tests/test_sandbox_limits.py`, fourteen tests. On the code as it stood, with the reporting
+`tests/test_sandbox_limits.py`, fifteen tests. On the code as it stood, with the reporting
 surface added so the failures are behavioural rather than `AttributeError`, five of the eleven
-tests that existed at that point fail:
+tests that existed at that first run fail:
 
     $ pytest tests/test_sandbox_limits.py -o addopts="" -q     # _run restored from bd88fef
     FAILED test_output_flood_does_not_grow_supervisor_memory
@@ -53,9 +53,42 @@ The assertion messages are the defects:
     E  AssertionError: SandboxResult(status='timed_out', ... stdout='finished')
     E  assert 'timed_out' == 'completed'                   # a finished run, held open by a child
 
-Six pass on the old code, and that is stated rather than hidden: the timeout path did kill the
-group, a zero cap and a descriptor-count check already held, and the launcher's own `NOFILE` and
-`CORE` limits were already applied in `preexec_fn`.
+Six of those eleven pass on the old code, and that is stated rather than hidden: the timeout path
+did kill the group, a zero cap and a descriptor-count check already held, and the launcher's own
+`NOFILE` and `CORE` limits were already applied in `preexec_fn`.
+
+The arithmetic, so no reader has to work it out: eleven at the first run, five failing, six
+passing. Four tests were added after that run, which is how eleven became fifteen:
+
+- a signalled run is reported as failed rather than as a clean exit (item 7 of the instruction);
+- the per-backend flag comparison behind the table in section 6, so that table is not an
+  untested claim (items 9 and 10);
+- a check that the run report carries the output, process-group and cleanup facts, so the
+  reporting path cannot be dropped silently;
+- the harness-level tail test, added on review: it runs a real flooding child through the harness
+  and asserts that the signed 400-character `admin_access_probe` tail and the 800-character
+  `sandbox.stderr_tail` end with the stream's last marker. It fails on the old code for the same
+  reason the launcher test does, and it pins the two cuts where they are actually made.
+
+## 3a. How the memory number was measured
+
+The 806,232,064 bytes above is the supervisor's own peak resident set growth around a single
+`_run` call: `/proc/self/status`, field `VmHWM` (the kernel's peak RSS high-water mark, in kB),
+sampled twice, once before the child is launched and once after the call returns, with nothing
+sampled in between. The baseline is the first sample. The child writes 256 MiB to stdout in 1 MiB
+blocks.
+
+Two caveats bound what the number means. `VmHWM` is a monotonic high-water mark for the whole
+process, so the delta is "peak after minus peak before": if the process had already peaked above
+the run's peak, the delta would understate the run's contribution, which is not the case here
+because 768.88 MiB is far above the suite's own baseline. And it is one measurement on one
+machine, not a constant. The test therefore asserts a bound, not the value: growth must stay under
+64 MiB. The old code exceeded that bound by roughly 12 times; the new code stays far below it
+because it never holds more than 65,536 bytes per stream.
+
+To reproduce it: a worktree at `bd88fefe`, the reporting fields added so the failures are
+behavioural rather than `AttributeError`, this test file copied in, and
+`pytest tests/test_sandbox_limits.py -o addopts="" -q`.
 
 ## 4. The fix
 
@@ -85,14 +118,13 @@ group, a zero cap and a descriptor-count check already held, and the launcher's 
 ## 5. The tests, after
 
     $ pytest tests/test_sandbox_limits.py -o addopts="" -q
-    14 passed in 8.33s
+    15 passed in 8.98s
 
     $ pytest -o addopts="" -q                                  # full suite at this branch
-    417 passed in 92.41s (0:01:32)
+    418 passed in 95.28s (0:01:35)
 
-That is 403 tests before this change set and 14 new ones: the eleven above plus a signal death,
-the backend flag comparison in section 6, and a check that the report carries the new facts.
-Numbers are locally measured; the CI `tests` job runs the same suite.
+That is 403 tests before this change set and 15 new ones, the four additions listed in section 3
+included. Numbers are locally measured; the CI `tests` job runs the same suite.
 
 ## 6. What each backend enforces, and what it does not
 
@@ -141,6 +173,9 @@ their bytes; the harness report gains three keys under `sandbox` (`output`, `pro
 Run 52174759942 at `f85965c9`, 9 jobs: 8 success and 1 skipped (`commit-gen2-evidence`). That
 includes the new `sandbox-limits` job, which runs `tests/test_sandbox_limits.py` on every push and
 pull request, and the four containment jobs, which run the real backends.
+
+The commits after `f85965c9` add the harness-level tail test and this measurement section. The job
+set does not change with them, and the pull request carries the run for the head it reviews.
 
 The new job failed on its first run, and the reason is kept here rather than dropped: it installed
 only `pytest` and invoked the console script, so the repository root was not on `sys.path` and the

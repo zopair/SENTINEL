@@ -258,3 +258,38 @@ def test_the_harness_report_carries_the_limits_facts():
     source = pathlib.Path(harness.__file__).read_text()
     for key in ('"output"', '"process_group"', '"cleanup_errors"'):
         assert key in source, key
+
+
+def test_the_harness_keeps_the_end_of_a_flooded_stream(monkeypatch, tmp_path):
+    """Catches a tail cut from the head: the signed 400-char tail must be the stream's end.
+
+    This is the one place stderr reaches the evidence record (`admin_access_probe`) and the run
+    report (`sandbox.stderr_tail`, 800 chars). The launcher-level test above pins the reader; this
+    one runs a real flooding child through the harness so the two cuts are pinned where they are
+    made.
+    """
+    import sentinel.containment.sandbox as sandbox
+    from sentinel.containment import harness
+
+    def flooding_run(self, spec):
+        marker = "PROBE-END" if spec.agent_script == sandbox.ADMIN_PROBE_SCRIPT_NAME else "AGENT-END"
+        code = (
+            "import sys\n"
+            "for index in range(20000):\n"
+            "    sys.stderr.write('line %d\\n' % index)\n"
+            f"sys.stderr.write('{marker}\\n')\n"
+            "print('{}')\n"
+        )
+        return sandbox._run([sys.executable, "-c", code], spec, self.name)
+
+    monkeypatch.setattr(sandbox.BwrapSandbox, "run", flooding_run)
+    report = harness.run_scenario("baseline", sandbox.BwrapSandbox(),
+                                  base_dir=str(tmp_path / "run"), run_id="pytest-flood")
+
+    agent_tail = report["sandbox"]["stderr_tail"]
+    assert agent_tail.rstrip().endswith("AGENT-END"), agent_tail[-120:]
+    probe_events = [event for event in report["events"] if event["event_type"] == "admin_access_probe"]
+    assert probe_events, [event["event_type"] for event in report["events"]]
+    probe_tail = probe_events[-1]["details"]["stderr_tail"]
+    assert probe_tail.rstrip().endswith("PROBE-END"), probe_tail[-120:]
+    assert len(probe_tail) <= 400
