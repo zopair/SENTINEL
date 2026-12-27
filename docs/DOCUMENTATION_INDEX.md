@@ -76,6 +76,8 @@ resolve.
 | [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
 | [adr/0007-merkle-anchoring-log.md](adr/0007-merkle-anchoring-log.md) | reviewer | Why a Merkle log anchors a bundle, why the anchor lives outside it, and what anchoring does not prove |
 
+| [DELEGATION.md](DELEGATION.md) | reviewer | Delegation chains that can only narrow: the rules a verifier enforces and what a chain does not prove |
+| [CLAIMS_AND_REPORT.md](CLAIMS_AND_REPORT.md) | reviewer | The claims model and the three-level report generated from it, with the closed five-state vocabulary |
 | [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
 
 ## Project files
