@@ -156,7 +156,8 @@ jobs:
           PYTHONPATH: .
         run: |
           python -m sentinel.cli agent-containment --scenario all --output-dir artifacts/agent-process-containment \
-            --gen2-output-dir artifacts/gen2/agent-process-containment
+            --gen2-output-dir artifacts/gen2-observations/agent-process-containment \
+            --gen2-schema-version 2.1
       - name: Independently verify the evidence bundle
         env:
           PYTHONPATH: .
@@ -167,7 +168,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment --allow-unanchored
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2-observations/agent-process-containment --allow-unanchored
       - name: Upload containment evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -222,7 +223,8 @@ jobs:
           case "$IMAGE" in sha256:*) ;; *) IMAGE="sha256:$IMAGE" ;; esac
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
             --backend podman --output-dir artifacts/agent-process-containment-podman \
-            --gen2-output-dir artifacts/gen2/agent-process-containment-podman
+            --gen2-output-dir artifacts/gen2-observations/agent-process-containment-podman \
+            --gen2-schema-version 2.1
       - name: Verify the Podman evidence bundle
         env:
           PYTHONPATH: .
@@ -270,7 +272,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-podman --allow-unanchored
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2-observations/agent-process-containment-podman --allow-unanchored
       - name: Upload Podman containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -318,7 +320,8 @@ jobs:
           SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.containment.expected_failure \
             --backend docker \
             --output-dir artifacts/agent-process-containment-docker \
-            --gen2-output-dir artifacts/gen2/agent-process-containment-docker \
+            --gen2-output-dir artifacts/gen2-observations/agent-process-containment-docker \
+            --gen2-schema-version 2.1
             --expect separate_user_namespace
       - name: Check the bundle manifest independently of the run
         if: always()
@@ -364,7 +367,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker --allow-unanchored
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2-observations/agent-process-containment-docker --allow-unanchored
       - name: Upload Docker containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -440,7 +443,8 @@ jobs:
             "SENTINEL_SANDBOX_UID=$(id -u)" "SENTINEL_SANDBOX_GID=$(id -g)" \
             "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
             --output-dir artifacts/agent-process-containment-docker-userns-remap \
-            --gen2-output-dir artifacts/gen2/agent-process-containment-docker-userns-remap
+            --gen2-output-dir artifacts/gen2-observations/agent-process-containment-docker-userns-remap \
+            --gen2-schema-version 2.1
       - name: Inspect the sandbox socket directories
         if: failure()
         run: |
@@ -496,7 +500,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker-userns-remap --allow-unanchored
+          python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2-observations/agent-process-containment-docker-userns-remap --allow-unanchored
       - name: Upload the Docker userns-remap evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -573,19 +577,19 @@ jobs:
             # upload-artifact stores paths relative to the least common ancestor of
             # the declared paths, so the bundle may sit under gen2/<name> or
             # artifacts/gen2/<name> inside the artifact. Accept either.
-            source_dir=$(find downloaded -type d \( -path "*/artifacts/gen2/$backend" -o -path "*/gen2/$backend" \) | head -1)
+            source_dir=$(find downloaded -type d \( -path "*/artifacts/gen2-observations/$backend" -o -path "*/gen2-observations/$backend" \) | head -1)
             if [ -z "$source_dir" ]; then
               echo "no bundle for $backend in this run's artifacts; the artifact layout is:"
               find downloaded -maxdepth 5 -type d | head -40
               exit 1
             fi
             python scripts/commit_gen2_bundle.py --bundle-dir "$source_dir" \
-              --target "artifacts/gen2/$backend" --run-id "$RUN_ID" --head-sha "$HEAD_SHA" \
+              --target "artifacts/gen2-observations/$backend" --run-id "$RUN_ID" --head-sha "$HEAD_SHA" \
               --backend "$backend" --if-absent \
               --run-url "https://github.com/${{ github.repository }}/actions/runs/$RUN_ID"
           done
           git config user.name "sentinel-evidence"
           git config user.email "sentinel-evidence@users.noreply.github.com"
-          git add artifacts/gen2
+          git add artifacts/gen2-observations
           git commit -m "evidence: generation-2 bundles from run $RUN_ID on $HEAD_SHA" || echo "no changes to commit"
           git push origin "HEAD:refs/heads/${{ github.event.pull_request.head.ref }}"
