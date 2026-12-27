@@ -581,7 +581,7 @@ jobs:
             fi
             python scripts/commit_gen2_bundle.py --bundle-dir "$source_dir" \
               --target "artifacts/gen2/$backend" --run-id "$RUN_ID" --head-sha "$HEAD_SHA" \
-              --backend "$backend" \
+              --backend "$backend" --if-absent \
               --run-url "https://github.com/${{ github.repository }}/actions/runs/$RUN_ID"
           done
           git config user.name "sentinel-evidence"
