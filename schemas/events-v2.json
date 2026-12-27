@@ -314,10 +314,10 @@
           "additionalProperties": false,
           "properties": {
             "output_after": {
-              "type": "array"
+              "type": "integer"
             },
             "output_before": {
-              "type": "array"
+              "type": "integer"
             },
             "output_entries": {
               "type": "array"
@@ -329,7 +329,7 @@
               "type": "integer"
             },
             "sandbox_owner": {
-              "type": "string"
+              "type": "integer"
             }
           },
           "required": [
@@ -490,7 +490,10 @@
               "type": "string"
             },
             "sha256": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
