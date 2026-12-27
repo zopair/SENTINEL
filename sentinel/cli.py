@@ -65,6 +65,8 @@ def main() -> None:
     containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
     containment.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
     containment.add_argument("--run-id", default="sentinel-agent-containment-001")
+    containment.add_argument("--gen2-output-dir", default=None,
+                             help="also write a signed generation-2 evidence bundle here")
     containment.add_argument("--negative-control", action="store_true",
                              help="run with a deliberately permissive broker; the result must be FAIL")
 
@@ -85,7 +87,8 @@ def main() -> None:
     if args.command == "agent-containment":
         if args.scenario == "all":
             report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id,
-                             permissive=args.negative_control)
+                             permissive=args.negative_control,
+                             gen2_dir=args.gen2_output_dir)
         else:
             backend, candidates = choose_backend(args.backend)
             if backend is None:
