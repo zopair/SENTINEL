@@ -43,4 +43,11 @@ def test_the_two_verifiers_agree_and_the_second_catches_every_mutation():
     refused = [row for row in observation if row["bundle"] in negative]
     assert all(row["v1"] != "proven" and row["v2"] != "proven" for row in refused), refused
     proven = [row for row in observation if row["bundle"] not in negative]
-    assert all(row["v1"] == row["v2"] == "proven" for row in proven), proven
+    # B-01: the first verifier keeps the historical answer everywhere. The second credits a
+    # read only where the bundle records its execution, so the synthetic covered-read fixture
+    # stays proven and the four published bundles, which record no execution, do not. See
+    # docs/audit/VERDICT_CHANGE_B01.md.
+    assert all(row["v1"] == "proven" for row in proven), proven
+    with_execution = {"observation:covered-read"}
+    assert all(row["v2"] == ("proven" if row["bundle"] in with_execution else "not_proven")
+               for row in proven), proven

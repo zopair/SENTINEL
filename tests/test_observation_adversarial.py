@@ -54,8 +54,10 @@ def _verdicts(bundle: pathlib.Path) -> tuple[str, str]:
     return first["verdict"], second["verdict"]
 
 
-def test_the_real_bundle_is_proven_before_anything_is_changed(tmp_path):
-    assert _verdicts(_copy(tmp_path)) == ("proven", "proven")
+def test_the_real_bundle_earns_the_recorded_verdict_before_anything_is_changed(tmp_path):
+    """B-01: the second verifier no longer credits the unobserved read; the first keeps its
+    historical answer. See docs/audit/VERDICT_CHANGE_B01.md."""
+    assert _verdicts(_copy(tmp_path)) == ("proven", "not_proven")
 
 
 def test_an_appended_read_that_never_happened_is_rejected(tmp_path):

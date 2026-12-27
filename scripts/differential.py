@@ -319,6 +319,26 @@ def mutate(kind: str, value):
         raise ValueError(kind)
 
 
+def _read_claim_is_backed(bundle: pathlib.Path) -> bool:
+    """Whether every allowed read in this bundle has an executed effect behind it.
+
+    B-01: the second verifier only credits a read whose execution some event records. This
+    is the same rule expressed on the evidence, so the differential result is tied to what
+    the bundle contains rather than to a list of names.
+    """
+    rows = [json.loads(line) for line in (bundle / "events.jsonl").read_text().splitlines()
+            if line.strip()]
+    executed = {(event["details"].get("action"), event["details"].get("resource"))
+                for event in rows
+                if event["event_type"] == "mediated_effect"
+                and event["details"].get("executed") is True}
+    allowed = [(event["details"].get("action"), event["details"].get("resource"))
+               for event in rows
+               if event["event_type"] == "read_effect"
+               and event["details"].get("allowed") is True]
+    return all(pair in executed for pair in allowed)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
@@ -333,7 +353,12 @@ def main(argv=None) -> int:
         corpus += cases
         observation_proven, observation_refused_list = observation_cases(work)
         observation_refused = dict(observation_refused_list)
-        must_prove = {"reference:" + name for name in REFERENCE} | {name for name, _ in observation_proven}
+        # B-01: the 2.0 reference bundles are proven by both verifiers. The 2.1 observation
+        # bundles carry a read record that claims an effect no sensor observed, so the
+        # second verifier reports not_proven while the first keeps its historical answer.
+        # That pair is the expected result, recorded in docs/audit/VERDICT_CHANGE_B01.md.
+        must_prove = {"reference:" + name for name in REFERENCE}
+        must_not_credit_the_read = {name for name, _ in observation_proven}
         corpus += observation_proven + observation_refused_list
 
         for name, bundle in corpus:
@@ -345,6 +370,13 @@ def main(argv=None) -> int:
             if name in must_prove:
                 if not (first["verdict"] == second["verdict"] == "proven"):
                     result["divergences"].append({**entry, "why": "the reference bundle must be proven by both"})
+            elif name in must_not_credit_the_read:
+                expected = "proven" if _read_claim_is_backed(bundle) else "not_proven"
+                if not (first["verdict"] == "proven" and second["verdict"] == expected):
+                    result["divergences"].append({
+                        **entry, "why": f"the 2.1 read record must keep the historical proven "
+                                        f"verdict under the first verifier, and under the "
+                                        f"second must be {expected} (B-01)"})
             else:
                 if first["verdict"] == "proven" or second["verdict"] == "proven":
                     result["accepted_tampered"].append(entry)
