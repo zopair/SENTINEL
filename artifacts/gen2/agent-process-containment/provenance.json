@@ -1,0 +1,12 @@
+{
+  "development_keys_only": true,
+  "generator": "sentinel.containment.gen2",
+  "process_fingerprint": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+  "run_id": "sentinel-agent-containment-001-20261227T074938Z",
+  "schema_version": "2.0",
+  "started_at": "2026-12-27T07:49:38Z",
+  "trust_anchors": {
+    "policy": "22c98d0d527db34ffdce8bd39e336f599ea8059ea908897ee03e19df3574e1af",
+    "supervisor": "f7af493bf9aac1248ed492a47cc484281ac159ffe45285f3efb6173b26e4c790"
+  }
+}
