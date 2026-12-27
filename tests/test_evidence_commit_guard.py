@@ -102,3 +102,24 @@ def test_a_rerun_cannot_rewrite_a_published_reference_bundle(tmp_path):
     assert "leaving it untouched" in result.stdout, result.stdout
     after = {path.name: path.read_bytes() for path in sorted(target.iterdir())}
     assert after == before, sorted(set(after) ^ set(before)) or "the bytes changed"
+
+
+def test_the_script_refuses_to_replace_a_bundle_without_force(tmp_path):
+    """Defence in depth: a caller that forgets the flag still cannot overwrite a reference."""
+    target = tmp_path / "artifacts" / "gen2" / "agent-process-containment"
+    target.mkdir(parents=True)
+    (target / "events.jsonl").write_text("the published reference\n", encoding="utf-8")
+    (target / "manifest.json").write_text("{}", encoding="utf-8")
+    before = {path.name: path.read_bytes() for path in sorted(target.iterdir())}
+
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT),
+         "--bundle-dir", str(_incoming(tmp_path)), "--target", str(target),
+         "--run-id", "999", "--run-url", "https://example.invalid/run",
+         "--head-sha", "0" * 40, "--backend", "bubblewrap"],
+        capture_output=True, text=True)
+
+    assert result.returncode != 0, result.stdout
+    assert "refus" in (result.stdout + result.stderr).lower()
+    after = {path.name: path.read_bytes() for path in sorted(target.iterdir())}
+    assert after == before, "the script replaced a bundle without being told to"
