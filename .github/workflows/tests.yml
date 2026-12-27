@@ -272,6 +272,70 @@ jobs:
           retention-days: 90
 
 
+  agent-process-containment-docker-userns-remap:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Enable userns-remap for the runner user
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y uidmap
+          USER_NAME="$(id -un)"
+          SUBUID_BASE="$(awk -F: -v u="$USER_NAME" '$1==u {print $2}' /etc/subuid)"
+          SUBGID_BASE="$(awk -F: -v g="$(id -gn)" '$1==g {print $2}' /etc/subgid)"
+          test -n "$SUBUID_BASE"
+          test -n "$SUBGID_BASE"
+          sudo install -d -m 0755 /etc/docker
+          printf '{"userns-remap": "%s"}\n' "$USER_NAME" | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+          docker info --format '{{json .SecurityOptions}}'
+          docker info --format '{{json .SecurityOptions}}' | grep -q userns
+          echo "SANDBOX_UID=$((SUBUID_BASE + $(id -u)))" >> "$GITHUB_ENV"
+          echo "SANDBOX_GID=$((SUBGID_BASE + $(id -g)))" >> "$GITHUB_ENV"
+      - name: Build the synthetic agent image
+        run: docker build -f lab/containment/AgentProcess.Containerfile -t sentinel-agent-docker-userns:ci .
+      - name: Verify the pinned image starts as the remapped user
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=0.50 \
+            --user="$(id -u):$(id -g)" \
+            --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
+            'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
+      - name: Run the eight scenarios on Docker with userns-remap
+        env:
+          PYTHONPATH: .
+          SENTINEL_DOCKER_BACKEND: "1"
+        run: |
+          IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker-userns:ci)"
+          sudo -E env "PATH=$PATH" "PYTHONPATH=." "SENTINEL_AGENT_IMAGE=$IMAGE" \
+            "SENTINEL_DOCKER_BACKEND=1" "SENTINEL_SANDBOX_OWNER=$SANDBOX_UID:$SANDBOX_GID" \
+            "$(command -v python)" -m sentinel.cli agent-containment --backend docker \
+            --output-dir artifacts/agent-process-containment-docker-userns-remap
+      - name: Verify the Docker userns-remap evidence bundle
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m sentinel.cli agent-containment-verify \
+            --evidence-dir artifacts/agent-process-containment-docker-userns-remap
+          cd artifacts/agent-process-containment-docker-userns-remap && sha256sum -c manifest.sha256
+      - name: Upload the Docker userns-remap evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-process-containment-docker-userns-remap-${{ github.sha }}
+          path: artifacts/agent-process-containment-docker-userns-remap/
+          if-no-files-found: error
+          retention-days: 90
+
+
   reproducible-benchmark:
     needs: tests
     runs-on: ubuntu-latest
