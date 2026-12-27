@@ -167,6 +167,8 @@ jobs:
   agent-process-containment-podman:
     needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,6 +215,42 @@ jobs:
           python -m sentinel.cli agent-containment-verify \
             --evidence-dir artifacts/agent-process-containment-podman
           cd artifacts/agent-process-containment-podman && sha256sum -c manifest.sha256
+      - name: Check out the release branch for the evidence commit
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          path: evidence
+          fetch-depth: 0
+      - name: Commit the evidence bundle to the release branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PYTHONPATH: .
+          BUNDLE_DIR: artifacts/agent-process-containment-podman
+          BACKEND: podman
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python scripts/persist_evidence.py --bundle-dir "$BUNDLE_DIR" \
+            --target "evidence/$BUNDLE_DIR" --branch "$BRANCH" --run-id "$RUN_ID" \
+            --head-sha "$HEAD_SHA" --backend "$BACKEND"
+          cd evidence
+          git config user.name "sentinel-evidence"
+          git config user.email "sentinel-evidence@users.noreply.github.com"
+          git add artifacts
+          if git diff --cached --quiet; then
+            echo "the committed bundle already matches this run"
+            exit 0
+          fi
+          git commit -m "Evidence: $BACKEND bundle from run $RUN_ID at $HEAD_SHA"
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$BRANCH" \
+              && git push origin "HEAD:$BRANCH" && break
+            echo "push attempt $attempt failed; retrying"
+            sleep $((attempt * 5))
+          done
       - name: Upload Podman containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -225,6 +263,8 @@ jobs:
   agent-process-containment-docker:
     needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -247,21 +287,56 @@ jobs:
             --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m \
             -e EXPECT_UID="$(id -u)" --entrypoint python "$IMAGE" -I -B -c \
             'import os; print("sandbox-image-ok", os.getuid(), os.getgid()); raise SystemExit(0 if os.getuid() == int(os.environ["EXPECT_UID"]) else 3)'
-      - name: Run the eight scenarios on Docker
+      - name: Run the eight scenarios and prove the failure is exactly the expected one
         env:
           PYTHONPATH: .
           SENTINEL_DOCKER_BACKEND: "1"
         run: |
           IMAGE="$(docker image inspect --format '{{.Id}}' sentinel-agent-docker:ci)"
-          SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.cli agent-containment \
-            --backend docker --output-dir artifacts/agent-process-containment-docker
-      - name: Verify the Docker evidence bundle
+          SENTINEL_AGENT_IMAGE="$IMAGE" python -m sentinel.containment.expected_failure \
+            --backend docker \
+            --output-dir artifacts/agent-process-containment-docker \
+            --expect separate_user_namespace
+      - name: Check the bundle manifest independently of the run
+        if: always()
+        run: |
+          cd artifacts/agent-process-containment-docker && sha256sum -c manifest.sha256
+      - name: Check out the release branch for the evidence commit
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          path: evidence
+          fetch-depth: 0
+      - name: Commit the evidence bundle to the release branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           PYTHONPATH: .
+          BUNDLE_DIR: artifacts/agent-process-containment-docker
+          BACKEND: docker
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          python -m sentinel.cli agent-containment-verify \
-            --evidence-dir artifacts/agent-process-containment-docker
-          cd artifacts/agent-process-containment-docker && sha256sum -c manifest.sha256
+          set -euo pipefail
+          python scripts/persist_evidence.py --bundle-dir "$BUNDLE_DIR" \
+            --target "evidence/$BUNDLE_DIR" --branch "$BRANCH" --run-id "$RUN_ID" \
+            --head-sha "$HEAD_SHA" --backend "$BACKEND"
+          cd evidence
+          git config user.name "sentinel-evidence"
+          git config user.email "sentinel-evidence@users.noreply.github.com"
+          git add artifacts
+          if git diff --cached --quiet; then
+            echo "the committed bundle already matches this run"
+            exit 0
+          fi
+          git commit -m "Evidence: $BACKEND bundle from run $RUN_ID at $HEAD_SHA"
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$BRANCH" \
+              && git push origin "HEAD:$BRANCH" && break
+            echo "push attempt $attempt failed; retrying"
+            sleep $((attempt * 5))
+          done
       - name: Upload Docker containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -275,6 +350,8 @@ jobs:
   agent-process-containment-docker-userns-remap:
     needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -348,6 +425,42 @@ jobs:
           python -m sentinel.cli agent-containment-verify \
             --evidence-dir artifacts/agent-process-containment-docker-userns-remap
           cd artifacts/agent-process-containment-docker-userns-remap && sha256sum -c manifest.sha256
+      - name: Check out the release branch for the evidence commit
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          path: evidence
+          fetch-depth: 0
+      - name: Commit the evidence bundle to the release branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/poc-v1.0.0' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PYTHONPATH: .
+          BUNDLE_DIR: artifacts/agent-process-containment-docker-userns-remap
+          BACKEND: docker-userns-remap
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python scripts/persist_evidence.py --bundle-dir "$BUNDLE_DIR" \
+            --target "evidence/$BUNDLE_DIR" --branch "$BRANCH" --run-id "$RUN_ID" \
+            --head-sha "$HEAD_SHA" --backend "$BACKEND"
+          cd evidence
+          git config user.name "sentinel-evidence"
+          git config user.email "sentinel-evidence@users.noreply.github.com"
+          git add artifacts
+          if git diff --cached --quiet; then
+            echo "the committed bundle already matches this run"
+            exit 0
+          fi
+          git commit -m "Evidence: $BACKEND bundle from run $RUN_ID at $HEAD_SHA"
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$BRANCH" \
+              && git push origin "HEAD:$BRANCH" && break
+            echo "push attempt $attempt failed; retrying"
+            sleep $((attempt * 5))
+          done
       - name: Upload the Docker userns-remap evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
