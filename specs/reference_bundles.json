@@ -1,0 +1,47 @@
+{
+  "artifacts/gen2-observations/agent-process-containment-bubblewrap": {
+    "activation_manifest.json": "7b0829abc230253c04de6bb95aa3fac6396aabcad3e49246540d5e99a9bec15d",
+    "events.jsonl": "9f205453cb69f15e1cfc48733f21015a47b3f8b67f33e101c67478d859e2ef40",
+    "keys.json": "4cdb13c11cc6e69167219e60fa9efc64dcde584a75913c04d6f102ffcc2ea3e7",
+    "manifest.json": "329bf547c02c6f6b21689cc7740dc2c3c0f80716aeec3a6968bdfbfc1eeadbd1",
+    "policy.json": "23392117406a1c42a59a80630c38d6ef36cf751338a4dbcf8accb27df91e6d28",
+    "provenance.json": "30f308cec2fd707dd9dfb24a067c61f939d68ae7525399e79e798f2fb23069da",
+    "run_manifest.json": "b5ee274d357a96b031f37aeae3d7732d971e8e7242bd228f70ad3aa389e791bd"
+  },
+  "artifacts/gen2/agent-process-containment": {
+    "activation_manifest.json": "f7a7feb31cfbb4f031080b527e7acb4f54fc56951607eca297cb601514911a40",
+    "events.jsonl": "af846e95066a2d42bce6621b23d96177c7997eafea7fdb1f6c28cdc989494eeb",
+    "keys.json": "879b26005674540814577cd53fa269c39acad19bdf8870ef8b002f5b64842028",
+    "manifest.json": "46e1acb807dd622c0e46b68b68c28160ea5ef26b2d3a4f2797eedb9af0f0c424",
+    "policy.json": "a8471cecc8d551c142435bb8ad95750a0af0264f8460753fcf4286e28b9d7d80",
+    "provenance.json": "3047420c569614105865ffc9c70d72b6b77e754721d1db80bffbee6d68480ef3",
+    "run_manifest.json": "66f52c9fe49a11486f67236b0f5e61e21657a03371c1fd95c678db646a81b3f6"
+  },
+  "artifacts/gen2/agent-process-containment-docker": {
+    "activation_manifest.json": "6c0079033dc39d5695b0a941bc6bd9ebb15c6a9fb46fb533935b2fee78130c8f",
+    "events.jsonl": "20dd17db22379b0eac17bf1e3bf4af2e290a38a8f8a223262cf2f603e0cec00b",
+    "keys.json": "569a4723fc19e176363f858800a7465c1f573604abcac901daeb3c1f966b3bf7",
+    "manifest.json": "1d7bafad25656a0a0c74b30854d5c70c94316e2256ab4b4040281d2f5298c71f",
+    "policy.json": "048b37bb809b60d938b1f1160f781d9d6024c33239961419d8d6eb6f192a1d06",
+    "provenance.json": "57ce035b9a1f1ec82fc16dd3f4726c9fcdad86f4bd606546645fc1798c026f83",
+    "run_manifest.json": "9b82870a5ed234bdcdbacfc0f0c6bc1a4e0cf2d8f5b37fd4c184e325bc84380c"
+  },
+  "artifacts/gen2/agent-process-containment-docker-userns-remap": {
+    "activation_manifest.json": "1a28b6ba5196f4bda246d4c11a77a4311bea3ab5361521516f125c316c5e1aba",
+    "events.jsonl": "36f1be2d2cb7d791b3877caca34512c1c48b970fd4a82a99a7f66eb7737d525b",
+    "keys.json": "98caf14aa4790ae23e2bd7b633972b63eab32548d5a44274aafea5d66018dbf7",
+    "manifest.json": "1b36f5a1f1cde4fb6ce6c940d84c494d12cddd27e1f604a82e3bf9341b271c8b",
+    "policy.json": "cece00a29db0b759fcb656843bc7336ce6c315d496fcb0e22825500a9042e4e2",
+    "provenance.json": "23483667de6ecc776fcf6d431ed7d50f40d2d992a369eab333acc8311b8cf2ab",
+    "run_manifest.json": "2c4fa96eca3663bec0883d488d7d5a58cb70560b343bd8387022ac4247472b92"
+  },
+  "artifacts/gen2/agent-process-containment-podman": {
+    "activation_manifest.json": "092c643609dd4ba59f07712793f76bce1f7eb8a133304c5fbf7e1dc82b1dee0d",
+    "events.jsonl": "7c25ca741460f1c0920c0547f2426a2f68dcf5fe876061c52f9b2817f91916d2",
+    "keys.json": "ba5f14f568ec2dd1ebe034c480e835923641a608488c6a4febf753246852a5ea",
+    "manifest.json": "80120d7a4f9f8796808eaf737dc0bcbccb6a5a88b2d3feb09bf508514595491d",
+    "policy.json": "bf6cdd936700ce5089164147c5b780866d3c49150bd4147ca55eeb3483784c27",
+    "provenance.json": "d463c2d4fcf37dc665d78d3531564335ffb58c160284ec811d749520ab1f5fbb",
+    "run_manifest.json": "44268a6b3e25990a96eb4758d031cf09b644b71c79a1f8c960850be37e175c5a"
+  }
+}
