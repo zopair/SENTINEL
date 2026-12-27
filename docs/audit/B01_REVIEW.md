@@ -114,9 +114,26 @@ The run after the fix, `run-live-2-2`, backend bubblewrap, one read in the scena
 
 tests/test_live_observations.py::test_a_live_two_point_two_run_records_an_authorisation_and_no_effect now pins this run: the type present, read_effect absent, the decision and request recorded, the six observation fields present, the execution gap stated, and the bundle proven.
 
-## 7. What this review does not cover
+## 7. What CI does and does not exercise
 
-- No CI run exists for this change set yet.
+The change set is green in CI (run 52162473254, head db0174ba: 7 jobs success, 2 skipped). One finding belongs with that verdict.
+
+The containment jobs verify the bundle they produce with the first verifier: scripts/verify_gen2_bundle.py:17 imports `from sentinel.containment.verifier import verify_bundle`. The corrected verifier is not in that path. Reproduced locally with the job's own command:
+
+    python -m sentinel.cli agent-containment --scenario all --output-dir /tmp/ci2 --force       --gen2-output-dir /tmp/ci2gen2          # exit 0
+    schema: ['2.1']
+    mediated_effect read_dataset executed= False
+    read_effect     read_dataset allowed=  True
+    python scripts/verify_gen2_bundle.py --bundle-dir /tmp/ci2gen2 --allow-unanchored
+      exit 0, verdict proven
+
+So a freshly produced 2.1 bundle does carry the defect, the first verifier still calls it proven, and the containment jobs say nothing about the corrected verifier. In CI the corrected verifier meets a real 2.1 bundle only through the tests job, in tests/test_live_observations.py.
+
+Proposed follow-up, not done here because it is a workflow change: add a second verification step to each containment job that runs verifier_v2 on the same freshly produced bundle and records its verdict beside the first, so the divergence is visible where the evidence is produced.
+
+## 8. What this review does not cover
+
+- No CI run of the corrected verifier on a real bundle produced by a containment job exists; see section 7.
 - The 2.1 verdict change is reviewed in `docs/audit/VERDICT_CHANGE_B01.md`; this report does not re-derive it.
 - The six tests exercise the verifier and the schema. They do not exercise a real sandboxed run at 2.2: no 2.2 bundle has been produced by the harness end to end in a container, and the first such run will be evidence about the recorder path that these tests only model.
 - No independent party has reviewed this change set. That is the next step in the plan's order.
