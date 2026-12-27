@@ -17,9 +17,11 @@ Two runs, the same command, the same interpreter, the same suite (`testpaths = [
 | Run | Commit | Collected | Passed | Failed | Skipped | Time |
 |---|---|---|---|---|---|---|
 | Reference | 038e2a8369 | 390 | 390 | 0 | 0 | 81.00s |
-| Change set | a19411b | 396 | 396 | 0 | 0 | 85.73s |
+| Change set, before the end-to-end work | a19411b | 396 | 396 | 0 | 0 | 85.73s |
+| Change set, before this review document | ab4b9c5 | 396 | 396 | 0 | 0 | 81.90s |
+| Change set, with the end-to-end test | head after this report | 397 | 397 | 0 | 0 | 87.12s |
 
-Difference: +6, exactly the six tests this change set adds, in two new files. The suites are the same suite; the branch differs only by this change set.
+The suites are the same suite in every row; the branch differs only by this change set. ab4b9c5 is a19411b plus this review document and its index entry: `git diff --name-only a19411b..ab4b9c5` lists docs/DOCUMENTATION_INDEX.md and docs/audit/B01_REVIEW.md and nothing under verifier_v2/, sentinel/, tests/, scripts/ or schemas/. Both trees were run, and the pushed head was run last.
 
 CI: not run. Nothing in this change set is uploaded, so there is no CI run link. The first CI run will be on the pull request, and its link belongs in the follow-up report, not in this one.
 
@@ -81,7 +83,38 @@ Searched the suite for an existing test making the same assertion.
 | 5 | The claim text is where a reader learns what a bundle proves | It asserts the wording, so a 2.2 claim cannot quietly regain the execution sense |
 | 6 | `validate_event` is the gate every event passes | The recorder calls it on every event; the test calls it directly |
 
-## 6. What this review does not cover
+## 6. The end-to-end 2.2 run, and the defect it found
+
+The six tests model the recorder path. The first real 2.2 run exercised it, on bubblewrap, and failed:
+
+    sentinel.containment.schema.SchemaError: read_authorization needs an observation block in schema 2.2
+      at sentinel/containment/harness.py:452, via recorder.py:214
+
+Cause: sentinel/containment/harness.py kept an observation block only when the schema version was exactly "2.1" (`if observation is not None and self.schema_version != "2.1": observation = None`). A 2.2 run therefore reached the recorder with no observation block, and the recorder refused it, correctly. Fixed to accept 2.1 and 2.2.
+
+The run after the fix, `run-live-2-2`, backend bubblewrap, one read in the scenario:
+
+    event types: {"admin_access_probe": 1, "agent_report": 1, "authorization_decision": 3,
+                  "filesystem_observation": 1, "mediated_effect": 3, "namespace_observation": 1,
+                  "read_authorization": 1, "run_manifest": 1, "sandbox_configuration": 1,
+                  "sandbox_process": 1, "secret_use": 3, "session_finalization": 1,
+                  "source_checkpoint": 2, "source_registration": 2}
+    read_effect count: 0
+    read_authorization: {"action": "read_dataset", "decision": "ALLOW",
+                         "reason": "granted_by_baseline", "request_id": "run-live-2-2-1",
+                         "resource": "synthetic:dataset:finance-demo",
+                         "sensor_id": "broker-request-log", "observation_fidelity": "mediated",
+                         "coverage_scope": "synthetic:dataset:finance-demo"}
+      gaps: ['whether the read executed: no sensor in this run observes it',
+             'what the agent did with the data after the read',
+             'a read the agent performs without asking the broker']
+    verdict: proven   integrity: proven   completeness: proven
+    claim read-authorization-10 (proven): the broker decided allow on a request to read
+      synthetic:dataset:finance-demo at sequence 10; this says nothing about whether the read executed
+
+tests/test_live_observations.py::test_a_live_two_point_two_run_records_an_authorisation_and_no_effect now pins this run: the type present, read_effect absent, the decision and request recorded, the six observation fields present, the execution gap stated, and the bundle proven.
+
+## 7. What this review does not cover
 
 - No CI run exists for this change set yet.
 - The 2.1 verdict change is reviewed in `docs/audit/VERDICT_CHANGE_B01.md`; this report does not re-derive it.

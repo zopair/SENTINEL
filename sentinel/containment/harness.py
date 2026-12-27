@@ -208,7 +208,7 @@ class EventRecorder:
     def add(self, source: str, event_type: str, observation: dict[str, Any] | None = None,
             **details: Any) -> None:
         # A 2.0 event has no observation block: those bundles keep the 1.1 rules.
-        if observation is not None and self.schema_version != "2.1":
+        if observation is not None and self.schema_version not in ("2.1", "2.2"):
             observation = None
         if observation is not None:
             details = {**observation, **details}
