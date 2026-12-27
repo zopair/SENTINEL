@@ -241,6 +241,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         and (event.get("details") or {}).get("executed") is True
     }
     limit_problems = []
+    sensor_version_gaps: list[str] = []
     if "2.1" in versions or "2.2" in versions:
         for index, event in enumerate(events, start=1):
             kind = event.get("event_type")
@@ -248,6 +249,15 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
                 continue
             details = event.get("details") or {}
             observation = {field: details.get(field) for field in OBSERVATION}
+            version = observation["sensor_version"]
+            if not isinstance(version, str) or not version.strip() or version.strip() == "unknown":
+                # A gap, not a value: the event does not say which code produced it. It is
+                # reported beside the verdict rather than folded into it, because the claim
+                # the event supports does not rest on the version. New bundles cannot reach
+                # this: the recorder refuses an unresolvable version.
+                sensor_version_gaps.append(
+                    f"event {index}: {kind} records sensor_version {version!r}; the code that "
+                    f"produced it is not documented by the event")
             scope = observation["coverage_scope"]
             if not isinstance(scope, str) or not scope.strip():
                 limit_problems.append(f"event {index}: {kind} has no coverage_scope")
@@ -618,6 +628,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         out.incomplete(f"expected sources never registered: {unregistered}")
 
     result = out.verdict()
+    result["sensor_version_gaps"] = sensor_version_gaps
     result["events"] = len(events)
     result["run_id"] = events[0].get("run_id", "") if events else ""
     result["sources"] = {source: len(rows) for source, rows in per_source.items()}

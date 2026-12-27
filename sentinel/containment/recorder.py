@@ -213,6 +213,14 @@ class EvidenceRecorder:
             if not observation:
                 raise SchemaError(f"{event_type} needs an observation block in schema "
                                   f"{self.schema_version}")
+            version = observation.get("sensor_version")
+            if not isinstance(version, str) or not version.strip() or version.strip() == "unknown":
+                # A version that cannot identify the code is not a version. Refusing it here
+                # is what stops a new bundle from making a claim it cannot support; the
+                # published bundles that carry "unknown" are answered from their provenance
+                # instead, and their bytes are not touched.
+                raise SchemaError(
+                    f"{event_type} needs a resolvable sensor_version, not {version!r}")
             details = {**observation, **details}
         elif observation:
             raise SchemaError("an observation block belongs only to an observation event")

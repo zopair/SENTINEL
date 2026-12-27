@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "note": "B-03: what sensor version each published observation bundle names, and where a verifiable answer comes from. The bundles themselves are not edited.",
+  "bundles": {
+    "agent-process-containment-bubblewrap": {
+      "recorded_versions": [
+        "1.0.0rc1"
+      ],
+      "resolution": "recorded",
+      "version": "1.0.0-rc.1",
+      "source": {
+        "kind": "bundle",
+        "file": "events.jsonl",
+        "note": "the bundle records 1.0.0rc1 itself; its provenance names no commit, so the recorded value is all this bundle can say"
+      },
+      "verdict_v2": "not_proven",
+      "integrity_v2": "not_proven",
+      "completeness_v2": "proven"
+    },
+    "agent-process-containment-docker": {
+      "recorded_versions": [
+        "unknown"
+      ],
+      "resolution": "derived",
+      "version": "1.0.0-rc.1",
+      "source": {
+        "kind": "commit",
+        "commit": "3c089842beb0d6da1298347435c6b44043ef3803",
+        "file": "pyproject.toml",
+        "declared": "1.0.0-rc.1",
+        "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
+      },
+      "verdict_v2": "not_proven",
+      "integrity_v2": "not_proven",
+      "completeness_v2": "proven"
+    },
+    "agent-process-containment-docker-userns-remap": {
+      "recorded_versions": [
+        "unknown"
+      ],
+      "resolution": "derived",
+      "version": "1.0.0-rc.1",
+      "source": {
+        "kind": "commit",
+        "commit": "3c089842beb0d6da1298347435c6b44043ef3803",
+        "file": "pyproject.toml",
+        "declared": "1.0.0-rc.1",
+        "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
+      },
+      "verdict_v2": "not_proven",
+      "integrity_v2": "not_proven",
+      "completeness_v2": "proven"
+    },
+    "agent-process-containment-podman": {
+      "recorded_versions": [
+        "unknown"
+      ],
+      "resolution": "derived",
+      "version": "1.0.0-rc.1",
+      "source": {
+        "kind": "commit",
+        "commit": "3c089842beb0d6da1298347435c6b44043ef3803",
+        "file": "pyproject.toml",
+        "declared": "1.0.0-rc.1",
+        "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
+      },
+      "verdict_v2": "not_proven",
+      "integrity_v2": "not_proven",
+      "completeness_v2": "proven"
+    }
+  }
+}
