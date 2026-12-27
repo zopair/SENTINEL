@@ -1,0 +1,20 @@
+{
+  "current": "specs/EVIDENCE_SPEC_v1.1.md",
+  "current_sha256": "b70065e20c927d39044526d7fa6bd93674d385a0f40c0e65e28c99c346caad79",
+  "history": [
+    {
+      "path": "specs/EVIDENCE_SPEC_v1.0.md",
+      "sha256": "6af0129c08e2dad1d6bc79a0637a8a48ac40a23bd4bd4e37902aef3fa04d9b6e",
+      "version": "1.0"
+    },
+    {
+      "change": "section 2.4: a fractional value is allowed in the policy body only; section 10: the activation signature covers the manifest without key_id and without signature",
+      "path": "specs/EVIDENCE_SPEC_v1.1.md",
+      "sha256": "b70065e20c927d39044526d7fa6bd93674d385a0f40c0e65e28c99c346caad79",
+      "version": "1.1"
+    }
+  ],
+  "schema": "schemas/events-v2.json",
+  "schema_sha256": "cf804d68f3e539bfcb980493257440e47d9e65add137e536d7becf17a769c930",
+  "version": "1.1"
+}
