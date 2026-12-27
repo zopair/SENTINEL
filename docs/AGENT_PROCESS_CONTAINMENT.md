@@ -219,6 +219,25 @@ run also covers file ownership after the remap, administrative-socket access,
 resource limits, fail-closed behaviour, artifact hashes, and the tamper and
 negative-control tests.
 
+Result in CI: this job passes. All eight scenarios pass, the bundle verifies,
+and `peer_uid_matches_the_sandbox_user` passes on the kernel's record of the
+process that connected (host uid 166537, the mapped uid), not on the daemon's
+configuration.
+
+What the remap costs, and what it does not: the container's in-container uid is
+the runner's uid, which the daemon maps onto an unprivileged host uid. The
+supervisor therefore has to hand the 0700 socket directory and the 0600 sockets
+to that mapped uid, discovered from the kernel by having a probe container write
+a file and statting it on the host. Without that handoff the sandbox cannot reach
+its broker: the first attempt failed closed with `PermissionError: [Errno 13]` on
+`broker.sock`, and that failure is recorded in the run history rather than worked
+around. Only the owner changes; no mode is widened.
+
+One difference from the Podman run, stated plainly: to chown those paths the
+supervisor runs as root in this configuration, where the Podman and bubblewrap
+runs have the supervisor at the runner's uid. That is a property of this
+configuration, not of the container, and it is why the two are reported apart.
+
 The two Docker configurations are reported separately, never merged into one
 number, and neither is generalised onto the rootless Podman backend.
 
