@@ -1,6 +1,8 @@
 # Review report: the B-01 change set
 
-Scope: the seven commits on `p1/read-effect-truth`, based on `feature/evidence-v2` (`038e2a8369`), head `a19411b`. This report reviews the change set; it is not a substitute for the external review the plan requires.
+Scope: the twelve commits on `p1/read-effect-truth`, based on `feature/evidence-v2` (`038e2a8369`), head `8f422f8` (the addendum at the end of this report adds a thirteenth, documentation-only commit). This report reviews the change set; it is not a substitute for the external review the plan requires.
+
+The baseline this phase works from is `docs/audit/BASELINE_AUDIT.md` on `audit/baseline-phase-0`, PR #17, head `63d199b1` (CI run 52161727292, success). It is not in this branch's tree, which is why it is cited by pull request and commit rather than by path.
 
 Every number below is copied from a command whose output is quoted next to it. Where a number was not produced by a run, the text says so.
 
@@ -20,10 +22,11 @@ Two runs, the same command, the same interpreter, the same suite (`testpaths = [
 | Change set, before the end-to-end work | a19411b | 396 | 396 | 0 | 0 | 85.73s |
 | Change set, before this review document | ab4b9c5 | 396 | 396 | 0 | 0 | 81.90s |
 | Change set, with the end-to-end test | head after this report | 397 | 397 | 0 | 0 | 87.12s |
+| Change set, at the head this addendum reviews | 8f422f8 | 403 | 403 | 0 | 0 | 85.86s |
 
 The suites are the same suite in every row; the branch differs only by this change set. ab4b9c5 is a19411b plus this review document and its index entry: `git diff --name-only a19411b..ab4b9c5` lists docs/DOCUMENTATION_INDEX.md and docs/audit/B01_REVIEW.md and nothing under verifier_v2/, sentinel/, tests/, scripts/ or schemas/. Both trees were run, and the pushed head was run last.
 
-CI: not run. Nothing in this change set is uploaded, so there is no CI run link. The first CI run will be on the pull request, and its link belongs in the follow-up report, not in this one.
+CI: green. Run 52164036314 at head `8f422f81a506`: 7 jobs success, 1 skipped (`commit-gen2-evidence`), 0 failed, 8 jobs in total. The run for the earlier head `db0174ba` is 52162473254, also 7 success and 1 skipped. (Section 1 of the first version of this report said CI had not run; that was true when it was written and is no longer, and the addendum records the change.)
 
 ## 2. The six tests
 
@@ -116,7 +119,7 @@ tests/test_live_observations.py::test_a_live_two_point_two_run_records_an_author
 
 ## 7. What CI does and does not exercise
 
-The change set is green in CI (run 52162473254, head db0174ba: 7 jobs success, 2 skipped). One finding belongs with that verdict, and it is not comfortable.
+The change set is green in CI (run 52162473254, head db0174ba: 7 jobs success, 1 skipped). One finding belongs with that verdict, and it is not comfortable. (This line first said 2 skipped. The run has 8 jobs: 7 success and 1 skipped. Corrected here and in the addendum.)
 
 **Which script each job runs.** All four containment jobs verify the bundle they produce with the same script, and that script imports the first verifier:
 
@@ -151,9 +154,66 @@ The only place in CI where the second verifier meets a real 2.1 bundle today is 
 
 **Proposed follow-up, not done here.** Add a second verification step to each containment job that runs verifier_v2 on the same freshly produced bundle and records its verdict beside the first, so the divergence is visible where the evidence is produced rather than only in a test. That is a workflow change and is not part of B-01.
 
+**Done at `8f422f8`.** The follow-up proposed above was implemented in the commit that closed this change set: a second step in each of the four containment jobs runs `scripts/verify_gen2_bundle_v2.py` on the same bytes with a per-schema expected verdict, and `tests/test_verify_v2_ci_step.py` pins both directions. CI run 52164036314 shows the step passing in the containment job.
+
 ## 8. What this review does not cover
 
-- No CI run of the corrected verifier on a real bundle produced by a containment job exists; see section 7.
+- A CI run of the corrected verifier on a real bundle produced by a containment job now exists: run 52164036314, the step "Verify the same bundle with the second verifier" in each containment job. What that step asserts is the per-schema expectation, not that every bundle is proven; see section 7 and the addendum.
 - The 2.1 verdict change is reviewed in `docs/audit/VERDICT_CHANGE_B01.md`; this report does not re-derive it.
 - The six tests exercise the verifier and the schema. They do not exercise a real sandboxed run at 2.2: no 2.2 bundle has been produced by the harness end to end in a container, and the first such run will be evidence about the recorder path that these tests only model.
 - No independent party has reviewed this change set. That is the next step in the plan's order.
+
+## Addendum, 2026-12-27: corrections to this report
+
+This addendum is appended rather than edited into the sections above, so a reader can see what
+changed, when, and why. Nothing in the change set itself changed: no code, test, workflow or
+evidence file was touched by the commit that adds this section. The findings, the six tests and
+the verdict record stand.
+
+### What was wrong, and what is right
+
+1. **Scope line.** It said "the seven commits ... head `a19411b`". The change set is twelve
+   commits at head `8f422f8` (this addendum makes thirteen). The line was correct when it was
+   written and was not updated as four more commits landed: `db0174b` (the real 2.2 run and the
+   harness fix it required), `16ddcd1` and `ef86bd6` (which verifier each containment job runs),
+   and `8f422f8` (the second verifier in CI).
+2. **Section 1, "CI: not run".** Wrong at the head this report now covers. The change set is
+   green: run 52164036314 at `8f422f81a506`, 7 jobs success, 1 skipped, 0 failed, 8 jobs in
+   total. The earlier head `db0174ba` ran as 52162473254 with the same shape.
+3. **Section 1 and section 7, "2 skipped".** Wrong. Both runs have 8 jobs: 7 success and 1
+   skipped (`commit-gen2-evidence`). The skipped job is the one that commits evidence back, not
+   a test that was turned off.
+4. **Section 1, the test table.** It stopped at 397. At head `8f422f8` the suite is 403 tests,
+   all passing, measured locally on 2026-12-27 in 85.86s:
+
+       $ /tmp/venv/bin/python -m pytest -o addopts="" -q      # worktree at 8f422f8
+       403 passed in 85.86s (0:01:25)
+
+   That number is locally measured, not read from CI; the CI job runs the same suite and passed.
+5. **Section 7, "Proposed follow-up, not done here".** It was done at `8f422f8`, in the same
+   change set, with `scripts/verify_gen2_bundle_v2.py` and `tests/test_verify_v2_ci_step.py`.
+6. **Section 8, "No CI run of the corrected verifier ... exists".** It exists now: the second
+   verifier runs in every containment job of run 52164036314.
+
+### The baseline this phase works from
+
+`docs/audit/BASELINE_AUDIT.md`, on branch `audit/baseline-phase-0`, PR #17, head `63d199b1`,
+CI run 52161727292 (success). The document is frozen and is not in this branch's tree, so it is
+cited by pull request and commit. B-01 is finding B-01 of that document.
+
+### What was checked before writing this addendum
+
+- The four published bundle fingerprints in `docs/audit/VERDICT_CHANGE_B01.md` were recomputed
+  with `sha256sum`: all eight values (four `events.jsonl`, four `manifest.json`) match the record.
+- The second verifier was run on each published bundle: `not_proven` in all four, naming the
+  unobserved reads at events 10, 28, 62 and 83; the first verifier says `proven`. The "4 of 5"
+  count in the verdict record holds.
+- A freshly produced 2.1 bundle was verified with both scripts: first verifier `proven`, second
+  verifier `not_proven`, and the second script reports
+  `schema 2.1: the second verifier said 'not_proven' as expected`. This is the answer to the
+  question of how a green containment job and a `not_proven` test can both be true: the job's
+  first step runs the first verifier, and the second step's pass condition is per schema version.
+- The verdict record cited `ad15292` as the commit carrying the corrected verifier. That object
+  does not exist in this repository; the commit is `32abc74`, module sha256
+  `095fac19cee1a5e746e30c5f0c10964e86e996238feb95eea4a9ff0d9302f70f`. Corrected there, with the
+  correction stated in place.

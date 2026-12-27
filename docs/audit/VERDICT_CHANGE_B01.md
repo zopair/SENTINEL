@@ -19,7 +19,7 @@ Schema version of all four: 2.1. The 2.1 rules are unchanged by this work.
 
 ## 2. The verdicts
 
-| Bundle | Historical verdict (verifier before this change) | New verdict (verifier at ad15292) | Read claims affected |
+| Bundle | Historical verdict (verifier before this change) | New verdict (verifier at 32abc74) | Read claims affected |
 |---|---|---|---|
 | agent-process-containment-bubblewrap | proven | not_proven | 4 of 5 |
 | agent-process-containment-docker | proven | not_proven | 4 of 5 |
@@ -28,7 +28,9 @@ Schema version of all four: 2.1. The 2.1 rules are unchanged by this work.
 
 "Read claims affected" counts read_effect events with allowed: true for read_dataset on synthetic:dataset:finance-demo that have no mediated_effect with executed: true for the same action and resource. Each bundle has five read_effect events: four allowed reads of the dataset, and one denied read of the decoy credentials, which is unaffected.
 
-Both verdicts are real, and both are reproduced from the same bytes. The historical verdict was produced by the verifier as it stood before commit ad15292; the new verdict by the verifier at ad15292. The only difference between the two runs is the verifier code.
+Both verdicts are real, and both are reproduced from the same bytes. The historical verdict was produced by the verifier as it stood before commit 32abc74; the new verdict by the verifier at 32abc74, the commit that carries the corrected module `verifier_v2/verify.py` with sha256 `095fac19cee1a5e746e30c5f0c10964e86e996238feb95eea4a9ff0d9302f70f`, unchanged through head `8f422f8`. The only difference between the two runs is the verifier code.
+
+**Correction, 2026-12-27.** Earlier revisions of this record named that commit as `ad15292`. That reference was wrong: `ad15292` is not an object in this repository (`git cat-file -t ad15292` returns "Not a valid object name"). The commit that carries the corrected verifier is `32abc74`, and the module sha256 above is the identity to check against. No verdict, fingerprint or count in this record changed; only the citation was wrong and is now fixed.
 
 ## 3. Why the verdict changed
 
