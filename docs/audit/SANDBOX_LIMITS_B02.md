@@ -194,23 +194,33 @@ their bytes; the harness report gains three keys under `sandbox` (`output`, `pro
 
 ## 10. CI
 
-Run 52174759942 at `f85965c9`, 9 jobs: 8 success and 1 skipped (`commit-gen2-evidence`). That
-includes the new `sandbox-limits` job, which runs `tests/test_sandbox_limits.py` on every push and
-pull request, and the four containment jobs, which run the real backends.
+**The run for this head.** Run 52184017694 at `ab42f80b7e389d54c7742a48f77946c07458f651`, 9 jobs:
+8 success and 1 skipped (`commit-gen2-evidence`). It includes the `sandbox-limits` job, which runs
+`tests/test_sandbox_limits.py` on every push and pull request, and the four containment jobs, which
+run the real backends. From that run's job logs: the `tests` job reports `419 passed in 100.92s
+(0:01:40)` and the `sandbox-limits` job reports `16 passed in 10.97s`.
 
-The commits after `f85965c9` add the harness-level tail test and this measurement section. The job
-set does not change with them, and the pull request carries the run for the head it reviews.
+**Historical runs, kept so the record shows how this head was reached.** Run 52174759942 at
+`f85965c9` was the first green run of the job set, before the harness-level tail test and the
+outside-sampled measurement; it is not the run that verifies the final head. Run 52173714301 at
+`70020c58` failed in the new job, and run 52182510030 at `b1cdfb8` failed the memory assertions,
+both for reasons recorded below. Neither is deleted from this record.
 
-The new job failed on its first run, and the reason is kept here rather than dropped: it installed
-only `pytest` and invoked the console script, so the repository root was not on `sys.path` and the
-import of `sentinel` failed before any test ran (`ModuleNotFoundError: No module named 'sentinel'`,
-run 52173714301). The job now installs the project the way the other jobs do and runs
-`python -m pytest`. No test was changed to make the job pass.
+The `sandbox-limits` job failed on its first run: it installed only `pytest` and invoked the
+console script, so the repository root was not on `sys.path` and the import of `sentinel` failed
+before any test ran (`ModuleNotFoundError: No module named 'sentinel'`, run 52173714301). The job
+now installs the project the way the other jobs do and runs `python -m pytest`. No test was changed
+to make the job pass.
+
+The memory assertions then failed once, at 269,672,448 bytes on the runner, because the reader was
+allocating a new 64 KiB object per read; section 3a records the change to a reused buffer and the
+outside-sampled measurement.
 
 ## 11. Links
 
 - Branch: `p2/sandbox-limits`, cut from `bd88fefe`.
 - Pull request: [#19](https://github.com/zopair/SENTINEL/pull/19), against `p1/read-effect-truth`,
   draft, not merged.
-- CI: https://github.com/zopair/SENTINEL/actions/runs/52174759942
+- CI for this head: https://github.com/zopair/SENTINEL/actions/runs/52184017694
+  (head `ab42f80b7e389d54c7742a48f77946c07458f651`)
 - Baseline: PR #17, `63d199b1`.
