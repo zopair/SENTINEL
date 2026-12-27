@@ -1,5 +1,7 @@
 # Owner intellectual property declaration
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 > ## PROPRIETARY OWNERSHIP AND AUTHORIZED USE NOTICE
 >
 > SENTINEL is an original intellectual property project owned by and attributed to:
@@ -20,7 +22,7 @@
 The notice above is a statement of ownership and of the route to authorization. It is not a
 withdrawal of anything already granted: the repository is licensed under MIT, and every right
 that licence has already granted to anyone remains in force for the versions published under
-it. See section 8.
+it. See section 10.
 
 ## 1. Ownership
 
@@ -35,7 +37,7 @@ is **ALY HUSSEIN ZOPAIR (علي حسين زبير)**.
   registration that does not exist.
 * No ownership, authorship or exclusive licence is attributed to any other party, except
   where a specific document in this repository says so. None does, as the record stands.
-* No contributor, co-owner or other rights holder is assumed. Section 6 addresses the one
+* No contributor, co-owner or other rights holder is assumed. Section 8 addresses the one
   place where the word "contributors" appears, and says exactly what the record shows.
 
 This declaration does not reduce the claim to authorship of a few source files. The project is
@@ -46,9 +48,16 @@ are all part of it, and each is tied below to the paths that carry it.
 ## 2. What the declaration covers
 
 Seventeen asset groups, each mapped to files and directories that exist in this repository.
+For each group the register records its **first appearance**: the first commit that recorded
+that path in this repository, with its date. That is the precedence-of-authorship record: it
+shows the work existed here, under the owner's name, from that date, and anyone can check it
+with the repository and `git log`.
 The machine-readable version is
 [OWNER_ASSET_REGISTER.csv](OWNER_ASSET_REGISTER.csv), with the same identifiers, the first
 recorded commit for each group and the supporting evidence.
+There is also a JSON form for tooling, [OWNER_ASSET_REGISTER.json](OWNER_ASSET_REGISTER.json),
+and a fingerprint of this document, [OWNER_DECLARATION_FINGERPRINT.txt](OWNER_DECLARATION_FINGERPRINT.txt),
+with an OpenTimestamps proof beside it.
 There is also a JSON form for tooling, [OWNER_ASSET_REGISTER.json](OWNER_ASSET_REGISTER.json),
 and a fingerprint of this document, [OWNER_DECLARATION_FINGERPRINT.txt](OWNER_DECLARATION_FINGERPRINT.txt),
 with an OpenTimestamps proof beside it.
@@ -158,7 +167,31 @@ a third-party component, standard or platform; any exclusive licence granted to 
 **Not done here:** this declaration creates no waiver, no assignment and no transfer. It
 withdraws nothing. It is a record of ownership, published with the project.
 
-## 5. Commercial licensing contact
+## 5. Rights reserved, silence, and severability
+
+**All rights not expressly granted are reserved.** The repository is licensed under MIT, and
+that licence grants what it grants. Everything it does not expressly grant remains with the
+owner.
+
+**Silence is not a waiver.** The fact that the owner has not exercised a right, has not
+objected to a particular use, or has not mentioned a right in this document is not a waiver of
+that right. A waiver would have to be specific, in writing, and signed by the owner.
+
+**Severability.** If any part of this declaration is found invalid or unenforceable, the rest
+of it stands, and the invalid part is read down to the narrowest form that remains valid and
+closest to what it says. No finding against one clause weakens the ownership statement in
+section 1 or the notice at the top of this document.
+
+## 6. Development tooling
+
+The project was developed by **ALY HUSSEIN ZOPAIR** using AI assistants as tools. The direction
+of the work, the specifications, the architecture decisions, the acceptance of each result and
+the selection of what was kept were his. Tools do not take authorship; the creative and
+editorial decisions recorded in this repository, and the responsibility for what it contains,
+are the owner's. This is stated because a reviewer will ask, and because leaving it out would
+imply a working arrangement the record does not support either way.
+
+## 7. Commercial licensing contact
 
 For commercial licensing, partnership, or any use requiring separate authorization, contact
 the rights holder.
@@ -168,7 +201,7 @@ the rights holder.
 This is the address the rights holder publishes for licensing and authorisation enquiries. It
 is the same address in the notice below, in the README, and on the project page.
 
-## 6. The contributors phrase in LICENSE, addressed directly
+## 8. The contributors phrase in LICENSE, addressed directly
 
 `LICENSE` currently reads:
 
@@ -194,7 +227,7 @@ formula, and this declaration states what the record contains. If the owner late
 formula narrowed, that is a deliberate licensing decision for him, taken with advice, recorded
 in [LICENSING_HISTORY.md](LICENSING_HISTORY.md) — not a side effect of this declaration.
 
-## 7. Third-party rights
+## 9. Third-party rights
 
 Four categories are kept apart, deliberately, because conflating them is how a project either
 over-claims or under-claims:
@@ -217,7 +250,7 @@ name such as Docker, Podman, bubblewrap, GitHub, Python or Alpine in a document 
 reference to the technology a result was obtained on; it is not evidence of any ownership of
 this project's original work.
 
-## 8. Relationship with the licence in force
+## 10. Relationship with the licence in force
 
 The repository is licensed under **MIT** ([LICENSE](../../LICENSE)). This declaration does not
 change that, does not add a licence, and does not impose a condition on anyone who has already
@@ -235,7 +268,28 @@ decision for the owner, taken after the comparison in [LICENSING.md](LICENSING.m
 recorded in [LICENSING_HISTORY.md](LICENSING_HISTORY.md). Nothing in this declaration makes
 that decision.
 
-## 9. Record of this declaration
+## 11. Steps that would strengthen the position later
+
+These are steps to consider, not rights this declaration asserts, and nothing here claims they
+have been taken:
+
+1. **Copyright deposit or registration in Egypt.** Protection does not depend on registration,
+   but a deposit or registration with the competent authority creates a dated public record
+   that is easier to produce in a dispute than a repository history. Worth pricing if
+   commercial licensing becomes real.
+2. **A dated, independent timestamp of each release.** The OpenTimestamps proof beside this
+   declaration is a start; extending it to every published release makes precedence easy to
+   demonstrate.
+3. **A contributor agreement before accepting any outside contribution**, so the dual-track
+   option in [LICENSING.md](LICENSING.md) stays open.
+4. **A trademark clearance search and, if it comes back clean, a filing** in the classes that
+   matter, as [TRADEMARK_NOTICE.md](TRADEMARK_NOTICE.md) sets out.
+5. **A written record of the development tooling arrangement**, if a buyer's counsel asks for
+   it, expanding on section 6.
+6. **A legal review of this declaration and the commercial framework** by counsel in the
+   owner's jurisdiction.
+
+## 12. Record of this declaration
 
 * Published on the branch `legal/owner-rights-declaration`, in the repository
   `zopair/SENTINEL`, on 2026-12-27.
