@@ -6,13 +6,17 @@ history.
 
 | Date | Change | Authority | State |
 |---|---|---|---|
-| 2026-12-27 (project start, first commit) | MIT chosen as the project licence; `LICENSE` created naming ALY HUSSEIN ZOPAIR as copyright holder | The copyright holder | In force |
-| 2026-12-27 | MIT declared in the package metadata, `pyproject.toml` `license = "MIT"` | The copyright holder | In force |
-| 2026-12-27 | MIT declared in the citation metadata, `CITATION.cff` `license: MIT` | The copyright holder | In force |
+| 2026-11-04 | MIT chosen as the project licence. `LICENSE` was added in the initial project commits (`cd93791`), naming ALY HUSSEIN ZOPAIR as copyright holder | The copyright holder | In force |
+| 2026-11-04 | MIT declared in the package metadata, `pyproject.toml` (`15d01cd`, `license = "MIT"`) | The copyright holder | In force |
+| 2026-11-04 | MIT declared in the citation metadata, `CITATION.cff` (`7f80e9b`, `license: MIT`) | The copyright holder | In force |
+| 2026-12-26 | `LICENSE` and `CITATION.cff` revised for attribution and release readiness (`26d8463`); the licence itself unchanged | The copyright holder | In force |
 | 2026-12-27 | Licensing strategy review written: MIT against AGPL-3.0-or-later plus a commercial licence against a closed licence, with a recommendation | Prepared for the copyright holder; no decision taken | Proposal only |
 | 2026-12-27 | Commercial licence framework drafted for review | Prepared for the copyright holder; not an offer | Draft only |
 | 2026-12-27 | Trademark position recorded: the name is used as an unregistered mark, no registration claimed | The copyright holder | Recorded |
 | 2026-12-27 | Third-party audit recorded: no runtime dependency, no vendored third-party source | Prepared for the copyright holder | Recorded |
+
+The project's first commit is `4d85bd2`, dated 2026-11-04, so the licence has been MIT since
+the project existed.
 
 ## What has not changed
 

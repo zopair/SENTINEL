@@ -11,7 +11,7 @@ review by a lawyer and by a procurement reviewer. It is not legal advice.
 | Runtime Python dependencies | 0 | Not applicable | None. Nothing copyleft is distributed with the package |
 | Development and test tools | 4 | MIT, MPL-2.0, Apache-2.0 | None: development tools are not distributed with the software |
 | Vendored third-party source | 0 | Not applicable | None |
-| CI actions | 4 | MIT | None |
+| CI actions | 6 distinct, across two workflows | MIT | None |
 | Container base images | 2 files, one base image | Python-2.0 plus the Alpine userland | Distribution of a built image carries the base image's obligations; see section 4 |
 | Published standards referenced | Several | Not software licences | None |
 
@@ -43,13 +43,21 @@ triggered by distributing this project.
 
 ## 3. Continuous integration components
 
-| Component | Licence | Notes |
-|---|---|---|
-| GitHub Actions runner images | GitHub terms, with the included open-source components under their own licences | Build environment only |
-| `actions/checkout` | MIT | Pinned by commit SHA in the workflow |
-| `actions/setup-python` | MIT | Pinned by commit SHA |
-| `actions/upload-artifact` | MIT | Pinned by commit SHA |
-| GitHub's own services | GitHub terms | Not distributed |
+Six distinct actions are used across the two workflows. All are MIT licensed. The three used
+in `tests.yml` are pinned by commit SHA; the four in `pages.yml` are referenced by version tag.
+
+| Workflow | Component | Licence | Notes |
+|---|---|---|---|
+| `tests.yml` | `actions/checkout` | MIT | Pinned by commit SHA |
+| `tests.yml` | `actions/setup-python` | MIT | Pinned by commit SHA |
+| `tests.yml` | `actions/upload-artifact` | MIT | Pinned by commit SHA |
+| `pages.yml` | `actions/checkout` | MIT | Already counted above; used again here |
+| `pages.yml` | `actions/configure-pages` | MIT | Build environment only |
+| `pages.yml` | `actions/deploy-pages` | MIT | Build environment only |
+| `pages.yml` | `actions/upload-pages-artifact` | MIT | Build environment only |
+
+The GitHub Actions runner images and GitHub's own services are used under GitHub's terms;
+they are the build environment and are not distributed with the software.
 
 ## 4. Container base image
 
