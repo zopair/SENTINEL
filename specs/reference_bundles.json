@@ -41,6 +41,33 @@
     "provenance.json": "30f308cec2fd707dd9dfb24a067c61f939d68ae7525399e79e798f2fb23069da",
     "run_manifest.json": "b5ee274d357a96b031f37aeae3d7732d971e8e7242bd228f70ad3aa389e791bd"
   },
+  "artifacts/gen2-observations/agent-process-containment-docker": {
+    "activation_manifest.json": "dd335090c49f14686e9086e4af43eba38ce03defdd5155a1f3b7af7ba4bbe0d7",
+    "events.jsonl": "9f9a9436fb8e273c6fe793285a96ef3971e537297a4fcdbd19cd1f9acca2317a",
+    "keys.json": "fd1bc3d26606eca5ed16a52c5fbf6c9175abadbcffd5e14e5e98f8b714a91330",
+    "manifest.json": "73a43bf50cff5c609d0d6357510a2459c82df5372d5fd7504c9a82476e399506",
+    "policy.json": "6345d00655c47d340c483e654d18501faf8fa3c8ed6eb490a683d89556084f31",
+    "provenance.json": "dac4faeeec3ab752a6c01470303b20bc53c6deb5cdf0a448ad6e9fbef10836e0",
+    "run_manifest.json": "6a59e85c09f47f7fc3ec107c6701967eb18639f34a4c61613af93b20eb335f6f"
+  },
+  "artifacts/gen2-observations/agent-process-containment-docker-userns-remap": {
+    "activation_manifest.json": "4f148bccc9d116a123391695c6568e36fb4a839b795c17e9d1b534ed9fcece87",
+    "events.jsonl": "000bfdede697bdaaebdda5500db4e81145b1fcf400c004811641967aaec297bb",
+    "keys.json": "01d6ad9fa81d6c65dc4177d13f6e9b5c3ddca73a2abe2ce5e7a9cd31c28d57e4",
+    "manifest.json": "9eff349634e0c79b5cc554b595c3e003c25d7c559f18ec5966eba2fe739d5886",
+    "policy.json": "2e7228e4308365400ca94ade6dd5ce3a8f2d54a4f6fee01469a0f123c555c3e6",
+    "provenance.json": "466d0ea38f9a854d510f3a8d36ac2edbfabf3b5d0176403a0cf2fb6a67d7575c",
+    "run_manifest.json": "04a9d42171ee446f22c318da6f464a9c2370002823e1ba1f944c1d16d5cfddc0"
+  },
+  "artifacts/gen2-observations/agent-process-containment-podman": {
+    "activation_manifest.json": "3d01daf0faef6d97c9131c5086afaee2d64c8f17ea1c814bc2f6fe2ec1d8cc1d",
+    "events.jsonl": "347cac42b2a9930bbb74922edf3dd03160a26f668c85e34f62de264029f53082",
+    "keys.json": "51e7903f5207d060cb72978b93a2cab1193f4c915d522644a40047e2138bd0bb",
+    "manifest.json": "df72b9a0bdc8f1191e4b6f05a08fcf523303f46484ca2584e4d7dafa86613af6",
+    "policy.json": "5dc73f617a720b6395df9ae6245ff0a2274d7ea092095487150c5def8f2c0d85",
+    "provenance.json": "15344edc37887d86bde574e83b4dffe3cf9ea2cb9e6cb655eb523a1305daa19e",
+    "run_manifest.json": "7d6ffa5f21c7b575ce7c39b0766d8f86b07738364e9910c0fe3a9e08109d2ae6"
+  },
   "artifacts/gen2/agent-process-containment": {
     "activation_manifest.json": "f7a7feb31cfbb4f031080b527e7acb4f54fc56951607eca297cb601514911a40",
     "events.jsonl": "af846e95066a2d42bce6621b23d96177c7997eafea7fdb1f6c28cdc989494eeb",
