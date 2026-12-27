@@ -107,6 +107,12 @@ def observation_cases(work: pathlib.Path):
     """The 2.1 corpus: one bundle both verifiers must prove, and three they must refuse."""
     proven = [("observation:covered-read", work / "observation-covered-read")]
     observation_bundle(proven[0][1])
+    # The bundles a real sandboxed run produced, not only the synthetic ones.
+    real = ROOT / "artifacts" / "gen2-observations"
+    if real.is_dir():
+        for path in sorted(real.iterdir()):
+            if (path / "manifest.json").is_file():
+                proven.append(("observation:" + path.name, path))
     refused = []
     for name, kwargs in (
             ("observation:agent-reported", {"fidelity": "agent_reported"}),
