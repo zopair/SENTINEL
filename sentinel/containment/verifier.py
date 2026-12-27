@@ -29,6 +29,7 @@ from .activation import SchemaError as _ActivationSchemaError  # noqa: F401  (do
 from .activation import load_manifest, verify_activation
 from .broker import canonical
 from .keys import KeyRing
+from .policy_engine import PolicyError, decide, load_policy
 from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
 from .schema import SchemaError, validate_event, worst_verdict
 
@@ -92,7 +93,8 @@ class _Report:
 
 def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                   supervisor_public_key: bytes, activation_public_key: bytes,
-                  policy: dict[str, Any] | None = None) -> dict[str, Any]:
+                  policy: dict[str, Any] | None = None,
+                  policy_public_key: bytes | None = None) -> dict[str, Any]:
     """Verify one generation-2 bundle and return the verdict it earned."""
     directory = pathlib.Path(directory)
     report = _Report()
@@ -193,6 +195,103 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  else "the expected-source list disagrees with the signed RunSpec")
     if not list_ok:
         report.completeness_problem("expected-source list changed after registration")
+
+    # 4b. the signed policy: verified, pinned, and used to rebuild decisions
+    bundle_policy: dict[str, Any] | None = None
+    policy_key_unverified = False
+    policy_path = directory / "policy.json"
+    if policy_path.is_file():
+        if policy_public_key is None:
+            report.check("policy_signature", False,
+                         "the bundle carries a policy but the verifier was given no policy key")
+            report.integrity_problem("not_proven", "the bundle policy cannot be verified without a policy key")
+        else:
+            try:
+                bundle_policy = load_policy(policy_path.read_text(), public_key=policy_public_key)
+                report.check("policy_signature", True,
+                             "the policy signature and its fingerprint verify")
+            except PolicyError as exc:
+                report.check("policy_signature", False, str(exc))
+                report.integrity_problem("not_proven", str(exc))
+    else:
+        report.check("policy_signature", False, "the bundle carries no policy.json")
+        report.integrity_problem("not_proven", "the bundle carries no signed policy")
+
+    if bundle_policy is not None:
+        binding: list[str] = []
+        if run_spec.get("policy_ref") != bundle_policy["policy_ref"]:
+            binding.append(f"the RunSpec pins {run_spec.get('policy_ref')!r} but the bundle carries "
+                           f"{bundle_policy['policy_ref']!r}")
+        if run_spec.get("policy_fingerprint") != bundle_policy["fingerprint"]:
+            binding.append("the RunSpec's policy fingerprint does not match the policy in the bundle")
+        if policy is not None and canonical(policy) != canonical(bundle_policy):
+            binding.append("the policy supplied to the verifier is not the policy in the bundle")
+        for event in events:
+            if event["event_type"] != "policy_loaded":
+                continue
+            details = event["details"]
+            if details.get("policy_sha256") != bundle_policy["fingerprint"]:
+                binding.append("a policy_loaded event names a different policy fingerprint")
+            if details.get("policy_ref") != bundle_policy["policy_ref"]:
+                binding.append("a policy_loaded event names a different policy_ref")
+            if str(details.get("policy_version")) != str(bundle_policy["version"]):
+                binding.append("a policy_loaded event names a different policy version")
+        report.check("policy_binding", not binding,
+                     "; ".join(sorted(set(binding))[:5]) if binding
+                     else "the RunSpec, the policy_loaded events and the policy agree")
+        if binding:
+            report.integrity_problem("not_proven", "; ".join(sorted(set(binding))[:5]))
+
+        key_id = bundle_policy["key_id"]
+        if keyring.has(key_id):
+            ok, state, reason = keyring.resolve(key_id, 1)
+            report.check("policy_key_state", ok, reason or "the policy key is valid")
+            if not ok:
+                if state == "revoked_compromise":
+                    policy_key_unverified = True
+                else:
+                    report.integrity_problem("not_proven", reason)
+        else:
+            report.check("policy_key_state", True,
+                         "the policy key is the verifier's own trust anchor")
+
+        decision_problems: list[str] = []
+        requests = {event["details"].get("request_id"): event for event in events
+                    if event["event_type"] == "policy_decision_request"}
+        for event in events:
+            if event["event_type"] != "policy_decision_request":
+                continue
+            details = event["details"]
+            computed = decide(bundle_policy, action=str(details.get("action", "")),
+                              resource=str(details.get("resource", "")))
+            request_id = details.get("request_id")
+            if details.get("decision") != computed["decision"]:
+                decision_problems.append(
+                    f"request {request_id}: recorded {details.get('decision')!r}, "
+                    f"the policy says {computed['decision']!r}")
+            elif details.get("reason") != computed["reason"]:
+                decision_problems.append(
+                    f"request {request_id}: recorded reason {details.get('reason')!r} is not the "
+                    f"policy's reason {computed['reason']!r}")
+        for event in events:
+            if event["event_type"] != "authorization_decision":
+                continue
+            details = event["details"]
+            request = requests.get(details.get("request_id"))
+            if request is None:
+                continue
+            if (details.get("decision") != request["details"].get("decision")
+                    or details.get("reason") != request["details"].get("reason")):
+                decision_problems.append(
+                    f"the authorization decision for {details.get('request_id')} disagrees with "
+                    f"the policy decision recorded for it")
+        report.check("policy_decisions", not decision_problems,
+                     "; ".join(decision_problems[:5]) if decision_problems
+                     else "every recorded decision is the decision the policy produces")
+        if decision_problems:
+            report.integrity_problem("not_proven", "; ".join(decision_problems[:5]))
+        if policy_key_unverified:
+            report.integrity_problem("unverified", "the policy key was revoked for compromise")
 
     # 5. registrations
     registrations: dict[str, dict[str, Any]] = {}
