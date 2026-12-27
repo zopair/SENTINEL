@@ -116,20 +116,40 @@ tests/test_live_observations.py::test_a_live_two_point_two_run_records_an_author
 
 ## 7. What CI does and does not exercise
 
-The change set is green in CI (run 52162473254, head db0174ba: 7 jobs success, 2 skipped). One finding belongs with that verdict.
+The change set is green in CI (run 52162473254, head db0174ba: 7 jobs success, 2 skipped). One finding belongs with that verdict, and it is not comfortable.
 
-The containment jobs verify the bundle they produce with the first verifier: scripts/verify_gen2_bundle.py:17 imports `from sentinel.containment.verifier import verify_bundle`. The corrected verifier is not in that path. Reproduced locally with the job's own command:
+**Which script each job runs.** All four containment jobs verify the bundle they produce with the same script, and that script imports the first verifier:
 
-    python -m sentinel.cli agent-containment --scenario all --output-dir /tmp/ci2 --force       --gen2-output-dir /tmp/ci2gen2          # exit 0
-    schema: ['2.1']
+| Job | Step in .github/workflows/tests.yml | Bundle | Verifier imported |
+|---|---|---|---|
+| agent-process-containment | line 177 | artifacts/gen2-observations/agent-process-containment | sentinel.containment.verifier (scripts/verify_gen2_bundle.py:17) |
+| agent-process-containment-podman | line 281 | ...-podman | same |
+| agent-process-containment-docker | line 376 | ...-docker | same |
+| agent-process-containment-docker-userns-remap | line 509 | ...-docker-userns-remap | same |
+
+The script exits 0 only when report["verdict"] == "proven" (scripts/verify_gen2_bundle.py:50), so a green containment job is a statement about the first verifier.
+
+**Local reproduction: the job's own command, one bundle, both verifiers.**
+
+    $ python -m sentinel.cli agent-containment --scenario all --output-dir /tmp/ci2 --force \
+        --gen2-output-dir /tmp/ci2gen2
+    exit 0; schema 2.1
     mediated_effect read_dataset executed= False
     read_effect     read_dataset allowed=  True
-    python scripts/verify_gen2_bundle.py --bundle-dir /tmp/ci2gen2 --allow-unanchored
-      exit 0, verdict proven
 
-So a freshly produced 2.1 bundle does carry the defect, the first verifier still calls it proven, and the containment jobs say nothing about the corrected verifier. In CI the corrected verifier meets a real 2.1 bundle only through the tests job, in tests/test_live_observations.py.
+    $ python scripts/verify_gen2_bundle.py --bundle-dir /tmp/ci2gen2 --allow-unanchored
+    exit 0, verdict proven            # the first verifier, the one the job runs
 
-Proposed follow-up, not done here because it is a workflow change: add a second verification step to each containment job that runs verifier_v2 on the same freshly produced bundle and records its verdict beside the first, so the divergence is visible where the evidence is produced.
+    first verifier  (sentinel.containment.verifier): verdict proven
+    second verifier (verifier_v2):                   verdict not_proven
+      "event 10: the broker allowed a read of 'synthetic:dataset:finance-demo';
+       no observation in this bundle records whether it executed"
+
+**What that means.** The containment jobs are evidence that the pipeline runs end to end and that the first verifier is content with what it produces. They are not evidence about the corrected verifier, which never runs there. A freshly produced 2.1 bundle does carry the defect, the first verifier still calls it proven, and the second refuses it.
+
+The only place in CI where the second verifier meets a real 2.1 bundle today is the tests job, through tests/test_live_observations.py. The only real schema 2.2 bundle in existence was produced locally on bubblewrap during this review; no CI job has produced one.
+
+**Proposed follow-up, not done here.** Add a second verification step to each containment job that runs verifier_v2 on the same freshly produced bundle and records its verdict beside the first, so the divergence is visible where the evidence is produced rather than only in a test. That is a workflow change and is not part of B-01.
 
 ## 8. What this review does not cover
 
