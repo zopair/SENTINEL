@@ -26,6 +26,11 @@
    sign a consistent log, and finalize it. This phase does not detect that.
 2. **Process authenticity.** The fingerprint binds a registration to an observed process,
    not to a known-good binary from a trusted build.
+   The sensor version is a separate question: an event that records `"unknown"` does not say
+   which code produced it. New bundles cannot record an unresolvable version (the recorder
+   refuses it), and the three published bundles that carry `"unknown"` are answered from their
+   provenance in `specs/sensor_version_resolution.json`, not by editing them. See
+   [audit/SENSOR_VERSION_B03.md](audit/SENSOR_VERSION_B03.md).
 3. **Cross-host ordering.** The supervisor's receive order is the official order on one
    host. Distributed ordering is out of scope.
 4. **Content truth.** A signed event says the supervisor recorded it, not that the thing

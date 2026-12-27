@@ -79,3 +79,16 @@ being smoothed over. Each one names its slice and what it means for the claims.
     stdout and the true tail of stderr are kept, the run's own process group is killed on every
     exit path, and a cleanup error is recorded rather than raised. Tests:
     `tests/test_sandbox_limits.py`; report: `docs/audit/SANDBOX_LIMITS_B02.md`.
+
+13. **A placeholder was stored as a sensor version.** *Closed.* `_sensor_version()` returned the
+    string `"unknown"` when the package metadata was not importable, which is the case in the CI
+    jobs that produce the containment proofs from source, and the recorder accepted it as data: 87
+    of the 116 observation events in the four published bundles named no version. The repository
+    also declared two versions at once, `0.1.0` in `sentinel/__init__.py` and `1.0.0-rc.1` in
+    `pyproject.toml`. The version is now declared once and read from the module when metadata is
+    absent, the recorder refuses an unresolvable `sensor_version` in a new bundle, and the verifier
+    reports the gap in the published ones (`sensor_version_gaps`, 29 lines on the docker bundle)
+    without re-grading their verdicts. The three bundles that say `"unknown"` name commit
+    `3c089842`, whose `pyproject.toml` declares `1.0.0-rc.1`; that derivation is recorded in
+    `specs/sensor_version_resolution.json`, and the bundles are not edited. Report:
+    `docs/audit/SENSOR_VERSION_B03.md`.
