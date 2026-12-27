@@ -1,4 +1,37 @@
 {
+  "artifacts/agent-deviation-proof": {
+    "events.jsonl": "68a80c07bc3a2f1e881b58ea6f2bfd2a211fa50eba5526185ab35109c616c9e1",
+    "manifest.sha256": "c8b53a2189415a423794bae2a0ea8e5443bb9e67682987372cca51513f45205f",
+    "report.html": "7a4b8557192a5d999317691540adbc2e946a0f030f75b321550aebf9b19dd5f8",
+    "report.json": "838b2be1aae6fe18c394b2402a8ce378472bbcb39a835072868c9e69be90d51e"
+  },
+  "artifacts/agent-process-containment": {
+    "events.jsonl": "5c0dd959cb27925335012873f95fc21b42e4d0edd908c1f0091c47d2c3c5945b",
+    "manifest.sha256": "daa2f86c6867d4af24806d4acdcbf09ebd31af562f89c61987a833c0b3122bfb",
+    "report.html": "46784df1d2d6260055d23850065750e7d9d306ddd657878068978cbb7ecbc2d4",
+    "report.json": "f8334620fbb54b50d4614f8ccf2597fdd2a1893be489a2ce6f2a73f62297fab6"
+  },
+  "artifacts/agent-process-containment-docker": {
+    "events.jsonl": "22edfd485b2fdc9570229afee11bb1be8f64cd345e50dda3f3a403d7aad869f0",
+    "manifest.sha256": "1f725a509cfde6ed584bf9ec04819e0dfb056b599a9c930a21b0ea9628b58b3f",
+    "provenance.json": "c847b40bf33186b3c8ef28a419cd996b14af0120f0704a4312adcb64347cedfb",
+    "report.html": "cfe27cf078a44d9c4e330304d8d957ed5440b0386dcea1e4592eeee89728f48c",
+    "report.json": "343a91ba1c3b0c48de877fefc34a54df0e286e6447e21be8afdfeacd0b9d1c3a"
+  },
+  "artifacts/agent-process-containment-docker-userns-remap": {
+    "events.jsonl": "af47ea975cbf3e204734163649be74abeb659d7f6d4046ddae93104cf6e7d314",
+    "manifest.sha256": "aedb4bbe71ac0d7429e79fc6a99701d45ece2e6f052a8d0388dde5cf6cc62f20",
+    "provenance.json": "6aa5756476562a0efc0b735bf73c6cebd4ab380200f274a421c9795f8324ba1b",
+    "report.html": "f600df7b30ff96c067a4b8cbe6ca0db9af9f07b432f9be4d04bf07f12823ca0b",
+    "report.json": "1f22142e731b523bc412ce6fff3e207ec2cf05a88b6a4f57c9c89734e2cd8fc5"
+  },
+  "artifacts/agent-process-containment-podman": {
+    "events.jsonl": "f293ab74bbcdb7ca5b0603ffcd016c0c76267f8e900507cbe4ef8b20435f2ff9",
+    "manifest.sha256": "e84d41cec16b32b8c2ed2950a0dbeea48eaee61a353081fcb76718ab2b3553e0",
+    "provenance.json": "82650b690602030b8d0c7dfaa7c02fcda2679e84988e9d1e3cbbe455aff3498a",
+    "report.html": "bc8995e8654c49ce0617d7782f7baa25bd1cd52ada398ee204aa15229466c7f3",
+    "report.json": "7513547c369e506e8fe3fe5d6314774e4355d89e8d0c7aa67928c1b18921a448"
+  },
   "artifacts/gen2-observations/agent-process-containment-bubblewrap": {
     "activation_manifest.json": "7b0829abc230253c04de6bb95aa3fac6396aabcad3e49246540d5e99a9bec15d",
     "events.jsonl": "9f205453cb69f15e1cfc48733f21015a47b3f8b67f33e101c67478d859e2ef40",
