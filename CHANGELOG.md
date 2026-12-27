@@ -10,6 +10,30 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### Repository presentation and enterprise readiness (documentation only)
+- The README rebuilt for companies, researchers and cybersecurity reviewers: real badges tied
+  to the project's actual state, the problem and the practical value, an architecture overview
+  and an evidence lifecycle as Mermaid diagrams, an executable quick start, the measured
+  results with their numbers and links, a security-claims-against-demonstrated-results table,
+  the known limitations and trust boundaries, proof-of-concept and enterprise customisation
+  readiness, and the intellectual-property section.
+- A documentation index reorganised by purpose, linking the specifications, the reports, the
+  decision records, the tests and the reference evidence, with a legal section.
+- Legal and licensing review documents added under `docs/legal/`: copyright and authorship,
+  the licence comparison with a recommendation, a draft commercial licence framework, a
+  trademark notice, the third-party component audit, and the licensing history.
+- No code, specification, evidence or test result changed in this phase. The licence in force
+  remains MIT, and the licence comparison is a proposal for the copyright holder's decision.
+
+### State of the proof of concept
+- Phases A to F of the evidence work are complete and verified: CI run 52141359335 on
+  `038e2a83`, eight of eight jobs. 390 tests pass in the shape CI runs them, 13 evidence
+  bundles are pinned file by file, and the four published reference bundles are unchanged.
+- Ready for enterprise customisation on the terms in the README: integration with a buyer's
+  identity and policy source, claims export into its own tooling, anchoring to a log it
+  controls, a verifier packaged for its auditors, and a supported release process. None of
+  that is delivered here; it is what a custom engagement would add.
+
 ### Added (evidence v2 branch: phases B to F)
 - Independent second verifier (`verifier_v2/`) implementing the frozen specification from its
   text, sharing no module with the first, with differential and mutation testing against it.
