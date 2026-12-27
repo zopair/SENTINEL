@@ -3,9 +3,8 @@ message: "If you use SENTINEL in research, please cite the repository and the ex
 title: "SENTINEL: Adaptive Cyber Deception Research Lab"
 type: software
 authors:
-  - family-names: Zopair
-    given-names: SENTINEL contributors
+  - name: "ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)"
 repository-code: "https://github.com/zopair/SENTINEL"
 url: "https://zopair.github.io/SENTINEL/"
 license: MIT
-version: 0.1.0
+version: 1.0.0-rc.1

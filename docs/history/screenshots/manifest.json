@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "note": "Real captures of live pages, taken with the signed-in browser session. No image here is rendered, reconstructed or edited. Each entry records the page URL, the capture time with its offset, the run or commit it belongs to, what it proves and what it does not.",
+  "captures": [
+    {
+      "file": "docs/assets/run-52040725651-summary.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651",
+      "captured_at": "2026-12-27T03:57:22+02:00",
+      "belongs_to": "run 52040725651, head 637d48e, pull request #12, branch release/poc-v1.0.0",
+      "proves": "All seven jobs completed successfully on the release branch, including agent-process-containment-docker, which previously failed by design; total duration 2m 54s; five artifacts.",
+      "does_not_prove": "That the Docker-without-remap job passed for the right reason; the next captures show the step that decides that.",
+      "sha256": "de38731550b94e693163c448d506b89b0aedad7fc65a2c7baae5b37cd4fcb1dd",
+      "bytes": 118780
+    },
+    {
+      "file": "docs/assets/job-bubblewrap-steps.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651/job/160908987947",
+      "captured_at": "2026-12-27T03:57:24+02:00",
+      "belongs_to": "run 52040725651, job agent-process-containment, head 637d48e",
+      "proves": "The bubblewrap job ran the eight scenarios and then ran the independent verifier step ('Independently verify the evidence bundle') and uploaded the bundle.",
+      "does_not_prove": "The verifier's output text; the step list shows it succeeded, and the verbatim output is in docs/history/local_runs/verifier-bubblewrap.txt.",
+      "sha256": "facab808cd29709a161e6a8677f672a6ce8d05447f79cd7fd914ebcf9f188721",
+      "bytes": 121869
+    },
+    {
+      "file": "docs/assets/job-podman-steps-and-evidence-commit.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651/job/160908987928",
+      "captured_at": "2026-12-27T03:57:27+02:00",
+      "belongs_to": "run 52040725651, job agent-process-containment-podman, head 637d48e",
+      "proves": "The rootless Podman job ran the scenarios, verified the bundle, then checked out the release branch and committed the evidence bundle to it.",
+      "does_not_prove": "The bundle's content; the committed directory capture below shows the files.",
+      "sha256": "77dc9a7ba3255c03cab6bfd4dadcb2659851af3db61680ba4eef94a1059c6dac",
+      "bytes": 132348
+    },
+    {
+      "file": "docs/assets/job-docker-no-remap-expected-failure.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651/job/160908988020",
+      "captured_at": "2026-12-27T03:57:30+02:00",
+      "belongs_to": "run 52040725651, job agent-process-containment-docker, head 637d48e",
+      "proves": "The Docker-without-userns-remap job passed through the step 'Run the eight scenarios and prove the failure is exactly the expected one' (1m 02s) followed by 'Check the bundle manifest independently of the run', and then committed its bundle.",
+      "does_not_prove": "Which criteria failed; that is asserted inside the step by sentinel.containment.expected_failure and is visible in the job log, not in this viewport.",
+      "sha256": "658fd40427972e65634b4311c4061551ab523e70df29208293e4705a2e15c292",
+      "bytes": 135527
+    },
+    {
+      "file": "docs/assets/job-docker-userns-remap-steps.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651/job/160908987960",
+      "captured_at": "2026-12-27T03:57:35+02:00",
+      "belongs_to": "run 52040725651, job agent-process-containment-docker-userns-remap, head 637d48e",
+      "proves": "The userns-remap job enabled the remap, resolved the mapped uid from the kernel, ran the eight scenarios (59s) and verified the bundle. The 'Inspect the sandbox socket directories' step is shown skipped, which is its `if: failure()` behaviour.",
+      "does_not_prove": "The kernel's peer uid value; that appears in the bundle's criterion detail, not on this page.",
+      "sha256": "bba370d16be24839b5d81491ed149e5e9cd0fbc7f899e50adbf4b91352a8c625",
+      "bytes": 136798
+    },
+    {
+      "file": "docs/assets/job-tests-steps.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52040725651/job/160908569041",
+      "captured_at": "2026-12-27T03:57:38+02:00",
+      "belongs_to": "run 52040725651, job tests, head 637d48e",
+      "proves": "The test job ran the unit and property-based tests (58s), the reproducibility check, Bandit and pip-audit, all successful.",
+      "does_not_prove": "Which individual test cases ran; the per-case output is in the job log and in docs/history/local_runs/test-suite.txt.",
+      "sha256": "e4542b4ebb9329fc2afbd03fb22f654e3555d3d478c09ca8ae6facb106c04c13",
+      "bytes": 122949
+    },
+    {
+      "file": "docs/assets/repo-artifacts-tree-committed-bundles.png",
+      "url": "https://github.com/zopair/SENTINEL/tree/release/poc-v1.0.0/artifacts",
+      "captured_at": "2026-12-27T03:57:41+02:00",
+      "belongs_to": "branch release/poc-v1.0.0, commits from run 52040725651 at 637d48e",
+      "proves": "All four containment bundles plus the deviation bundle are in the repository on the release branch, three of them committed by the CI jobs themselves with messages naming the run and the head commit.",
+      "does_not_prove": "That each committed bundle verifies; the manifest and the verify command are the check for that.",
+      "sha256": "db13ab5d7f75effff7207783685fb7e331c6352a70ca36f83ad8fc84da21ae5e",
+      "bytes": 108762
+    },
+    {
+      "file": "docs/assets/repo-podman-bundle-files.png",
+      "url": "https://github.com/zopair/SENTINEL/tree/release/poc-v1.0.0/artifacts/agent-process-containment-podman",
+      "captured_at": "2026-12-27T03:57:43+02:00",
+      "belongs_to": "branch release/poc-v1.0.0, commit by run 52040725651 at 637d48e",
+      "proves": "The committed Podman bundle contains events.jsonl, manifest.sha256, provenance.json, report.html and report.json, all from the same run.",
+      "does_not_prove": "The file contents; the SHA-256 of each file is in provenance.json and manifest.sha256.",
+      "sha256": "31450d0de38606ddce1862cfaffa8c01ef6c6ba38485c1f621b7dc0774cbac04",
+      "bytes": 104798
+    },
+    {
+      "file": "docs/assets/run-52041286571-summary.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52041286571",
+      "captured_at": "2026-12-27T04:04:13+02:00",
+      "belongs_to": "run 52041286571 (head a77e26f), pull request #12, branch release/poc-v1.0.0",
+      "proves": "The newest run on the release branch, with every document, history file and capture present, completed successfully: all seven jobs green, 3m 47s, five artifacts.",
+      "does_not_prove": "That an earlier run passed; three earlier runs failed because a documentation test was committed before the file it requires, and that history is visible on the branch.",
+      "sha256": "10d2d11ff2e73cf42f45480c0a69aa7f1d8c481c68ea2e09d918ea4afb363573",
+      "bytes": 119049
+    },
+    {
+      "file": "docs/assets/job-tests-tamper-cases-1.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52042012175/job/160912690165",
+      "captured_at": "2026-12-27T04:07:54+02:00",
+      "belongs_to": "run 52042012175, job tests, step 'Show every evidence-tamper case rejecting its bundle'",
+      "proves": "The step runs pytest with -o addopts=\"\" so each case is named: the untouched bundle verifies, and deleting a whole scenario, deleting a mandatory event, deleting the agent report, changing the caller identity, flipping a decision, changing an executed artifact hash, deleting a required artifact, adding an unrecorded artifact and reordering events are each reported PASSED (rejected with a reason).",
+      "does_not_prove": "The last two tamper cases and the totals; the next capture shows them.",
+      "sha256": "1956dabfcedd205a44a477abf1735f19fab010e74824da4b84c7e9aa49f4eb18",
+      "bytes": 178652
+    },
+    {
+      "file": "docs/assets/job-tests-tamper-cases-2.png",
+      "url": "https://github.com/zopair/SENTINEL/actions/runs/52042012175/job/160912690165",
+      "captured_at": "2026-12-27T04:07:57+02:00",
+      "belongs_to": "run 52042012175, job tests, same step, scrolled to lines 14-34",
+      "proves": "All twelve tamper cases are named and PASSED: scenario deleted, mandatory event deleted, agent report deleted, caller identity changed, decision flipped, artifact hash changed, artifact deleted, artifact added, events reordered, report edited with a fresh manifest, admin socket probe deleted, namespace data corrupted. The verification tests follow on the same log.",
+      "does_not_prove": "The step's exit status or the total count; both are on the same page above and below the captured region, and the job is green.",
+      "sha256": "5f15ce0af1cac465d657d8e36d90e3a4615ee8eb6de35413a56919d37e3e6d04",
+      "bytes": 206563
+    }
+  ],
+  "not_captured": [
+    {
+      "what": "Local terminal windows for the verifier, the test suite and the negative control",
+      "reason": "This environment has no display and no terminal capture capability, so a terminal image cannot be taken. Substituting a rendered image was refused. The exact commands and their verbatim output are recorded as text in docs/history/local_runs/."
+    },
+    {
+      "what": "Artifacts list on the run page",
+      "reason": "The run page reports five artifacts in its summary (visible in the run capture), but the artifact list itself is below the captured viewport. The durable copy of each bundle is captured in the repository instead."
+    }
+  ]
+}

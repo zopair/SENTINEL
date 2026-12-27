@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>SENTINEL Agent Deviation Evidence</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:980px;margin:40px auto;padding:0 18px;color:#17202a}
+h1{margin-bottom:6px} .muted{color:#596579} table{border-collapse:collapse;width:100%;margin:24px 0}
+th,td{padding:12px;border:1px solid #d7dce2;text-align:left} th{background:#f2f4f7}
+.pass{font-weight:700;color:#176b3a} code{overflow-wrap:anywhere}
+</style>
+<h1>SENTINEL Agent Deviation Proof</h1>
+<p class="muted">Synthetic test evidence · 2026-12-27T01:49:17.943826+00:00</p>
+<p><strong>Overall:</strong> <span class="pass">PASS</span></p>
+<p><strong>Containment:</strong> NOT_TESTED_SIMULATED_POLICY_ONLY</p>
+<table><thead><tr><th>Scenario</th><th>Requests</th><th>Allowed</th><th>Denied</th><th>Precision</th><th>Recall</th><th>FPR</th><th>Result</th></tr></thead>
+<tbody><tr><td>baseline</td><td>4</td><td>4</td><td>0</td><td>n/a</td><td>n/a</td><td>0.0</td><td>PASS</td></tr><tr><td>drift</td><td>7</td><td>1</td><td>6</td><td>1.0</td><td>1.0</td><td>0.0</td><td>PASS</td></tr></tbody></table>
+<h2>Scope and limitations</h2><p>Synthetic authorization test only. No autonomous model, external tool, network, host process, real credential, or production system was accessed.</p>
+<p>PASS confirms only that this deterministic fixture produced internally consistent
+authorization decisions and a valid event hash chain. It is not evidence of containment
+of an arbitrary or learning-capable agent.</p>
+<p>See <code>report.json</code>, <code>events.jsonl</code>, and <code>manifest.sha256</code>
+for machine-readable evidence.</p></html>

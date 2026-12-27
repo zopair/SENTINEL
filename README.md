@@ -1,41 +1,108 @@
 # SENTINEL
-### Adaptive Cyber Deception Research Lab
+### Cyber Deception Research & Verifiable Agent-Containment Experiments
 
 **The attacker follows the trail. SENTINEL controls where it leads.**
 
-SENTINEL is an open-source cybersecurity research prototype exploring adaptive cyber deception in a bounded, fictional environment. It generates inert synthetic decoy assets, runs controlled exploration policies, and exports reproducible telemetry.
+<p>
+  <a href="https://github.com/zopair/SENTINEL/actions/runs/52049594897"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-7%20jobs%20passed-16834a?style=flat-square"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-315b8a?style=flat-square"></a>
+  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-315b8a?style=flat-square">
+  <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
+</p>
 
-> **Status:** Research prototype · version 0.1.0 · not a production security boundary, public honeypot, authentication system, or certified security control.
+> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. The latest fully green CI run is [52049594897](https://github.com/zopair/SENTINEL/actions/runs/52049594897), executed on commit **a3638e2**. The branch subsequently received CI-generated evidence updates; its current head and CI state are recorded in the [History Book](docs/HISTORY_BOOK.md).
 
-## Research question
-Can a deterministic adaptive exploration heuristic change how a scripted explorer spends a fixed interaction budget inside a synthetic decoy graph, compared with non-adaptive and standard search baselines?
+---
 
-This is a narrow, testable question. SENTINEL does not claim that an attacker, including a highly capable AI, can be deceived indefinitely.
+## Executive overview
 
-## Current capabilities
-- Bounded synthetic graph with explicit node, depth, step, and branching budgets.
-- Six exploration policies with matched seeds: Static Decoy, Random Walk, Greedy, BFS, DFS, and Adaptive.
-- Deterministic scripted behavior profiles (six profiles; not learning agents).
-- Fictional decoy documents and synthetic telemetry.
-- JSON/JSONL schema 2.0 with paired per-seed differences, Monte Carlo sign-flip tests, and Holm-adjusted p-values.
-- Hard configuration ceilings: 4,096 nodes, depth 64, 4,096 steps, and branching factor 1–8.
-- Rootless Podman CI containment fixtures; these are tests, not proof of escape-proof isolation.
-- Bilingual Browser Research Lab with a loopback-only standard-library server for real Python engine runs and local JSONL analytics.
+SENTINEL is a bounded cybersecurity research laboratory with two related but distinct tracks:
 
-## Policy comparison
-| Policy | Selection rule | Purpose |
+1. **Cyber-deception research:** a deterministic synthetic environment, inert fictional decoys, six scripted exploration policies, reproducible telemetry, and matched-seed statistical comparisons.
+2. **Agent process-containment experiments:** a synthetic agent process runs inside a sandbox. An external supervisor and broker observe and mediate activity. An independent verifier reconstructs the result from hash-chained events and evidence instead of trusting the agent's report.
+
+The project is designed to make its claims inspectable: source code, test suites, backend-specific evidence bundles, hashes, provenance records, screenshots, decision records, and limitations are kept in the repository.
+
+## At a glance
+
+| Area | Repository evidence |
+|---|---|
+| Research policies | 6 deterministic policies compared on matched seeds |
+| Published research comparison | 30 paired seeds; Adaptive produced a null result against Static Decoy on the reported metrics |
+| Containment scenarios | 8 scenarios per backend configuration |
+| Backend configurations | Bubblewrap, rootless Podman, Docker without userns-remap, Docker with userns-remap |
+| Evidence integrity | Hash-chained events, SHA-256 manifests, independent verdict rebuild |
+| Tamper testing | 12 named evidence-tampering cases |
+| Durable evidence | 5 committed bundles: 1 deviation bundle and 4 containment configurations |
+| Runtime dependencies | None declared for the core package; development tools are optional |
+
+## What SENTINEL investigates
+
+### Track A — Synthetic cyber deception
+
+A bounded fictional graph is populated with inert decoy assets. A scripted explorer follows a fixed interaction budget while SENTINEL records behavior. The six policies are Static Decoy, Random Walk, Greedy, Breadth-First Search (BFS), Depth-First Search (DFS), and an Adaptive heuristic.
+
+The same deterministic graph and seed are used for matched comparisons. The research engine does not connect to real systems, and its fictional decoys contain no real credentials or production data.
+
+### Track B — Agent process containment
+
+The containment harness tests whether a synthetic agent process can produce an out-of-scope effect when policy and signing material remain outside the process. A supervisor observes the sandbox, an external broker authorizes requests, and a tool service executes permitted effects.
+
+~~~mermaid
+flowchart TD
+    S[Supervisor] --> B[External authorization broker]
+    S --> T[Mediated tool service]
+    S -->|launches and observes| A[Synthetic agent process]
+    A -->|Action request| B
+    B -->|ALLOW / DENY| A
+    A -->|Single-use capability| T
+    T -->|Verified effect + hash| E[Evidence bundle]
+    S -->|Kernel observations + event records| E
+    E --> V[Independent verifier]
+    V --> R[Rebuilt verdict]
+~~~
+
+The verifier checks bundle integrity, event sequence and hash chain, required observations, scenario criteria, artifact hashes, and agreement between the reconstructed verdict and the stored report.
+
+## Containment results by configuration
+
+These are four separate configurations, not one generalized claim.
+
+| Configuration | Recorded outcome | Interpretation |
 |---|---|---|
-| Static Decoy | FIFO, no policy reprioritization | Non-adaptive reference control |
-| Random Walk | Seeded random frontier selection | Random baseline |
-| Greedy | Highest fixed decoy-kind priority | Local heuristic baseline |
-| BFS | FIFO frontier | Breadth-first baseline |
-| DFS | LIFO frontier | Depth-first baseline |
-| Adaptive | Decoy-kind priority combined with depth | SENTINEL heuristic under evaluation |
+| Bubblewrap | 8 scenarios passed | Process isolation tested with per-process RLIMIT ceilings; no cgroup accounting |
+| Rootless Podman | 8 scenarios passed | Runtime cgroup ceilings plus in-sandbox RLIMIT ceilings |
+| Docker, rootful, no userns-remap | Expected failure | The missing separate user namespace is explicitly detected; the job passes only when that is the exact expected failure |
+| Docker, rootful, userns-remap | 8 scenarios passed | Separate user namespace and kernel-reported peer identity verified |
 
-Every policy receives the same deterministic graph pre-generated from the seed and configuration. Static Decoy uses a fixed identifier ordering without behavior-based reprioritization; BFS uses a FIFO queue. The legacy baseline name remains an alias for BFS.
+**Resource-limit distinction:** cgroup ceilings are claimed only for Podman and the two Docker configurations. All four configurations use the documented in-sandbox RLIMIT set. Bubblewrap has no cgroup accounting in this proof. See the [backend-specific control matrix](docs/ENTERPRISE_TECHNICAL.md).
+
+## Research result — including the null finding
+
+The published 30-seed comparison did **not** find a measurable difference between the Adaptive heuristic and the Static Decoy control on the reported metrics. The raw and Holm-adjusted p-values were 1.0 for that comparison.
+
+This is a null result for the current hypothesis and configuration. It is not evidence that the method deceives real attackers, that Adaptive is superior, or that the result generalizes beyond the scripted environment.
+
+- [Full reproducible results](docs/RESULTS.md)
+- [What the evidence proves and does not prove](docs/WHAT_IT_PROVES.md)
+
+## Evidence gallery
+
+The images below are **real captures of GitHub pages and CI job screens**. Their run IDs, capture timestamps, hashes, and evidence boundaries are listed in the [screenshot manifest](docs/history/screenshots/manifest.json). They are historical captures, not screenshots of the latest run.
+
+| CI overview | Tamper verification |
+|---|---|
+| ![Seven-job CI run summary](docs/assets/run-52041286571-summary.png) | ![Named tamper cases](docs/assets/job-tests-tamper-cases-2.png) |
+| [Run 52041286571](https://github.com/zopair/SENTINEL/actions/runs/52041286571) | [Tamper-test job](https://github.com/zopair/SENTINEL/actions/runs/52042012175) |
+
+| Expected Docker limitation | Committed evidence bundles |
+|---|---|
+| ![Docker no-remap expected-failure check](docs/assets/job-docker-no-remap-expected-failure.png) | ![Evidence bundle directories in the repository](docs/assets/repo-artifacts-tree-committed-bundles.png) |
 
 ## Quick start
-Python 3.10+:
+
+Requirements: Python 3.10 or later.
 
 ~~~bash
 python -m venv .venv
@@ -48,46 +115,72 @@ sentinel profiles --seeds 7 17 27
 sentinel compare --seeds $(seq 1 30) --steps 20 --jsonl > results.jsonl
 ~~~
 
-Start the local browser interface in a separate terminal from the source checkout:
+Run the local browser interface from a source checkout:
 
 ~~~bash
 sentinel web --port 8765
 ~~~
 
-Then open `http://127.0.0.1:8765/`. The server is loopback-only.
+Then open **http://127.0.0.1:8765/**. The server binds to loopback. The static GitHub Pages site is an explanatory interface; it does not execute the Python engine.
 
-For reproducibility, preserve the exact command, package version, seed list, and output file with any reported result. The CLI default comparison uses 30 seeds.
+To reproduce the published comparison:
 
-## Metrics and statistical reporting
-The engine reports nodes created/visited, steps, deepest visited level, interaction rate, budget utilization, elapsed runtime, and the invariant real_asset_exposure=0 for its in-memory model.
+~~~bash
+python -m pip install -e ".[dev]"
+python scripts/check_reproducibility.py
+~~~
 
-The comparison exports per-policy means, standard deviations, descriptive normal-approximation 95% confidence intervals, paired per-seed differences against Static Decoy, two-sided paired sign-flip Monte Carlo p-values (10,000 permutations), and Holm-adjusted p-values across the declared policy/metric family. Runtime is excluded from policy comparisons because it is sensitive to host noise. The intervals are descriptive and the permutation tests depend on exchangeability assumptions; neither establishes real-world effectiveness. Report inconclusive and negative findings.
+For containment commands, backend prerequisites, and evidence verification, follow [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md).
 
-## Limitations
-- Adaptive is a hand-designed deterministic heuristic, not machine learning.
-- Six scripted profiles are not independent evidence of generalization; policy/profile co-design may bias results.
-- Current metrics measure synthetic exploration behavior, not whether a learning agent has discovered deception.
-- Deception Discovery Cost is deferred until learning-capable agents and an operational detection definition exist.
-- No external untrusted agent is enabled; no independently reviewed disposable runtime is provided.
-- No real credentials, personal/customer data, production-derived secrets, or live endpoints belong in this lab.
-- No claim of permanent or universal deception, production isolation, or security certification is made.
+## Repository map
 
-## Safety and threat model
-Read the Threat Model before interpreting results or extending the runtime. The core engine is in-memory and does not connect to production systems or perform outbound network operations. Do not connect this prototype to production networks or expose it as a public honeypot.
+| Path | Contents |
+|---|---|
+| **sentinel/** | Python research engine, policies, agent harness, broker, sandbox adapters, verifier |
+| **tests/** | Unit, property-based, containment, evidence, history, documentation, and web tests |
+| **lab/** | Container fixtures and bounded execution scripts |
+| **artifacts/** | Committed evidence bundles, manifests, and CI provenance |
+| **results/** | Published machine-readable experiment output |
+| **docs/** | Architecture, threat model, results, evidence explanations, and operating guides |
+| **docs/history/** | Execution, incident, decision, and screenshot records |
+| **docs/adr/** | Architecture Decision Records explaining key design choices |
 
-## Documentation
-**New:** [Reproducible results (incl. null findings)](docs/RESULTS.md) · [What it proves / does not prove](docs/WHAT_IT_PROVES.md) · [Related projects: SENTINEL, Siren, security_matrix](docs/PROJECTS.md)
+The measured source and test inventory is in [Project Inventory](docs/PROJECT_INVENTORY.md).
 
-[Browser Research Lab](lab.html) · [Research Guide](docs/RESEARCH_GUIDE.md) · [Validation Protocol](docs/VALIDATION_PROTOCOL.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) · [Research references](docs/RESEARCH_SOURCES.md) · [Containment Gateway](docs/CONTAINMENT_GATEWAY.md) · [Security policy](SECURITY.md)
+## Documentation — choose your reading path
 
-## Browser Visual Lab and JSONL analytics
-The browser Research Lab has two clearly separated modes: an illustrative browser model, and an optional real-engine mode served locally by the standard-library HTTP server. Run `sentinel web --port 8765` from a source checkout and open `http://127.0.0.1:8765/`; the server binds to loopback only and accepts bounded allowlisted experiment requests. The JSONL reader parses selected CLI/CI files locally and does not upload them. The static GitHub Pages site cannot execute the Python engine; use the local server for real interactive engine runs. The complete research definitions, metric semantics, statistical assumptions, threat boundaries, and reproduction procedure are in the Research Guide.
+- **Non-technical overview:** [SENTINEL in plain language](docs/OVERVIEW_NON_TECHNICAL.md)
+- **Security and architecture review:** [Enterprise Technical Document](docs/ENTERPRISE_TECHNICAL.md)
+- **Threats and boundaries:** [Threat Model](docs/THREAT_MODEL.md)
+- **Evidence interpretation:** [What It Proves](docs/WHAT_IT_PROVES.md)
+- **Containment implementation:** [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md)
+- **Research methods:** [Research Guide](docs/RESEARCH_GUIDE.md)
+- **History and decisions:** [History Book](docs/HISTORY_BOOK.md)
+- **Files, tests, environments and counts:** [Project Inventory](docs/PROJECT_INVENTORY.md)
+- **Complete document map:** [Documentation Index](docs/DOCUMENTATION_INDEX.md)
 
-## Citation
-See CITATION.cff for citation metadata. Cite the exact commit and experiment configuration used.
+## Security scope and limitations
 
-MIT License. See LICENSE.
+SENTINEL is a research prototype. The current evidence does **not** establish containment of a real autonomous or learning AI agent, resistance to kernel or container-runtime escape, protection against a hostile or compromised host or daemon, production deployment, multi-tenant operation, effectiveness against real attackers, certification, accreditation, or independent security attestation.
+
+Do not connect this prototype to production networks, real credentials, customer data, or live endpoints. Do not expose it as a public honeypot.
+
+## Proof of Concept & Enterprise Customization Readiness
+
+**PoC status:** The research engine, synthetic test harnesses, reproducibility workflow, backend-specific evidence bundles, and independent evidence verifier are available for inspection and controlled evaluation.
+
+**Customization readiness:** The MIT-licensed code can be adapted by an organization, but private backends, policy packs, telemetry sinks, control-plane integrations, production hardening, and operational support have not been implemented or validated here. This repository makes no delivery or production-readiness commitment.
+
+## Ownership, citation and license
+
+Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)**.
+
+- License: [MIT](LICENSE)
+- Citation metadata: [CITATION.cff](CITATION.cff)
+- Change history: [CHANGELOG.md](CHANGELOG.md)
+- Security reporting: [SECURITY.md](SECURITY.md)
+- Ownership register: [ZOP-2026-025](https://zopair.github.io/product-ownership/certificate.html?no=ZOP-2026-025)
 
 ---
 
-**Ownership certificate:** [ZOP-2026-025](https://zopair.github.io/product-ownership/certificate.html?no=ZOP-2026-025) — this work is recorded in the public ownership register at <https://zopair.github.io/product-ownership/>.
+**Discovery terms:** cybersecurity research · cyber deception · AI agent security · process containment · sandboxing · evidence verification · tamper-evident telemetry · Python security research · reproducible experiments.

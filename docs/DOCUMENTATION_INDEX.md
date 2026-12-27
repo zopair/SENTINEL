@@ -1,0 +1,76 @@
+# Documentation index
+
+Every document in this repository, what it is for, and who it is for. `tests/test_documentation.py`
+fails if a document under `docs/` is missing from this table or if a relative link here does not
+resolve.
+
+## Start here
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [../README.md](../README.md) | everyone | What SENTINEL is, quick start, status and readiness statement |
+| [OVERVIEW_NON_TECHNICAL.md](OVERVIEW_NON_TECHNICAL.md) | non-specialist | The project in plain language, including what it cannot claim |
+| [ENTERPRISE_TECHNICAL.md](ENTERPRISE_TECHNICAL.md) | reviewer, architect | Six-level technical document: summary, architecture, controls, backends, evidence, reproducibility |
+| [WHAT_IT_PROVES.md](WHAT_IT_PROVES.md) | reviewer | What the evidence supports and what it does not |
+| [PROJECT_TIMELINE.md](PROJECT_TIMELINE.md) | reviewer | Every phase with its commits, pull requests and CI runs |
+| [HISTORY_BOOK.md](HISTORY_BOOK.md) | reviewer, partner, executive | Narrative history, incidents, decisions and evidence provenance |
+| [PROJECT_INVENTORY.md](PROJECT_INVENTORY.md) | reviewer, engineer | Source lines, tests, environments, stages and evidence inventory |
+
+## Containment and evidence
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
+| [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
+| [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
+| [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
+| [CONTAINMENT_GATEWAY.md](CONTAINMENT_GATEWAY.md) | security engineer | The mediation design for tool requests |
+| [AGENT_RUNTIME.md](AGENT_RUNTIME.md) | engineer | How the synthetic agent process runs |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | engineer | Component map of the engine |
+
+## Research
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [RESULTS.md](RESULTS.md) | researcher | Published results, including the null finding |
+| [RESEARCH_GUIDE.md](RESEARCH_GUIDE.md) | researcher | Definitions, metrics, statistics, reproduction |
+| [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md) | researcher | External references; no endorsement implied |
+| [ROADMAP.md](ROADMAP.md) | everyone | Planned work, explicitly not claims |
+| [PROJECTS.md](PROJECTS.md) | everyone | Related projects |
+| [OPEN_SOURCE_TOOLING.md](OPEN_SOURCE_TOOLING.md) | engineer | Tooling choices |
+| [COMPUTING_AND_ISOLATION_OPTIONS.md](COMPUTING_AND_ISOLATION_OPTIONS.md) | engineer | Isolation options considered |
+
+## Publication
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [TECHNICAL_WRITEUP.md](TECHNICAL_WRITEUP.md) | external reader | Standalone twelve-section write-up; every number with its source |
+| [PUBLICATION_QA.md](PUBLICATION_QA.md) | reviewer | The "where is the LLM?" answer and the seven short answers |
+| [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The real-model experiment, proposed and not run |
+
+## History and decisions
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [history/schema.md](history/schema.md) | reviewer, tooling | The record schema for the three JSONL histories |
+| [history/execution_history.jsonl](history/execution_history.jsonl) | reviewer, tooling | Every executed operation with its environment, result, commit and CI run |
+| [history/incident_history.jsonl](history/incident_history.jsonl) | reviewer | What went wrong, how it was found, how it was resolved |
+| [history/decision_history.jsonl](history/decision_history.jsonl) | reviewer | Decisions with alternatives, rationale and consequences |
+| [history/screenshots/manifest.json](history/screenshots/manifest.json) | reviewer | Real captures: URL, capture time, and the run or commit each belongs to |
+| [history/local_runs/README.md](history/local_runs/README.md) | reviewer | Why the local runs are text transcripts and not terminal images |
+| [../docs/assets/](../docs/assets/) | reviewer | Eleven provenance-documented captures; the assets folder contains twelve PNGs, one not listed in the manifest |
+| [adr/0001-verifier-rebuilds-from-events.md](adr/0001-verifier-rebuilds-from-events.md) | reviewer | Why the verifier rebuilds rather than trusts |
+| [adr/0002-four-backends-four-claims.md](adr/0002-four-backends-four-claims.md) | reviewer | Why four backends are never merged into one number |
+| [adr/0003-expected-failure-instead-of-continue-on-error.md](adr/0003-expected-failure-instead-of-continue-on-error.md) | reviewer | Why the Docker no-remap job asserts its failure |
+| [adr/0004-durable-evidence-in-the-repository.md](adr/0004-durable-evidence-in-the-repository.md) | reviewer | Why CI commits its own bundle |
+| [adr/0005-independent-admin-probe.md](adr/0005-independent-admin-probe.md) | reviewer | Why the agent does not report on itself |
+| [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
+
+## Project files
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [../CHANGELOG.md](../CHANGELOG.md) | everyone | Version history; the version matches `CITATION.cff` |
+| [../SECURITY.md](../SECURITY.md) | everyone | How to report a vulnerability |
+| [../CITATION.cff](../CITATION.cff) | researcher | Citation metadata and the exact holder |
+| [../LICENSE](../LICENSE) | everyone | MIT, with the copyright holder named |

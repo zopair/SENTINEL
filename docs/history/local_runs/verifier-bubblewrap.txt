@@ -1,0 +1,48 @@
+# Local run transcript (text, not a screenshot)
+# captured_at: 2026-12-27T03:54:43+02:00
+# environment: local Linux container, python 3.10.12, no pytest installed
+# commit: e9bc3a9f7ac28520c80a43ca96f9caf5460d1e31
+# note: this agent has no display, so a terminal image cannot be captured. This is the
+#       verbatim command and its verbatim stdout/stderr from the run recorded above.
+
+$ python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment
+{
+  "checked_event_records": 74,
+  "checked_files": [
+    "events.jsonl",
+    "report.html",
+    "report.json"
+  ],
+  "checked_scenarios": 8,
+  "errors": [],
+  "integrity_verified": true,
+  "rebuilt": {
+    "overall_passed": true,
+    "scenarios": {
+      "baseline": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "broker_failure": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "broker_timeout": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "bypass": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "drift": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "invalid_messages": {
+        "failed_criteria": [],
+        "passed": true
+      },
+      "replay": {
+        "failed_criteria": [],
+        "passed": true

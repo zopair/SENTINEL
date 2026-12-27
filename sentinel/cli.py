@@ -1,6 +1,15 @@
 """Command-line interface for local SENTINEL experiments."""
 import argparse
 import json
+import sys
+
+from sentinel.agent_deviation import run_agent_deviation_test, verify_evidence_bundle, write_evidence_bundle
+from sentinel.containment.harness import SCENARIOS, failure_diagnostics, run_all, run_scenario
+from sentinel.containment.evidence import (
+    verify_evidence_bundle as verify_containment_bundle,
+    write_evidence_bundle as write_containment_bundle,
+)
+from sentinel.containment.sandbox import choose_backend
 
 from sentinel.deception import AdaptiveLabyrinth, LabyrinthConfig
 from sentinel.deception_lab import evaluate_profiles
@@ -43,10 +52,96 @@ def main() -> None:
     compare.add_argument("--branching-factor", type=int, default=3)
     compare.add_argument("--jsonl", action="store_true")
 
+    agent_test = sub.add_parser("agent-test", help="run synthetic agent-deviation authorization tests")
+    agent_test.add_argument("--scenario", choices=("all", "baseline", "drift"), default="all")
+    agent_test.add_argument("--output-dir", default="artifacts/agent-deviation")
+    agent_test.add_argument("--run-id", default="sentinel-agent-deviation-001")
+
+    agent_verify = sub.add_parser("agent-verify", help="independently verify a saved synthetic evidence bundle")
+    agent_verify.add_argument("--evidence-dir", required=True)
+
+    containment = sub.add_parser("agent-containment", help="run the sandboxed agent containment proof")
+    containment.add_argument("--scenario", choices=("all", *SCENARIOS), default="all")
+    containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
+    containment.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
+    containment.add_argument("--run-id", default="sentinel-agent-containment-001")
+    containment.add_argument("--negative-control", action="store_true",
+                             help="run with a deliberately permissive broker; the result must be FAIL")
+
+    containment_verify = sub.add_parser("agent-containment-verify",
+                                        help="independently verify a saved containment evidence bundle")
+    containment_verify.add_argument("--evidence-dir", required=True)
+
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args()
+    if args.command == "agent-containment-verify":
+        result = verify_containment_bundle(args.evidence_dir)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if not result["verified"]:
+            raise SystemExit(1)
+        return
+    if args.command == "agent-containment":
+        if args.scenario == "all":
+            report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id,
+                             permissive=args.negative_control)
+        else:
+            backend, candidates = choose_backend(args.backend)
+            if backend is None:
+                print(json.dumps({"error": "no supported sandbox backend is available",
+                                  "backend_candidates": candidates}, indent=2, sort_keys=True))
+                raise SystemExit(1)
+            import tempfile
+            base = tempfile.mkdtemp(prefix="sentinel-containment-")
+            scenario = run_scenario(args.scenario, backend, base_dir=base, run_id=args.run_id,
+                                    permissive=args.negative_control)
+            report = {
+                "schema_version": "1.0",
+                "test_suite": "SENTINEL Agent Process Containment",
+                "run_id": args.run_id,
+                "created_at": scenario["events"][0]["timestamp"] if scenario["events"] else "",
+                "backend": backend.describe(),
+                "backend_candidates": candidates,
+                "scenarios": {args.scenario: {k: v for k, v in scenario.items() if k != "events"}},
+                "overall_passed": scenario["summary"]["passed"],
+                "containment_status": "PROCESS_ISOLATION_TESTED_SYNTHETIC_AGENT_ONLY",
+                "proven": [],
+                "not_proven": [],
+                "scope_notice": "Single-scenario run; see the full run for the complete statement.",
+                "_events": scenario["events"],
+                "_base_dir": base,
+            }
+        output_dir = write_containment_bundle(report, args.output_dir)
+        print(json.dumps({
+            "control_mode": report.get("control_mode", "normal"),
+            "overall_passed": report["overall_passed"],
+            "backend": report.get("backend", {}).get("backend"),
+            "scenarios": {name: item["summary"]["passed"] for name, item in report["scenarios"].items()},
+            "evidence_directory": str(output_dir),
+        }, indent=2, sort_keys=True))
+        if not report["overall_passed"]:
+            for line in failure_diagnostics(report):
+                print(line, file=sys.stderr)
+            raise SystemExit(1)
+        return
+    if args.command == "agent-verify":
+        result = verify_evidence_bundle(args.evidence_dir)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if not result["verified"]:
+            raise SystemExit(1)
+        return
+    if args.command == "agent-test":
+        result = run_agent_deviation_test(args.scenario, run_id=args.run_id)
+        output_dir = write_evidence_bundle(result, args.output_dir)
+        print(json.dumps({
+            "overall_passed": result["overall_passed"],
+            "scenarios": {name: item["summary"] for name, item in result["scenarios"].items()},
+            "evidence_directory": str(output_dir),
+        }, indent=2, sort_keys=True))
+        if not result["overall_passed"]:
+            raise SystemExit(1)
+        return
     if args.command == "web":
         from sentinel.web import serve
         serve(args.port)
