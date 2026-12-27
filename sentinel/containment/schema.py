@@ -16,6 +16,10 @@ from __future__ import annotations
 from typing import Any
 
 EVENT_SCHEMA_VERSION = "2.0"
+#: The next schema version: read_effect and secret_use activated, and every
+#: observation event carrying the fields that say how it was made and what it covers.
+EVENT_SCHEMA_VERSION_21 = "2.1"
+SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21)
 ACTIVATION_SCHEMA_VERSION = "1"
 
 #: The closed verdict vocabulary. Nothing else may appear in a report.
@@ -116,6 +120,13 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
 DYNAMIC_SOURCE_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items()
                                    if spec["source"] == "*")
 
+#: The types whose details must carry the observation fields in schema 2.1.
+OBSERVATION_EVENT_TYPES = ("namespace_observation", "filesystem_observation",
+                           "identity_observation", "read_effect", "secret_use")
+
+#: In 2.1 everything but delegation_grant is activated.
+ACTIVATED_EVENT_TYPES_21 = tuple(name for name in EVENT_SCHEMAS if name != "delegation_grant")
+
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
 ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if not spec.get("reserved"))
 
@@ -134,12 +145,23 @@ def _check_type(value: Any, expected: type, where: str) -> None:
                           f"found {type(value).__name__}")
 
 
-def validate_event(event: dict[str, Any]) -> dict[str, Any]:
-    """Validate one event against the frozen schema. Returns the event unchanged."""
+def validate_event(event: dict[str, Any], *,
+                   schema_version: str | None = None) -> dict[str, Any]:
+    """Validate one event against the frozen schema. Returns the event unchanged.
+
+    Two versions are live. A 2.0 event is judged by the 1.1 rules it was written
+    under, so the four published reference bundles keep verifying. A 2.1 event is
+    judged by the 1.2 rules: read_effect and secret_use are activated, and an
+    observation event must say how it was made and what it covered.
+    """
     if not isinstance(event, dict):
         raise SchemaError("an event must be a JSON object")
-    if event.get("schema_version") != EVENT_SCHEMA_VERSION:
-        raise SchemaError(f"schema_version: expected {EVENT_SCHEMA_VERSION!r}, "
+    version = schema_version or event.get("schema_version")
+    if version not in SCHEMA_VERSIONS:
+        raise SchemaError(f"schema_version: expected one of {SCHEMA_VERSIONS!r}, "
+                          f"found {version!r}")
+    if event.get("schema_version") != version:
+        raise SchemaError(f"schema_version: expected {version!r}, "
                           f"found {event.get('schema_version')!r}")
     allowed = set(ENVELOPE_FIELDS) | set(OPTIONAL_ENVELOPE_FIELDS)
     for field in sorted(set(event) - allowed):
@@ -153,12 +175,13 @@ def validate_event(event: dict[str, Any]) -> dict[str, Any]:
             _check_type(event[field], kind, field)
 
     event_type = event["event_type"]
-    if event_type in RESERVED_EVENT_TYPES:
+    reserved = RESERVED_EVENT_TYPES if version == EVENT_SCHEMA_VERSION else ("delegation_grant",)
+    if event_type in reserved:
         raise SchemaError(f"event_type {event_type!r} is reserved: it is defined in schema "
-                          f"{EVENT_SCHEMA_VERSION} but not activated for this release")
+                          f"{version} but not activated for this release")
     spec = EVENT_SCHEMAS.get(event_type)
     if spec is None:
-        raise SchemaError(f"event_type {event_type!r} is not part of schema {EVENT_SCHEMA_VERSION}")
+        raise SchemaError(f"event_type {event_type!r} is not part of schema {version}")
     if spec["source"] == "*":
         if not isinstance(event["source"], str) or not event["source"].strip():
             raise SchemaError(f"source: {event_type!r} must name the source that emitted it")
@@ -168,7 +191,9 @@ def validate_event(event: dict[str, Any]) -> dict[str, Any]:
                           f"found {event['source']!r}")
 
     details = event["details"]
-    required = spec["details"]
+    required = dict(spec["details"])
+    if version == EVENT_SCHEMA_VERSION_21 and event_type in OBSERVATION_EVENT_TYPES:
+        required.update(OBSERVATION_FIELDS)
     for field in sorted(set(details) - set(required)):
         raise SchemaError(f"details: unexpected field {field!r} for {event_type!r}")
     for field, kind in required.items():

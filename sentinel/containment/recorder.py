@@ -31,7 +31,8 @@ from typing import Any
 from . import crypto
 from .broker import canonical
 from .keys import key_id_for
-from .schema import EVENT_SCHEMA_VERSION, validate_event
+from .schema import (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21,
+                     OBSERVATION_EVENT_TYPES, SchemaError, validate_event)
 
 GENESIS_HASH = "0" * 64
 SUPERVISOR = "supervisor"
@@ -87,8 +88,10 @@ class EvidenceRecorder:
     """Writes a generation-2 evidence log."""
 
     def __init__(self, run_id: str, *, supervisor_secret: bytes, supervisor_key_id: str,
-                 run_spec: RunSpec, started_at: str | None = None) -> None:
+                 run_spec: RunSpec, started_at: str | None = None,
+                 schema_version: str = EVENT_SCHEMA_VERSION) -> None:
         self.run_id = run_id
+        self.schema_version = schema_version
         self.run_spec = run_spec
         self.started_at = started_at or _now()
         self.events: list[dict[str, Any]] = []
@@ -117,7 +120,7 @@ class EvidenceRecorder:
         self._sequence += 1
         counter = self._counters.get(source, 0) + 1
         body = {
-            "schema_version": EVENT_SCHEMA_VERSION,
+            "schema_version": self.schema_version,
             "run_id": self.run_id,
             "sequence": self._sequence,
             "timestamp": _now(),
@@ -128,7 +131,7 @@ class EvidenceRecorder:
             "source_counter": counter,
             "key_id": key_id,
         }
-        validate_event({**body, "event_hash": GENESIS_HASH})
+        validate_event({**body, "event_hash": GENESIS_HASH}, schema_version=self.schema_version)
         event_hash = _sha256(canonical(body))
         event = dict(body)
         event["event_hash"] = event_hash
@@ -193,8 +196,21 @@ class EvidenceRecorder:
     def key_id_for_source(self, source: str) -> str:
         return self._key_ids[source]
 
-    def record(self, source: str, event_type: str, **details: Any) -> dict[str, Any]:
-        """Record one event. ``agent_claim`` is hearsay, signed by the supervisor."""
+    def record(self, source: str, event_type: str,
+               observation: dict[str, Any] | None = None, **details: Any) -> dict[str, Any]:
+        """Record one event. ``agent_claim`` is hearsay, signed by the supervisor.
+
+        In schema 2.1 an observation event must say how it was made and what it
+        covered: the ``observation`` block is merged into its details, and an
+        observation event without one is refused here rather than at verification
+        time, so the recorder cannot write a bundle it cannot justify.
+        """
+        if self.schema_version == EVENT_SCHEMA_VERSION_21 and event_type in OBSERVATION_EVENT_TYPES:
+            if not observation:
+                raise SchemaError(f"{event_type} needs an observation block in schema 2.1")
+            details = {**observation, **details}
+        elif observation:
+            raise SchemaError("an observation block belongs only to an observation event")
         if source == AGENT_CLAIM:
             return self._append(source=AGENT_CLAIM, event_type=event_type, details=details,
                                 secret=self._supervisor_secret, key_id=self._supervisor_key_id)

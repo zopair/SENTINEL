@@ -21,7 +21,7 @@ from typing import Any
 
 from . import crypto
 from .broker import canonical
-from .schema import (
+from .schema import (SCHEMA_VERSIONS, 
     ACTIVATION_SCHEMA_VERSION,
     EVENT_SCHEMA_VERSION,
     RESERVED_EVENT_TYPES,
@@ -76,8 +76,8 @@ def sign_manifest(manifest: dict[str, Any], secret: bytes, *, key_id: str) -> di
     """Validate and sign a manifest with the development signing key."""
     if not isinstance(manifest.get("activation_version"), str) or not manifest["activation_version"]:
         raise SchemaError("activation_version: the manifest needs its own version")
-    if manifest.get("schema_version") != EVENT_SCHEMA_VERSION:
-        raise SchemaError(f"schema_version: expected {EVENT_SCHEMA_VERSION!r}")
+    if manifest.get("schema_version") not in SCHEMA_VERSIONS:
+        raise SchemaError(f"schema_version: expected one of {SCHEMA_VERSIONS!r}")
     _validate_activation_entries(manifest)
     signed = dict(manifest)
     signed["key_id"] = key_id
@@ -90,8 +90,8 @@ def load_manifest(text: str | dict[str, Any], *, public_key: bytes) -> dict[str,
     manifest = json.loads(text) if isinstance(text, str) else dict(text)
     if not isinstance(manifest.get("activation_version"), str) or not manifest["activation_version"]:
         raise SchemaError("activation_version: the manifest needs its own version")
-    if manifest.get("schema_version") != EVENT_SCHEMA_VERSION:
-        raise SchemaError(f"schema_version: expected {EVENT_SCHEMA_VERSION!r}")
+    if manifest.get("schema_version") not in SCHEMA_VERSIONS:
+        raise SchemaError(f"schema_version: expected one of {SCHEMA_VERSIONS!r}")
     signature = manifest.get("signature")
     if not isinstance(signature, str):
         raise SchemaError("signature: the manifest is not signed")

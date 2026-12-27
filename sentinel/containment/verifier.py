@@ -32,13 +32,18 @@ from .broker import canonical
 from .keys import KeyRing
 from .policy_engine import PolicyError, decide, load_policy
 from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
-from .schema import SchemaError, validate_event, worst_verdict
+from .schema import (OBSERVATION_EVENT_TYPES, SchemaError, validate_event,
+                     worst_verdict)
 
 BUNDLE_MANIFEST = "manifest.json"
 
 #: The one accepted time representation. Anything else is a serialization
 #: divergence: two verifiers would hash the same moment differently.
 TIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
+
+
+#: How a fact reached the supervisor. An agent's own account is not a measurement.
+OBSERVATION_FIDELITIES = ("direct", "mediated", "agent_reported")
 
 
 def _sha256(data: bytes) -> str:
@@ -156,6 +161,41 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  else "timestamps use the single canonical form")
     if canonical_problems:
         report.integrity_problem("not_proven", "; ".join(canonical_problems[:5]))
+
+    # 3b. what the observations can support (specification v1.2, section 3.4)
+    observation_problems: list[str] = []
+    if any(event.get("schema_version") == "2.1" for event in events):
+        for event in events:
+            if event.get("event_type") not in OBSERVATION_EVENT_TYPES:
+                continue
+            details = event.get("details") or {}
+            sequence = event.get("sequence")
+            scope = details.get("coverage_scope")
+            if not isinstance(scope, str) or not scope.strip():
+                observation_problems.append(f"event {sequence}: no coverage_scope")
+                continue
+            fidelity = details.get("observation_fidelity")
+            if fidelity not in OBSERVATION_FIDELITIES:
+                observation_problems.append(
+                    f"event {sequence}: {fidelity!r} is not a known observation path")
+            if fidelity == "agent_reported":
+                observation_problems.append(
+                    f"event {sequence}: the agent's account of itself is not independent evidence")
+            if event.get("event_type") == "read_effect":
+                resource = str(details.get("resource", ""))
+                gaps = details.get("coverage_gaps") or []
+                if not resource.startswith(scope):
+                    observation_problems.append(
+                        f"event {sequence}: the read is outside the coverage scope")
+                elif any(isinstance(gap, str) and gap and resource.startswith(gap)
+                         for gap in gaps):
+                    observation_problems.append(
+                        f"event {sequence}: the read falls in a recorded coverage gap")
+    report.check("observation_limits", not observation_problems,
+                 "; ".join(observation_problems[:5]) if observation_problems
+                 else "every observation says what it covered")
+    if observation_problems:
+        report.integrity_problem("not_proven", "; ".join(observation_problems[:5]))
 
     activation_problems: list[str] = []
     activation_path = directory / "activation_manifest.json"
