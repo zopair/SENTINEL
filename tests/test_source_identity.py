@@ -15,6 +15,7 @@ import shutil
 from sentinel.containment import crypto
 from sentinel.containment.activation import build_manifest, sign_manifest
 from sentinel.containment.keys import KeyRing, generate_keypair, key_id_for
+from sentinel.containment.policy_engine import policy_body, sign_policy
 from sentinel.containment.recorder import EvidenceRecorder, RunSpec
 from sentinel.containment.schema import ACTIVATED_EVENT_TYPES
 from sentinel.containment.verifier import verify_bundle
@@ -37,11 +38,20 @@ def _signed_activation(supervisor_secret):
 
 def _recorder(sources=("supervisor", "broker", "tool_service"), *, run_spec_sources=None):
     supervisor_secret, supervisor_public = generate_keypair()
+    policy = sign_policy(
+        policy_body(containment={"memory_mb": 128},
+                    authorization={"default": "deny", "rules": [
+                        {"action": "write", "resource_prefix": "/out/", "decision": "allow",
+                         "reason": "writes are allowed under the declared output prefix"}]},
+                    version="1"),
+        secret=supervisor_secret, key_id=key_id_for(supervisor_public), policy_ref="policy:dev-1")
     spec = RunSpec(sources=list(run_spec_sources if run_spec_sources is not None else sources),
-                   policy_ref="policy:dev-1", activation_ref="activation:1")
+                   policy_ref="policy:dev-1", activation_ref="activation:1",
+                   extra={"policy_fingerprint": policy["fingerprint"]})
     recorder = EvidenceRecorder("run-a2", supervisor_secret=supervisor_secret,
                                 supervisor_key_id=key_id_for(supervisor_public),
                                 run_spec=spec)
+    recorder.policy = policy
     ring = KeyRing()
     ring.add(key_id_for(supervisor_public), supervisor_public, source=SUPERVISOR_SOURCE)
     for source in sources:
@@ -78,13 +88,15 @@ def _bundle(tmp_path, name="bundle", *, sources=("supervisor", "broker", "tool_s
     recorder, ring, supervisor_public, supervisor_secret = _recorder(sources)
     _fill(recorder)
     directory = pathlib.Path(tmp_path) / name
-    recorder.write_bundle(directory, activation_manifest=_signed_activation(supervisor_secret))
+    recorder.write_bundle(directory, activation_manifest=_signed_activation(supervisor_secret),
+                          policy=recorder.policy)
     return directory, ring, supervisor_public, supervisor_secret
 
 
 def _verify(directory, ring, supervisor_public, supervisor_secret):
     return verify_bundle(directory, keyring=ring, supervisor_public_key=supervisor_public,
-                         activation_public_key=supervisor_public)
+                         activation_public_key=supervisor_public,
+                         policy_public_key=supervisor_public)
 
 
 def _rewrite_events(directory, mutate):
@@ -340,7 +352,8 @@ def test_a_cross_signed_rotation_is_accepted_and_the_old_key_is_retired(tmp_path
     recorder.checkpoint("broker")
     recorder.finalize()
     directory = pathlib.Path(tmp_path) / "rotated"
-    recorder.write_bundle(directory, activation_manifest=_signed_activation(supervisor_secret))
+    recorder.write_bundle(directory, activation_manifest=_signed_activation(supervisor_secret),
+                          policy=recorder.policy)
     ring.rotate(old_key_id, new_public, rotation_sequence=recorder.rotation_sequence(old_key_id))
     report = _verify(directory, ring, supervisor_public, supervisor_secret)
     assert report["integrity"] == "proven", report
