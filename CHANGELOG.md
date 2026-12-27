@@ -48,6 +48,12 @@ this branch prepares.
 - `LICENSE` and `CITATION.cff` name the copyright holder.
 
 ### Fixed
+- Resource-limit claims are split by backend instead of generalised: the cgroup ceilings
+  (`--pids-limit`, `--memory`, `--cpus`) apply to Podman and both Docker configurations only, and every
+  backend additionally sets per-process `RLIMIT` ceilings inside the sandbox. Bubblewrap has no cgroup
+  accounting, which the bundle records as `no_cgroup_claim_made`.
+- `pyproject.toml` now carries the same version as `CITATION.cff` and the README (`1.0.0rc1`), and the
+  documentation test fails if they ever disagree again.
 - The committed containment bundle was regenerated so its recorded state, its
   `not_proven` list and its prose match the code that produces it.
 
