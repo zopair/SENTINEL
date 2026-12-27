@@ -1343,7 +1343,7 @@
           "type": "string"
         },
         "source": {
-          "const": "supervisor"
+          "type": "string"
         },
         "source_counter": {
           "type": "integer"
