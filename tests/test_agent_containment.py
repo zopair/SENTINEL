@@ -454,6 +454,29 @@ def test_docker_backend_is_not_chosen_while_the_opt_in_is_unset():
     assert chosen is None or chosen.name != "docker"
 
 
+def test_the_backend_uses_the_sandbox_uid_not_the_supervisor_uid():
+    """Under a remapped daemon the container uid is not the supervisor's uid.
+
+    The supervisor may run as root while the container must run as the runner's
+    uid, which the daemon maps onto an unprivileged host uid. The argv therefore
+    takes the uid from the spec, not from os.getuid().
+    """
+    from sentinel.containment.sandbox import DockerSandbox, PodmanSandbox, SandboxSpec
+
+    spec = SandboxSpec(scenario="baseline", run_id="argv", socket_dir="/run/socket-dir",
+                       run_uid=1001, run_gid=1001)
+    docker = DockerSandbox(image="sha256:" + "1" * 64)
+    docker._resolve = lambda: "/usr/bin/docker"
+    assert "--user=1001:1001" in docker.build_argv(spec)
+    podman = PodmanSandbox(image="sha256:" + "2" * 64)
+    podman._resolve = lambda: "/usr/bin/podman"
+    assert "--user=1001:1001" in podman.build_argv(spec)
+
+    plain = SandboxSpec(scenario="baseline", run_id="argv", socket_dir="/run/socket-dir")
+    import os
+    assert f"--user={os.getuid()}:{os.getgid()}" in docker.build_argv(plain)
+
+
 def test_server_loop_returns_quietly_without_a_socket():
     server = BrokerServer(_broker(), "/nonexistent/broker.sock")
     server._serve()  # no start(): must return rather than raise or spin
