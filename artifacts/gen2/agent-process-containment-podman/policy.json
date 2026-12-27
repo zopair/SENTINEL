@@ -26,9 +26,9 @@
     "version": "1"
   },
   "fingerprint": "7f99e14a8740c5cf514e23f7e23ddacf85aacef44ba25483cccc547accae8587",
-  "key_id": "ed25519:af88c9a26320d8a8",
+  "key_id": "ed25519:8c3f6515be044c6c",
   "policy_ref": "policy:dev-1",
   "policy_schema_version": "1",
-  "signature": "c82ae8025a3a9c256c67bdf01502777bf6c42270461e66bad254d1be1d1c6eb216884de283802b673b5a6e00f5f90fd8449e557af8e63d7170b8cd4e3cd59d01",
+  "signature": "bc71013f1a60c7a4d083aea9d88190b2645595cf8111f28d330af4c7acf370e69d73342953a6ee611bcf9cd84fee7f7d9f04117012aa9a7746ca155abd324809",
   "version": "1"
 }
