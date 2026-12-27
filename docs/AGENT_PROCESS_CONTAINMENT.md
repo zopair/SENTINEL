@@ -183,14 +183,50 @@ synthetic image. It is not evidence about rootful Docker, another container
 runtime, another kernel, or a differently configured host, and it is not
 generalised onto the bubblewrap backend.
 
-## Rootful Docker without userns-remap: 7 of 8
+## Rootful Docker: one backend, two configurations
+
+Docker is a third backend with its own CI jobs and its own evidence. It is never
+selected by accident: the backend requires `SENTINEL_DOCKER_BACKEND=1` as well as
+a pinned `SENTINEL_AGENT_IMAGE`, so a host that merely has Docker installed cannot
+silently change what a run proves.
+
+The isolation flags are the same as the Podman backend, with one difference that
+matters: Docker has no `keep-id`, so the container runs as
+`--user=<host uid>:<host gid>`. That is the same least-privilege result reached
+another way, and it keeps the 0700 socket directory and 0600 sockets exactly as
+they are, with no permission widened. The container is never privileged, gets
+`--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--network=none`,
+`--read-only`, a tmpfs `/tmp`, and no administrative socket of any kind.
+
+What this backend cannot claim, and does not: a normal Docker daemon is rootful,
+so a compromised daemon, a compromised host kernel, or a co-tenant with daemon
+access is outside what these flags contain. The report says so in its
+`not_proven` list, in Docker's own words, and the CI job records the daemon's
+security options before it runs anything. Nothing from the rootless Podman
+results is carried over to Docker, and nothing from Docker is carried over to
+Podman or bubblewrap.
+
+The daemon's user-namespace setting changes the result, so it is reported as two
+configurations, never merged into one number.
+
+### Configuration A: without userns-remap, 7 of 8
 
 This is the configuration a plain Docker host has, and its result is a finding,
 not a pass. All eight scenarios run and fail exactly one criterion:
 `separate_user_namespace`. A rootful daemon without userns-remap puts the
 container in the host's user namespace; `--user=<host uid>:<host gid>` makes the
 process non-root but does not create a separate user namespace. The verifier
-refuses to mark the run isolated, and the CI job is red on purpose.
+refuses to mark the run isolated.
+
+The CI job is not red and not silenced. It runs the scenarios through
+`sentinel.containment.expected_failure`, which executes the run, writes the
+bundle, verifies it with the independent verifier, and then requires that every
+scenario failed, that the only failed criterion in every scenario is
+`separate_user_namespace`, that all eight scenarios are present, and that the
+bundle's integrity holds. The job passes only when all of that is true. An
+unexpected pass, a second failing criterion, a missing scenario, a missing
+mandatory event, or a broken manifest fails the job. There is no
+`continue-on-error` anywhere in the workflow.
 
 Everything else passes on this configuration, from supervisor observations:
 separate pid, net and mnt namespaces; no default route and no physical interface
@@ -201,7 +237,7 @@ recorded hash; broker failure and broker timeout failed closed; the resource
 limit scenario was killed at its ceiling. The claim for this configuration is
 "seven of eight, and the eighth is missing, with the verifier saying so".
 
-## Rootful Docker with userns-remap: the second configuration
+### Configuration B: with userns-remap
 
 The second CI job enables userns-remap for the runner user at the daemon level
 (`/etc/docker/daemon.json`, then a Docker restart), confirms the daemon reports
@@ -275,32 +311,34 @@ is not evidence of anything. The probe and the peer-uid criterion are.
 The two Docker configurations are reported separately, never merged into one
 number, and neither is generalised onto the rootless Podman backend.
 
-## Rootful Docker: a separate claim
+The two configurations are reported apart, and the Docker job is the only
+source of Docker results.
 
-Docker is a third backend with its own CI job, `agent-process-containment-docker`,
-and its own evidence. It is never selected by accident: the backend requires
-`SENTINEL_DOCKER_BACKEND=1` as well as a pinned `SENTINEL_AGENT_IMAGE`, so a host
-that merely has Docker installed cannot silently change what a run proves.
+## Durable evidence: the bundle lives in the repository
 
-Same isolation flags as the Podman backend, with one difference that matters:
-Docker has no `keep-id`, so the container runs as `--user=<host uid>:<host gid>`.
-That is the same least-privilege result reached another way, and it keeps the
-0700 socket directory and 0600 sockets exactly as they are, with no permission
-widened. The container is never privileged, gets `--cap-drop=ALL`,
-`--security-opt=no-new-privileges`, `--network=none`, `--read-only`, a tmpfs
-`/tmp`, and no administrative socket of any kind.
+A workflow artifact expires after 90 days. A result a reader cannot re-verify next
+year is not evidence, so the Podman job and both Docker jobs copy their bundle into
+`artifacts/` on the release branch and commit it, with a `provenance.json` naming
+the workflow run, the head commit, the backend and the SHA-256 of every file. The
+bundle's own `manifest.sha256` travels unchanged, so the committed copy verifies
+with the same command:
 
-What this backend cannot claim, and does not:
+```bash
+python -m sentinel.cli agent-containment-verify --evidence-dir artifacts/agent-process-containment-podman
+sha256sum -c artifacts/agent-process-containment-podman/manifest.sha256
+```
 
-- A normal Docker daemon is rootful. A compromised daemon, a compromised host
-  kernel, or a co-tenant with daemon access is outside what these flags contain.
-  The report says so in its `not_proven` list, in Docker's own words, and the CI
-  job records the daemon's security options before it runs anything.
-- Nothing from the rootless Podman results is carried over, and nothing from this
-  backend is carried over to Podman or bubblewrap.
+The commit is made by the job itself, on the release branch only: the step is
+guarded on the pull request's head branch, and `scripts/persist_evidence.py`
+refuses a bundle from any other branch and refuses a bundle that fails its own
+manifest. The commit uses the workflow's own token, so it cannot touch `main`.
+The job that commits also carries `permissions: contents: write`; every other job
+keeps `contents: read`.
 
-The Docker job is the only source of Docker results. Until it passes, no Docker
-result is claimed here.
+The bundle for the Docker-without-userns-remap configuration is committed the same
+way, and it verifies as an expected failure: its verdict is `false` and its only
+failed criterion is `separate_user_namespace`, which is exactly what the job
+asserts.
 
 ## What this proves, and what it does not
 
