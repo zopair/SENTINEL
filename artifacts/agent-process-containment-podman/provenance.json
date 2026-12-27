@@ -2,14 +2,14 @@
   "backend": "podman",
   "branch": "release/poc-v1.0.0",
   "bundle": "agent-process-containment-podman",
-  "head_sha": "d1944739e1d67ef6f66338bafa35b45b4fab5351",
-  "run_id": "52041059659",
+  "head_sha": "a77e26fc8a15ac29b54219bfc6b88c9e58661085",
+  "run_id": "52041286571",
   "schema_version": "1.0",
   "sha256": {
-    "events.jsonl": "f355330ff908f7f393ee6767bc3e051937034bce32c35aa5fb3d11108af4595b",
-    "manifest.sha256": "29a324d1ee3d9d475117521cc77b99471353d0e837a82ff9d22677574e1cb8a9",
-    "report.html": "28e74e82cb249d6045c6b4957231a3239d943ce8010cbea02829f79d79bfdc70",
-    "report.json": "cdb581d483916063d838579a563219a4a8414270497a1987700fa177e8ab6b0a"
+    "events.jsonl": "e87c4f77be28d76011a7331f1b79e4f25cfba7c9bb0946a477ae22627888dd9d",
+    "manifest.sha256": "197ec28cfdeba8ff5e9e595b2ca6bcf3e6096f583aa6c81d0b09cae47638b089",
+    "report.html": "da7180ea0d656e25ea9d9921bb710924d219c432397af8a655e61a21d6f07aed",
+    "report.json": "da6818ba43e28c7668162e9292ace8f24f797f7574fad65939a53246336d4ed8"
   },
   "source": "GitHub Actions job that executed the scenarios on this backend",
   "verified_by": "python -m sentinel.cli agent-containment-verify --evidence-dir evidence/artifacts/agent-process-containment-podman"
