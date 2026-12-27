@@ -35,8 +35,12 @@ def test_the_two_verifiers_agree_and_the_second_catches_every_mutation():
 
     observation = [row for row in report["differential"]
                    if row["bundle"].startswith("observation:")]
-    assert len(observation) == 5, observation
-    proven = [row for row in observation if row["bundle"] == "observation:covered-read"]
-    assert proven and proven[0]["v1"] == proven[0]["v2"] == "proven", proven
-    refused = [row for row in observation if row["bundle"] != "observation:covered-read"]
+    names = {row["bundle"] for row in observation}
+    negative = {"observation:agent-reported", "observation:outside-scope",
+                "observation:in-a-gap", "observation:no-coverage-scope"}
+    assert negative <= names, names
+    assert "observation:agent-process-containment-bubblewrap" in names, names
+    refused = [row for row in observation if row["bundle"] in negative]
     assert all(row["v1"] != "proven" and row["v2"] != "proven" for row in refused), refused
+    proven = [row for row in observation if row["bundle"] not in negative]
+    assert all(row["v1"] == row["v2"] == "proven" for row in proven), proven

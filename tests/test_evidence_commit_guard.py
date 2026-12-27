@@ -80,3 +80,25 @@ def test_every_backend_has_its_reference_bundle_committed():
     """The guard is a no-op for a backend whose bundle is not in the checkout."""
     for backend in BACKENDS:
         assert (ROOT / "artifacts" / "gen2" / backend / "manifest.json").is_file(), backend
+
+
+def test_a_rerun_cannot_rewrite_a_published_reference_bundle(tmp_path):
+    """The guard, proved against the real reference bundle and a bundle that would replace it."""
+    import shutil
+
+    reference = ROOT / "artifacts" / "gen2" / "agent-process-containment"
+    target = tmp_path / "artifacts" / "gen2" / "agent-process-containment"
+    target.parent.mkdir(parents=True)
+    shutil.copytree(reference, target)
+    before = {path.name: path.read_bytes() for path in sorted(target.iterdir())}
+
+    incoming = tmp_path / "incoming"
+    shutil.copytree(reference, incoming)
+    (incoming / "events.jsonl").write_text("a newer run that would replace it\n", encoding="utf-8")
+
+    result = _commit(incoming, target)
+
+    assert result.returncode == 0, result.stderr
+    assert "leaving it untouched" in result.stdout, result.stdout
+    after = {path.name: path.read_bytes() for path in sorted(target.iterdir())}
+    assert after == before, sorted(set(after) ^ set(before)) or "the bytes changed"

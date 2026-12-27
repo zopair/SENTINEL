@@ -186,3 +186,19 @@ def test_both_verifiers_reach_the_same_verdict_on_every_two_point_one_case(tmp_p
                                                        second["verdict"],
                                                        first["integrity_problems"],
                                                        second["integrity_problems"])
+
+
+def test_coverage_insufficiency_blocks_the_verdict_in_both_verifiers(tmp_path):
+    """Coverage that does not cover the event is not a warning, it is a refusal."""
+    cases = {
+        "outside": [_read_effect(resource="synthetic:dataset:payroll",
+                                 coverage_scope="synthetic:dataset:finance-demo")],
+        "in-a-gap": [_read_effect(coverage_gaps=["synthetic:dataset:finance-demo"])],
+    }
+    for name, events in cases.items():
+        directory, bundle = _bundle(tmp_path / name, events=events, run_id=f"run-{name}")
+        second = _verify(directory, bundle)
+        first = _verify_first(directory, bundle)
+        assert second["verdict"] != "proven", (name, second["verdict"], second["integrity_problems"])
+        assert first["verdict"] != "proven", (name, first["verdict"], first["integrity_problems"])
+        assert any("coverage" in problem for problem in second["integrity_problems"]), second
