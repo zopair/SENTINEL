@@ -22,6 +22,16 @@ resolve.
 |---|---|---|
 | [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
+| [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
+| [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
+| [PHASE_B_REPORT.md](PHASE_B_REPORT.md) | reviewer | Phase B: the frozen specification, the independent verifier, differential and mutation results, limitations and the verdict |
+| [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
+| [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
+| [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |
+| [RUNSPEC_AND_POLICY.md](RUNSPEC_AND_POLICY.md) | engineer, reviewer | The RunSpec fingerprint and expected-source contract, the signed policy, and how decisions are rebuilt |
+| [EVIDENCE_LIMITATIONS.md](EVIDENCE_LIMITATIONS.md) | reviewer | What generation 2 proves and what it does not, including the supervisor trust boundary |
+| [audit/BASELINE_AUDIT.md](audit/BASELINE_AUDIT.md) | reviewer, security engineer | Phase 0 baseline: every finding recorded before any repair, with its evidence, its reproduction, its acceptance criterion, and what could not be confirmed |
+| [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
 | [CONTAINMENT_GATEWAY.md](CONTAINMENT_GATEWAY.md) | security engineer | The mediation design for tool requests |
@@ -65,6 +75,84 @@ resolve.
 | [adr/0004-durable-evidence-in-the-repository.md](adr/0004-durable-evidence-in-the-repository.md) | reviewer | Why CI commits its own bundle |
 | [adr/0005-independent-admin-probe.md](adr/0005-independent-admin-probe.md) | reviewer | Why the agent does not report on itself |
 | [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
+| [adr/0007-merkle-anchoring-log.md](adr/0007-merkle-anchoring-log.md) | reviewer | Why a Merkle log anchors a bundle, why the anchor lives outside it, and what anchoring does not prove |
+
+## Evidence model: claims, delegation and what a bundle proves
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [DELEGATION.md](DELEGATION.md) | reviewer | Delegation chains that can only narrow: the rules a verifier enforces and what a chain does not prove |
+| [CLAIMS_AND_REPORT.md](CLAIMS_AND_REPORT.md) | reviewer | The claims model and the three-level report generated from it, with the closed five-state vocabulary |
+| [EVIDENCE_V2_REPORT.md](EVIDENCE_V2_REPORT.md) | reviewer | Phases A to F in one record: what each phase delivers, every defect and its fix, commits, CI runs, tests, clean-clone checks, the pin, and the limits |
+| [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
+
+## Specifications
+
+The normative documents. A new specification is a new version; an earlier version is never
+edited, and a bundle is judged by the version its own events declare.
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [../specs/EVIDENCE_SPEC_v1.3.md](../specs/EVIDENCE_SPEC_v1.3.md) | implementer, reviewer | The current specification: schema 2.1, observations, anchoring outside the bundle |
+| [../specs/EVIDENCE_SPEC_v1.2.md](../specs/EVIDENCE_SPEC_v1.2.md) | implementer | Schema 2.1 without anchoring |
+| [../specs/EVIDENCE_SPEC_v1.1.md](../specs/EVIDENCE_SPEC_v1.1.md) | implementer | The first frozen version, with the two clarifications |
+| [../specs/EVIDENCE_SPEC_v1.0.md](../specs/EVIDENCE_SPEC_v1.0.md) | historian | The original text, kept unchanged |
+| [../specs/frozen.json](../specs/frozen.json) | tooling | The pin that ties the specification to a commit |
+| [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 79 files |
+
+## Reference evidence
+
+Published evidence is a fixed record. It is never regenerated, overwritten or moved, and the
+pin above fails the test suite if a single byte of it changes.
+
+| Evidence | What it is | Provenance |
+|---|---|---|
+| [../artifacts/gen2/agent-process-containment/](../artifacts/gen2/agent-process-containment/) | Generation 2, bubblewrap | Run 52101687414 on `805b700`, committed by `34eed02` |
+| [../artifacts/gen2/agent-process-containment-podman/](../artifacts/gen2/agent-process-containment-podman/) | Generation 2, rootless Podman | Same run |
+| [../artifacts/gen2/agent-process-containment-docker/](../artifacts/gen2/agent-process-containment-docker/) | Generation 2, Docker without userns-remap, published with its by-design failure | Same run |
+| [../artifacts/gen2/agent-process-containment-docker-userns-remap/](../artifacts/gen2/agent-process-containment-docker-userns-remap/) | Generation 2, Docker with userns-remap | Same run |
+| [../artifacts/gen2-observations/](../artifacts/gen2-observations/) | Schema 2.1 bundles with reads and secret uses recorded, one per backend | CI runs on this branch |
+| [../artifacts/agent-process-containment/](../artifacts/agent-process-containment/) | Generation 1 containment bundle, 8 of 8 on bubblewrap | Its own run; the frozen legacy verifier reproduces its verdict |
+| [../artifacts/agent-deviation-proof/](../artifacts/agent-deviation-proof/) | The phase-one deviation bundle | Its own run |
+
+## Tests as documentation
+
+The suite is part of the argument: each file below states a property that would otherwise be
+a claim. Run `python -m pytest` to see all of them.
+
+| Test file | What it holds |
+|---|---|
+| [../tests/test_verifier_v2.py](../tests/test_verifier_v2.py) | The second verifier, including the RFC 8032 test vectors for its own Ed25519 |
+| [../tests/test_legacy_verifier.py](../tests/test_legacy_verifier.py) | The frozen first verifier still reproduces each published verdict, and the two share no module |
+| [../tests/test_evidence_tamper.py](../tests/test_evidence_tamper.py) | Twelve named tampering cases the verifier rejects |
+| [../tests/test_gen2_tamper.py](../tests/test_gen2_tamper.py) | Tampering against generation 2 |
+| [../tests/test_anchoring.py](../tests/test_anchoring.py) | The anchor outside the bundle, inclusion and consistency proofs, split view, rotation |
+| [../tests/test_claims.py](../tests/test_claims.py) | The closed five-state vocabulary, precedence, coverage gaps, versions, generated text |
+| [../tests/test_delegation.py](../tests/test_delegation.py) | Attenuation and each refusal |
+| [../tests/test_reference_bundles.py](../tests/test_reference_bundles.py) | The pin, and that it covers every published bundle |
+| [../tests/test_bundle_overwrite_guard.py](../tests/test_bundle_overwrite_guard.py) | A write over a published bundle is refused without an explicit `--force` |
+| [../tests/test_differential.py](../tests/test_differential.py) | The two verifiers agree on reference bundles and refuse every tampered one |
+| [../tests/test_documentation.py](../tests/test_documentation.py) | This index, the links, the version agreement, and that no document claims certification |
+
+## Legal, licensing and intellectual property
+
+Review documents, written for a lawyer specialising in IP and software licensing. They are
+not legal advice, and the licence in force is MIT.
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [legal/COPYRIGHT.md](legal/COPYRIGHT.md) | lawyer, buyer | Who owns what: code, design, specifications, documents, tests, original evidence |
+| [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md) | lawyer, buyer, owner | The owner's declaration: seventeen asset groups tied to real paths, the ownership statement, and the authorized-use notice |
+| [legal/OWNER_ASSET_REGISTER.csv](legal/OWNER_ASSET_REGISTER.csv) | lawyer, buyer | The asset register: identifier, paths, claimant, authorship evidence, first recorded commit, status |
+| [legal/OWNER_ASSET_REGISTER.json](legal/OWNER_ASSET_REGISTER.json) | tooling, buyer | The same register as JSON, checked by the test suite |
+| [legal/OWNER_RIGHTS_CHANGELOG.md](legal/OWNER_RIGHTS_CHANGELOG.md) | lawyer, buyer | Every change to the ownership documents, with version and date |
+| [legal/OWNER_DECLARATION_FINGERPRINT.txt](legal/OWNER_DECLARATION_FINGERPRINT.txt) | lawyer, buyer | The declaration's SHA-256, its size, and how to verify the OpenTimestamps proof beside it |
+| [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots) | lawyer, buyer | The OpenTimestamps proof for the declaration; pending Bitcoin confirmation at the time of writing |
+| [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | MIT against AGPL plus commercial against closed, with a recommendation for the holder's decision |
+| [legal/COMMERCIAL_LICENSE_DRAFT.md](legal/COMMERCIAL_LICENSE_DRAFT.md) | lawyer, buyer | The commercial licence framework, marked as a draft |
+| [legal/TRADEMARK_NOTICE.md](legal/TRADEMARK_NOTICE.md) | lawyer, buyer | The name and brand, kept separate from the code licence, with no registration claimed |
+| [legal/THIRD_PARTY_NOTICES.md](legal/THIRD_PARTY_NOTICES.md) | lawyer, procurement | The dependency and component audit |
+| [legal/LICENSING_HISTORY.md](legal/LICENSING_HISTORY.md) | lawyer, holder | The dated record of licensing decisions and changes |
 
 ## Project files
 
