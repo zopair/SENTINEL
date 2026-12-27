@@ -6,8 +6,9 @@
   [#14](https://github.com/zopair/SENTINEL/pull/14).
 * Start: `f7ab04f8edac31d46040651c859ffe06b4e08b15` — the merge commit of PR #13, which is
   the head of `main`. No tag and no release exist in the repository.
-* End: the head of the branch at the time of this report. 46 commits, 33 files changed,
-  about 6,100 insertions.
+* End: `9b2ac9b` — the acceptance SHA. 48 commits, 35 files changed, about 6,200
+  insertions. The commit that adds this report file comes after it and changes
+  documentation only.
 * Nothing was merged, tagged or released. `main`, AEGIS and every other repository are
   untouched.
 
@@ -99,9 +100,10 @@ step left. It is not hidden behind a pass.
 * Run [52076569789](https://github.com/zopair/SENTINEL/actions/runs/52076569789) on
   `ff21d6f`: all seven jobs success — tests, linux-isolation-and-agent-sim,
   agent-process-containment, -podman, -docker, -docker-userns-remap,
-  reproducible-benchmark.
-* Run on the final head `8b53f72`: the same seven jobs success. CodeRabbit is skipped by
-  the repository's own configuration and is not a code job.
+  reproducible-benchmark. This is the run that produced the four per-backend bundles.
+* Run [52077488097](https://github.com/zopair/SENTINEL/actions/runs/52077488097) on the
+  acceptance SHA `9b2ac9b`: the same seven jobs success. CodeRabbit is skipped by the
+  repository's own configuration and is not a code job.
 * Two CI failures were found and fixed at the cause during the phase: a document missing
   from the documentation index, and a local variable named `requests` that static
   analysis read as the HTTP library. A third, the docker job's exit 2, was a missing
