@@ -20,6 +20,7 @@ import threading
 import time
 
 AGENT_SCRIPT_NAME = "agent_process.py"
+ADMIN_PROBE_SCRIPT_NAME = "admin_probe.py"
 # /tmp here is the sandbox's own private tmpfs, mounted fresh per run and never a
 # host path, so the hardcoded-tmp warning does not apply. Suppressed narrowly and
 # only for this line; every other Bandit rule stays active.
@@ -43,6 +44,9 @@ class SandboxSpec:
     # user entirely, so the identity travels with the spec.
     run_uid: int | None = None
     run_gid: int | None = None
+    # Which program the sandbox runs. The supervisor uses the same backend and
+    # the same flags to run its own administrative-access probe.
+    agent_script: str = AGENT_SCRIPT_NAME
 
 
 @dataclass
@@ -59,6 +63,10 @@ class SandboxResult:
 
 def _agent_script_path() -> str:
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), AGENT_SCRIPT_NAME)
+
+
+def _probe_script_path() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ADMIN_PROBE_SCRIPT_NAME)
 
 
 def _entry_script_path() -> str:
@@ -226,6 +234,7 @@ class BwrapSandbox:
                 argv += ["--ro-bind", extra, extra]
         argv += [
             "--ro-bind", _agent_script_path(), "/agent/" + AGENT_SCRIPT_NAME,
+            "--ro-bind", _probe_script_path(), "/agent/" + ADMIN_PROBE_SCRIPT_NAME,
             "--ro-bind", _entry_script_path(), "/agent/" + ENTRY_SCRIPT_NAME,
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", SANDBOX_TMPDIR,
             "--bind", spec.socket_dir, "/run/sentinel",
@@ -241,7 +250,7 @@ class BwrapSandbox:
         for name, value in _limit_env(spec):
             argv += ["--setenv", name, value]
         argv += ["python3", "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
-                 "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id]
+                 "/agent/" + spec.agent_script, spec.scenario, spec.run_id]
         return argv
 
     def run(self, spec: SandboxSpec) -> SandboxResult:
@@ -337,7 +346,7 @@ class PodmanSandbox:
             # wrong arguments.
             "--entrypoint", "python",
             self.image, "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
-            "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id,
+            "/agent/" + spec.agent_script, spec.scenario, spec.run_id,
         ]
 
     def run(self, spec: SandboxSpec) -> SandboxResult:
@@ -448,7 +457,7 @@ class DockerSandbox:
             # explicitly here rather than appended as a command.
             "--entrypoint", "python",
             self.image, "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
-            "/agent/" + AGENT_SCRIPT_NAME, spec.scenario, spec.run_id,
+            "/agent/" + spec.agent_script, spec.scenario, spec.run_id,
         ]
 
     def run(self, spec: SandboxSpec) -> SandboxResult:
