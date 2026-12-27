@@ -256,8 +256,8 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                          "the policy key is the verifier's own trust anchor")
 
         decision_problems: list[str] = []
-        requests = {event["details"].get("request_id"): event for event in events
-                    if event["event_type"] == "policy_decision_request"}
+        decision_requests = {event["details"].get("request_id"): event for event in events
+                             if event["event_type"] == "policy_decision_request"}
         for event in events:
             if event["event_type"] != "policy_decision_request":
                 continue
@@ -277,7 +277,7 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
             if event["event_type"] != "authorization_decision":
                 continue
             details = event["details"]
-            request = requests.get(details.get("request_id"))
+            request = decision_requests.get(details.get("request_id"))
             if request is None:
                 continue
             if (details.get("decision") != request["details"].get("decision")
