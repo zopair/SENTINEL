@@ -516,6 +516,11 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
             "timed_out": result.timed_out,
             "duration_ms": duration,
             "stderr_tail": result.stderr.strip()[-800:],
+            # What the launch path collected and cleaned up. These are properties of
+            # the run, not evidence claims: the signed record keeps its own fields.
+            "output": result.facts.get("output"),
+            "process_group": result.facts.get("process_group"),
+            "cleanup_errors": result.facts.get("cleanup_errors", []),
         },
         "isolation": isolation,
         "network_view": network_view,
