@@ -27,7 +27,7 @@ jobs:
       - name: Run unit and property-based tests
         run: pytest
       - name: Show every evidence-tamper case rejecting its bundle
-        run: pytest tests/test_evidence_tamper.py tests/test_evidence_verification.py -v --no-header
+        run: pytest tests/test_evidence_tamper.py tests/test_evidence_verification.py -v --no-header -o addopts=""
       - name: Validate the history records and the documentation contract
         run: |
           python scripts/validate_history.py docs/history
