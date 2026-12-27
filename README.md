@@ -2,7 +2,7 @@
 
 **Evidence verification for AI agent execution, and a bounded cyber-deception research lab**
 
-[![CI: 8 jobs passed](docs/assets/badges/ci.svg)](https://github.com/zopair/SENTINEL/actions/runs/52144086564)
+[![CI: 7 passed, 1 skipped](docs/assets/badges/ci.svg)](https://github.com/zopair/SENTINEL/actions/workflows/tests.yml?query=branch%3Adocs%2Fenterprise-presentation)
 ![Version 1.0.0-rc.1](docs/assets/badges/version.svg)
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
 ![Python 3.10 or newer](docs/assets/badges/python.svg)
