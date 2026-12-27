@@ -93,3 +93,14 @@ def test_a_live_two_point_zero_run_emits_no_observation_events(tmp_path):
     directory, _bundle = _run(tmp_path, "2.0")
     kinds = {event["event_type"] for event in _events(directory)}
     assert "read_effect" not in kinds and "secret_use" not in kinds, kinds
+
+
+def test_the_expected_failure_cli_offers_the_schema_version():
+    """The Docker no-remap job passes this flag; an unrecognized flag would fail the job."""
+    import subprocess
+    import sys
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "sentinel.containment.expected_failure", "--help"],
+        capture_output=True, text=True)
+    assert "--gen2-schema-version" in completed.stdout, completed.stdout[-500:]
