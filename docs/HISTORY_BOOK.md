@@ -81,7 +81,7 @@ The release line was created from main, and the required content was brought int
 
 ### Phase 7 — Documentation and provenance layer
 
-The branch gained a non-technical project overview and a six-level enterprise technical document; an indexed documentation set, project timeline, and evidence interpretation guide; 18 execution-history records, 6 incident records, and 6 decision records; six Architecture Decision Records; and a screenshot manifest containing 12 real page captures.
+The branch gained a non-technical project overview and a six-level enterprise technical document; an indexed documentation set, project timeline, and evidence interpretation guide; 18 execution-history records, 6 incident records, and 6 decision records; six Architecture Decision Records; and a screenshot manifest containing 11 provenance-documented real captures; the assets folder contains 12 PNG files, one of which is not listed in the manifest.
 
 Local text transcripts were retained where screenshots could not be captured, with the limitation explicitly recorded. The history validator checks the structured records. Documentation tests check required files, links, history validity, screenshot references, and the absence of unsupported certification claims.
 
