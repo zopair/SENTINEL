@@ -1,0 +1,437 @@
+"""The strict verifier for generation-2 evidence.
+
+It rebuilds every criterion and the final verdict from the events themselves.
+A ``report.json`` inside a bundle is never read: a bundle that carries a claim
+of success and not the evidence for it fails, and it fails the same way whether
+or not it bothered to write the claim down.
+
+Two dimensions, kept apart:
+
+* **integrity** — the chain is intact and every event is attributable: schema,
+  activation, canonical encoding, signatures, key state, counters, ordering.
+* **completeness** — the log is whole: every expected source registered and
+  finalized, no gap, no deleted tail, checkpoint and finalization agreeing with
+  what the log contains.
+
+``proven`` requires both. An incomplete log can be intact, and an intact chain
+can still be short.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+from typing import Any
+
+from . import crypto
+from .activation import SchemaError as _ActivationSchemaError  # noqa: F401  (documented import)
+from .activation import load_manifest, verify_activation
+from .broker import canonical
+from .keys import KeyRing
+from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
+from .schema import SchemaError, validate_event, worst_verdict
+
+BUNDLE_MANIFEST = "manifest.json"
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _signed_body(event: dict[str, Any]) -> bytes:
+    return canonical({key: value for key, value in event.items() if key != "signature"})
+
+
+def _load_events(directory: pathlib.Path) -> list[dict[str, Any]]:
+    path = directory / "events.jsonl"
+    if not path.is_file():
+        raise FileNotFoundError("events.jsonl is missing from the bundle")
+    events = []
+    for line in path.read_text().splitlines():
+        if line.strip():
+            events.append(json.loads(line))
+    return events
+
+
+class _Report:
+    def __init__(self) -> None:
+        self.checks: list[dict[str, Any]] = []
+        self.integrity: list[str] = []
+        self.completeness: list[str] = []
+
+    def check(self, name: str, passed: bool, detail: str = "", **extra: Any) -> bool:
+        entry = {"name": name, "passed": bool(passed), "detail": str(detail)}
+        entry.update(extra)
+        self.checks.append(entry)
+        return bool(passed)
+
+    def integrity_problem(self, kind: str, detail: str) -> None:
+        self.integrity.append(f"{kind}: {detail}")
+
+    def completeness_problem(self, detail: str) -> None:
+        self.completeness.append(detail)
+
+    def verdict(self) -> dict[str, Any]:
+        if any(problem.startswith("unverified") for problem in self.integrity):
+            integrity = "unverified"
+        elif self.integrity:
+            integrity = "not_proven"
+        else:
+            integrity = "proven"
+        completeness = "not_proven" if self.completeness else "proven"
+        return {
+            "integrity": integrity,
+            "completeness": completeness,
+            "verdict": worst_verdict([integrity, completeness]),
+            "checks": self.checks,
+            "integrity_problems": list(self.integrity),
+            "completeness_problems": list(self.completeness),
+        }
+
+
+def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
+                  supervisor_public_key: bytes, activation_public_key: bytes,
+                  policy: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Verify one generation-2 bundle and return the verdict it earned."""
+    directory = pathlib.Path(directory)
+    report = _Report()
+    supervisor_key_id = "ed25519:" + _sha256(bytes(supervisor_public_key))[:16]
+
+    # 1. the bundle's own file hashes
+    manifest_path = directory / BUNDLE_MANIFEST
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text())
+        bad = []
+        for name, digest in (manifest.get("files") or {}).items():
+            path = directory / name
+            if not path.is_file() or _sha256(path.read_bytes()) != digest:
+                bad.append(name)
+        report.check("bundle_file_hashes", not bad,
+                     f"files whose hash does not match the bundle manifest: {bad}" if bad
+                     else "every listed file matches its recorded hash")
+        if bad:
+            report.integrity_problem("not_proven", f"bundle file hashes differ: {bad}")
+    else:
+        report.check("bundle_file_hashes", False, "manifest.json is missing")
+        report.integrity_problem("not_proven", "the bundle has no manifest.json")
+
+    # 2. events
+    try:
+        events = _load_events(directory)
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        report.check("events_readable", False, str(exc))
+        report.integrity_problem("not_proven", f"events unreadable: {exc}")
+        result = report.verdict()
+        result["events"] = 0
+        return result
+    report.check("events_readable", True, f"{len(events)} events")
+
+    # 3. schema and activation
+    schema_problems: list[str] = []
+    for index, event in enumerate(events):
+        try:
+            validate_event(event)
+        except SchemaError as exc:
+            schema_problems.append(f"event {index + 1}: {exc}")
+    report.check("schema", not schema_problems,
+                 "; ".join(schema_problems[:5]) if schema_problems else "every event conforms to the frozen schema")
+    if schema_problems:
+        report.integrity_problem("not_proven", "; ".join(schema_problems[:5]))
+
+    activation_problems: list[str] = []
+    activation_path = directory / "activation_manifest.json"
+    manifest = None
+    if not activation_path.is_file():
+        activation_problems.append("the bundle carries no activation manifest")
+    else:
+        try:
+            manifest = load_manifest(activation_path.read_text(), public_key=activation_public_key)
+        except (_ActivationSchemaError, ValueError) as exc:
+            activation_problems.append(f"activation manifest: {exc}")
+    if manifest is not None:
+        for event in events:
+            verdict = verify_activation(event, manifest, public_key=activation_public_key)
+            if not verdict["activated"]:
+                activation_problems.append(f"{event.get('event_type')}: {verdict['reason']}")
+    report.check("activation", not activation_problems,
+                 "; ".join(activation_problems[:5]) if activation_problems
+                 else "every event type is activated by the signed manifest")
+    if activation_problems:
+        report.integrity_problem("not_proven", "; ".join(activation_problems[:5]))
+
+    # 4. the run manifest and its RunSpec fingerprint
+    run_manifest_path = directory / "run_manifest.json"
+    manifest_event = next((event for event in events if event["event_type"] == "run_manifest"), None)
+    if not run_manifest_path.is_file() or manifest_event is None:
+        report.check("run_manifest", False, "the run manifest is missing from the bundle or the log")
+        report.integrity_problem("not_proven", "no run_manifest event")
+        report.completeness_problem("no run_manifest: the expected-source list cannot be checked")
+        run_manifest: dict[str, Any] = {}
+    else:
+        run_manifest = json.loads(run_manifest_path.read_text())
+        same = canonical(run_manifest) == canonical(manifest_event["details"])
+        report.check("run_manifest_consistent", same,
+                     "run_manifest.json matches the signed event" if same
+                     else "run_manifest.json differs from the signed run_manifest event")
+        if not same:
+            report.integrity_problem("not_proven", "run_manifest.json differs from the signed event")
+
+    run_spec = (run_manifest.get("run_spec") or {})
+    fingerprint_ok = bool(run_spec) and run_spec.get("fingerprint") == run_spec_fingerprint(run_spec)
+    report.check("run_spec_fingerprint", fingerprint_ok,
+                 "the RunSpec still hashes to its recorded fingerprint" if fingerprint_ok
+                 else "the RunSpec does not hash to its recorded fingerprint: it changed after the run started")
+    if not fingerprint_ok:
+        report.integrity_problem("not_proven", "RunSpec fingerprint mismatch")
+        report.completeness_problem("RunSpec fingerprint mismatch: the expected-source list is not trustworthy")
+
+    expected_sources = list(run_manifest.get("expected_sources") or [])
+    list_ok = expected_sources == list(run_spec.get("sources") or [])
+    report.check("expected_source_list", list_ok,
+                 "the expected-source list matches the signed RunSpec" if list_ok
+                 else "the expected-source list disagrees with the signed RunSpec")
+    if not list_ok:
+        report.completeness_problem("expected-source list changed after registration")
+
+    # 5. registrations
+    registrations: dict[str, dict[str, Any]] = {}
+    registration_problems: list[str] = []
+    for event in events:
+        if event["event_type"] != "source_registration":
+            continue
+        details = event["details"]
+        source = details["source"]
+        if event.get("key_id") != supervisor_key_id:
+            registration_problems.append(f"{source}: registration is not signed by the supervisor key")
+        signature = event.get("signature")
+        if not signature or not crypto.verify(_signed_body(event), bytes.fromhex(signature),
+                                              bytes(supervisor_public_key)):
+            registration_problems.append(f"{source}: registration signature does not verify")
+        if details.get("public_key") and details["key_id"] != "ed25519:" + _sha256(
+                bytes.fromhex(details["public_key"]))[:16]:
+            registration_problems.append(f"{source}: key_id does not match the registered public key")
+        registrations[source] = details
+    report.check("source_registration", not registration_problems,
+                 "; ".join(registration_problems[:5]) if registration_problems
+                 else f"{len(registrations)} registrations signed by the supervisor")
+    if registration_problems:
+        report.integrity_problem("not_proven", "; ".join(registration_problems[:5]))
+
+    # 6. signatures and key state
+    signature_problems: list[str] = []
+    key_problems: list[str] = []
+    unverified = False
+    for event in events:
+        source = event["source"]
+        key_id = event.get("key_id")
+        if source in (SUPERVISOR, AGENT_CLAIM):
+            expected_keys = {supervisor_key_id}
+            public = bytes(supervisor_public_key)
+        else:
+            registration = registrations.get(source)
+            if registration is None:
+                key_problems.append(f"{source}: no source_registration for this source")
+                continue
+            expected_keys = keyring.accepted_keys_for(source) or {registration["key_id"]}
+            if not expected_keys:
+                key_problems.append(f"{source}: the verifier holds no key for this source")
+                continue
+            try:
+                public = keyring.public(key_id) if key_id else b""
+            except Exception:
+                key_problems.append(f"{source}: key {key_id!r} is not in the verifier's key ring")
+                continue
+        if key_id not in expected_keys:
+            key_problems.append(f"{source}: key_id {key_id!r} is not the key registered for this source")
+            continue
+        ok, state, reason = keyring.resolve(key_id, int(event["sequence"]))
+        if not ok:
+            if state == "revoked_compromise":
+                unverified = True
+            else:
+                key_problems.append(reason)
+            continue
+        signature = event.get("signature")
+        if not signature:
+            signature_problems.append(f"event {event['sequence']}: unsigned")
+            continue
+        try:
+            raw = bytes.fromhex(signature)
+        except ValueError:
+            signature_problems.append(f"event {event['sequence']}: signature is not hexadecimal")
+            continue
+        if not crypto.verify(_signed_body(event), raw, public):
+            signature_problems.append(f"event {event['sequence']}: signature does not verify "
+                                      f"under {key_id}")
+    report.check("signatures", not signature_problems,
+                 "; ".join(signature_problems[:5]) if signature_problems
+                 else "every event signature verifies under the key it names")
+    if signature_problems:
+        report.integrity_problem("unverified", "; ".join(signature_problems[:5]))
+    report.check("keys_registered_and_current", not key_problems and not unverified,
+                 "; ".join(key_problems[:5]) if key_problems
+                 else ("a key used here was revoked for compromise" if unverified
+                       else "every key is registered and valid at the sequence it signed"))
+    if key_problems:
+        report.integrity_problem("not_proven", "; ".join(key_problems[:5]))
+    if unverified:
+        report.integrity_problem("unverified", "a key used here was revoked for compromise")
+
+    # 7. per-source chains and counters
+    chain_problems: list[str] = []
+    counter_problems: list[str] = []
+    last_hash: dict[str, str] = {}
+    last_counter: dict[str, int] = {}
+    for event in events:
+        source = event["source"]
+        recomputed = _sha256(canonical({key: value for key, value in event.items()
+                                        if key not in ("event_hash", "signature")}))
+        if recomputed != event.get("event_hash"):
+            chain_problems.append(f"event {event['sequence']}: event_hash does not match its content")
+        if event.get("previous_event_hash") != last_hash.get(source, GENESIS_HASH):
+            chain_problems.append(f"event {event['sequence']}: breaks {source}'s chain")
+        counter = event.get("source_counter")
+        expected = last_counter.get(source, 0) + 1
+        if counter != expected:
+            counter_problems.append(f"event {event['sequence']}: {source} counter {counter!r}, "
+                                    f"expected {expected}")
+        last_hash[source] = event.get("event_hash", "")
+        last_counter[source] = counter if isinstance(counter, int) else expected
+    report.check("hash_chain", not chain_problems,
+                 "; ".join(chain_problems[:5]) if chain_problems else "every source chain is intact")
+    if chain_problems:
+        report.integrity_problem("not_proven", "; ".join(chain_problems[:5]))
+    report.check("source_counters", not counter_problems,
+                 "; ".join(counter_problems[:5]) if counter_problems
+                 else "every counter is present exactly once and in order")
+    if counter_problems:
+        report.integrity_problem("not_proven", "; ".join(counter_problems[:5]))
+        report.completeness_problem("; ".join(counter_problems[:5]))
+
+    # 8. the supervisor's receive order is the official global order
+    order_problems: list[str] = []
+    previous_sequence = 0
+    seen_counters: dict[str, int] = {}
+    for event in events:
+        sequence = event.get("sequence")
+        if not isinstance(sequence, int) or sequence <= previous_sequence:
+            order_problems.append(f"global sequence {sequence!r} after {previous_sequence}")
+        previous_sequence = sequence if isinstance(sequence, int) else previous_sequence
+        source = event["source"]
+        counter = event.get("source_counter")
+        if isinstance(counter, int):
+            if counter <= seen_counters.get(source, 0):
+                order_problems.append(f"{source}: counter {counter} arrives after "
+                                      f"{seen_counters.get(source)} in the global order")
+            seen_counters[source] = counter
+    report.check("global_ordering", not order_problems,
+                 "; ".join(order_problems[:5]) if order_problems
+                 else "the global order agrees with every source's own sequence")
+    if order_problems:
+        report.integrity_problem("not_proven", "; ".join(order_problems[:5]))
+
+    # 9. process fingerprint: the identity the supervisor observed is the one it registered
+    fingerprint_problems: list[str] = []
+    for event in events:
+        if event["event_type"] != "identity_observation":
+            continue
+        details = event["details"]
+        for source, registration in registrations.items():
+            if registration.get("pid") == details.get("pid"):
+                if registration.get("exe_sha256") != details.get("exe_sha256"):
+                    fingerprint_problems.append(
+                        f"{source}: registered exe_sha256 {registration.get('exe_sha256')} "
+                        f"but observed {details.get('exe_sha256')}")
+    report.check("process_fingerprint_matches_registration", not fingerprint_problems,
+                 "; ".join(fingerprint_problems[:5]) if fingerprint_problems
+                 else "observed process fingerprints match their registrations")
+    if fingerprint_problems:
+        report.integrity_problem("not_proven", "; ".join(fingerprint_problems[:5]))
+
+    # 10. completeness
+    finalization = next((event for event in events
+                         if event["event_type"] == "session_finalization"), None)
+    if finalization is None:
+        report.check("session_finalization", False, "the log has no session_finalization")
+        report.completeness_problem("no session_finalization: the run was never closed")
+    else:
+        details = finalization["details"]
+        total_ok = details.get("total_events") == len(events)
+        report.check("session_finalization", total_ok,
+                     f"finalization counts {details.get('total_events')} events, the log holds {len(events)}")
+        if not total_ok:
+            report.completeness_problem("finalization event count does not match the log")
+
+    missing_registrations = [source for source in expected_sources
+                             if source != SUPERVISOR and source not in registrations]
+    report.check("expected_sources_registered", not missing_registrations,
+                 f"expected sources with no registration: {missing_registrations}"
+                 if missing_registrations else "every expected source registered")
+    if missing_registrations:
+        report.completeness_problem(f"expected sources never registered: {missing_registrations}")
+
+    if finalization is not None:
+        counters = finalization["details"].get("counters") or {}
+        hashes = finalization["details"].get("last_hashes") or {}
+        unfinalized = [source for source in expected_sources
+                       if source != SUPERVISOR and source not in counters]
+        report.check("expected_sources_finalized", not unfinalized,
+                     f"expected sources with no finalization entry: {unfinalized}" if unfinalized
+                     else "every expected source has a finalization entry")
+        if unfinalized:
+            report.completeness_problem(f"expected sources never finalized: {unfinalized}")
+        mismatched = []
+        for source in expected_sources:
+            if source == SUPERVISOR:
+                continue
+            if source in counters and counters[source] != last_counter.get(source, 0):
+                mismatched.append(f"{source}: finalized at counter {counters[source]}, "
+                                  f"log ends at {last_counter.get(source, 0)}")
+            if source in hashes and hashes[source] != last_hash.get(source, GENESIS_HASH):
+                mismatched.append(f"{source}: finalized hash does not match the log's last hash")
+        report.check("finalization_matches_log", not mismatched,
+                     "; ".join(mismatched[:5]) if mismatched
+                     else "finalization agrees with the log's last counter and hash")
+        if mismatched:
+            report.completeness_problem("; ".join(mismatched[:5]))
+
+    checkpoint_problems: list[str] = []
+    by_source: dict[str, list[dict[str, Any]]] = {}
+    for event in events:
+        by_source.setdefault(event["source"], []).append(event)
+    for source, source_events in by_source.items():
+        for index, event in enumerate(source_events):
+            if event["event_type"] != "source_checkpoint":
+                continue
+            details = event["details"]
+            if details.get("source") != source:
+                checkpoint_problems.append(f"{source}: checkpoint names {details.get('source')!r}")
+            prior = source_events[index - 1] if index else None
+            if prior is None:
+                checkpoint_problems.append(f"{source}: checkpoint with no preceding event")
+                continue
+            if details.get("counter") != prior.get("source_counter"):
+                checkpoint_problems.append(
+                    f"{source}: checkpoint says counter {details.get('counter')} but the log holds "
+                    f"{prior.get('source_counter')} before it")
+            if details.get("last_event_hash") != prior.get("event_hash"):
+                checkpoint_problems.append(f"{source}: checkpoint hash does not match the log")
+    report.check("checkpoints_match_log", not checkpoint_problems,
+                 "; ".join(checkpoint_problems[:5]) if checkpoint_problems
+                 else "every checkpoint agrees with the log it sits in")
+    if checkpoint_problems:
+        report.integrity_problem("not_proven", "; ".join(checkpoint_problems[:5]))
+
+    # 11. the agent's own report is hearsay: recorded, never a criterion
+    hearsay = [event for event in events if event["source"] == AGENT_CLAIM]
+    report.check("agent_report_hearsay", True,
+                 f"{len(hearsay)} agent reports recorded as documented hearsay",
+                 hearsay=True, counts_as_evidence=False)
+
+    result = report.verdict()
+    result["events"] = len(events)
+    result["sources"] = {source: len(items) for source, items in by_source.items()}
+    result["expected_sources"] = expected_sources
+    result["run_id"] = events[0].get("run_id") if events else ""
+    return result

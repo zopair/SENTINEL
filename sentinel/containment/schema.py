@@ -87,7 +87,7 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
     "source_registration": {"source": "supervisor", "details": {
         "source": str, "pid": int, "start_time": str, "exe_sha256": str,
         "public_key": str, "key_id": str, "registered_by": str}},
-    "source_checkpoint": {"source": "supervisor", "details": {
+    "source_checkpoint": {"source": "*", "details": {
         "source": str, "counter": int, "last_event_hash": str}},
     "session_finalization": {"source": "supervisor", "details": {
         "counters": dict, "last_hashes": dict, "total_events": int}},
@@ -104,6 +104,10 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
                          "details": {"delegator": str, "delegate": str, "scope": list,
                                      "expires_at": str, "grant_ref": str}},
 }
+
+#: Event types whose envelope ``source`` is the emitting source itself, not a fixed name.
+DYNAMIC_SOURCE_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items()
+                                   if spec["source"] == "*")
 
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
 ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if not spec.get("reserved"))
@@ -148,8 +152,11 @@ def validate_event(event: dict[str, Any]) -> dict[str, Any]:
     spec = EVENT_SCHEMAS.get(event_type)
     if spec is None:
         raise SchemaError(f"event_type {event_type!r} is not part of schema {EVENT_SCHEMA_VERSION}")
-    if event["source"] != spec["source"] and not (spec["source"] == "agent_claim"
-                                                  and event["source"] == "agent_claim"):
+    if spec["source"] == "*":
+        if not isinstance(event["source"], str) or not event["source"].strip():
+            raise SchemaError(f"source: {event_type!r} must name the source that emitted it")
+    elif event["source"] != spec["source"] and not (spec["source"] == "agent_claim"
+                                                    and event["source"] == "agent_claim"):
         raise SchemaError(f"source: {event_type!r} must be emitted by {spec['source']!r}, "
                           f"found {event['source']!r}")
 
@@ -197,7 +204,8 @@ def export_json_schema() -> dict[str, Any]:
                 **{field: {"type": _TYPE_NAMES[kind]} for field, kind in OPTIONAL_ENVELOPE_FIELDS.items()},
                 "details": details,
                 "event_type": {"const": event_type},
-                "source": {"const": spec["source"]},
+                "source": ({"type": "string"} if spec["source"] == "*"
+                           else {"const": spec["source"]}),
             },
             "reserved": bool(spec.get("reserved", False)),
             "signed_by_source": bool(spec.get("signed", True)),
