@@ -32,7 +32,8 @@ from . import crypto
 from .broker import canonical
 from .keys import key_id_for
 from .schema import (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21,
-                     OBSERVATION_EVENT_TYPES, SchemaError, validate_event)
+                     EVENT_SCHEMA_VERSION_22, OBSERVATION_EVENT_TYPES,
+                     OBSERVATION_EVENT_TYPES_22, SchemaError, validate_event)
 
 GENESIS_HASH = "0" * 64
 SUPERVISOR = "supervisor"
@@ -205,9 +206,13 @@ class EvidenceRecorder:
         observation event without one is refused here rather than at verification
         time, so the recorder cannot write a bundle it cannot justify.
         """
-        if self.schema_version == EVENT_SCHEMA_VERSION_21 and event_type in OBSERVATION_EVENT_TYPES:
+        observation_types = (OBSERVATION_EVENT_TYPES if self.schema_version == EVENT_SCHEMA_VERSION_21
+                             else OBSERVATION_EVENT_TYPES_22 if self.schema_version == EVENT_SCHEMA_VERSION_22
+                             else ())
+        if event_type in observation_types:
             if not observation:
-                raise SchemaError(f"{event_type} needs an observation block in schema 2.1")
+                raise SchemaError(f"{event_type} needs an observation block in schema "
+                                  f"{self.schema_version}")
             details = {**observation, **details}
         elif observation:
             raise SchemaError("an observation block belongs only to an observation event")

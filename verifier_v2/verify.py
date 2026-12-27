@@ -14,9 +14,10 @@ import re
 from . import ed25519
 from .canonical import CanonicalError, encode
 
-SCHEMA_VERSIONS = ("2.0", "2.1")
+SCHEMA_VERSIONS = ("2.0", "2.1", "2.2")
 OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
-                     "identity_observation", "read_effect", "secret_use"}
+                     "identity_observation", "read_effect", "read_authorization",
+                     "secret_use"}
 OBSERVATION = {"sensor_id": str, "sensor_version": str, "observation_source": str,
                "observation_fidelity": str, "coverage_scope": str, "coverage_gaps": list}
 FIDELITIES = {"direct", "mediated", "agent_reported"}
@@ -62,12 +63,16 @@ TYPES: dict[str, tuple[str, dict[str, type]]] = {
                                     "started_at": str}),
     "read_effect": ("supervisor", {"action": str, "resource": str, "allowed": bool,
                                    "reason": str}),
+    "read_authorization": ("supervisor", {"request_id": str, "action": str, "resource": str,
+                                          "decision": str, "reason": str}),
     "secret_use": ("supervisor", {"secret_id": str, "purpose": str, "allowed": bool,
                                   "reason": str}),
 }
 #: What each schema version reserves. 2.1 activates the two observation types.
 RESERVED = {"2.0": {"read_effect", "secret_use", "delegation_grant"},
-            "2.1": {"delegation_grant"}}
+            "2.1": {"delegation_grant"},
+            # 2.2 types a read as an authorisation, so the effect-typed record is retired.
+            "2.2": {"delegation_grant", "read_effect"}}
 NULLABLE = {("mediated_effect", "sha256")}
 
 
@@ -196,7 +201,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         emitter, fields = spec
         if emitter != "*" and event["source"] != emitter:
             schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
-        if version == "2.1" and kind in OBSERVATION_TYPES:
+        if version in ("2.1", "2.2") and kind in OBSERVATION_TYPES:
             fields = {**fields, **OBSERVATION}
         details = event["details"]
         if not isinstance(details, dict) or set(details) != set(fields):
@@ -236,7 +241,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         and (event.get("details") or {}).get("executed") is True
     }
     limit_problems = []
-    if "2.1" in versions:
+    if "2.1" in versions or "2.2" in versions:
         for index, event in enumerate(events, start=1):
             kind = event.get("event_type")
             if kind not in OBSERVATION_TYPES:

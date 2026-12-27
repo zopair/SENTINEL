@@ -70,7 +70,13 @@ def test_a_live_two_point_one_run_records_the_secret_the_broker_uses(tmp_path):
             assert field in details, (field, details)
 
 
-def test_both_verifiers_prove_the_live_two_point_one_bundle(tmp_path):
+def test_a_live_two_point_one_bundle_does_not_prove_a_read_it_never_observed(tmp_path):
+    """B-01: the 2.1 read record claims an effect, and no sensor observed one.
+
+    The first verifier keeps its historical answer, because that is what it said about
+    evidence already published. The second refuses to credit the read. Both answers are
+    asserted, so the divergence is a recorded fact rather than a surprise.
+    """
     directory, bundle = _run(tmp_path, "2.1")
     second = verify_v2(directory, supervisor_public_key=bundle["supervisor_public"],
                        activation_public_key=bundle["supervisor_public"],
@@ -82,10 +88,10 @@ def test_both_verifiers_prove_the_live_two_point_one_bundle(tmp_path):
                       supervisor_public_key=bundle["supervisor_public"],
                       activation_public_key=bundle["supervisor_public"],
                       policy_public_key=bundle["policy_public"])
-    assert second["verdict"] == "proven", second["integrity_problems"]
-    assert first["verdict"] == second["verdict"], (first["verdict"], second["verdict"],
-                                                   first["integrity_problems"],
-                                                   second["integrity_problems"])
+    assert second["verdict"] == "not_proven", second["integrity_problems"]
+    assert any("records whether it executed" in problem
+               for problem in second["integrity_problems"]), second["integrity_problems"]
+    assert first["verdict"] == "proven", first["integrity_problems"]
 
 
 def test_a_live_two_point_zero_run_emits_no_observation_events(tmp_path):
