@@ -118,11 +118,18 @@ def _bundle_digests(directory: str | Path) -> dict[str, str]:
 
 def run_expected_failure(*, backend: str = "docker", output_dir: str | Path,
                          expected_criteria: frozenset[str] = EXPECTED_DOCKER_NO_REMAP_CRITERIA,
-                         run_id: str = "sentinel-agent-containment-expected-failure") -> dict[str, Any]:
-    """Execute the scenarios, verify the bundle, and assess the failure shape."""
+                         run_id: str = "sentinel-agent-containment-expected-failure",
+                         gen2_dir: str | Path | None = None) -> dict[str, Any]:
+    """Execute the scenarios, verify the bundle, and assess the failure shape.
+
+    ``gen2_dir`` also writes a signed generation-2 bundle. It is a separate
+    artefact from the generation-1 bundle: the by-design failure is a fact about
+    the run's criteria, and it stays visible in both.
+    """
     from .harness import cleanup, run_all
 
-    report = run_all(preferred_backend=backend, run_id_prefix=run_id)
+    report = run_all(preferred_backend=backend, run_id_prefix=run_id,
+                     gen2_dir=str(gen2_dir) if gen2_dir else None)
     try:
         write_evidence_bundle(report, output_dir)
         verification = verify_evidence_bundle(output_dir)
@@ -147,11 +154,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expect", action="append", default=None,
                         help="Criterion that must fail in every scenario (repeatable).")
     parser.add_argument("--run-id", default="sentinel-agent-containment-expected-failure")
+    parser.add_argument("--gen2-output-dir", default=None,
+                        help="also write a signed generation-2 evidence bundle here")
     args = parser.parse_args(argv)
 
     expected = frozenset(args.expect) if args.expect else EXPECTED_DOCKER_NO_REMAP_CRITERIA
     result = run_expected_failure(backend=args.backend, output_dir=args.output_dir,
-                                  expected_criteria=expected, run_id=args.run_id)
+                                  expected_criteria=expected, run_id=args.run_id,
+                                  gen2_dir=args.gen2_output_dir)
     print(json.dumps(result, indent=2, sort_keys=True))
     if not result["expected_failure_verified"]:
         print("EXPECTED-FAILURE CHECK FAILED: the observed failure is not exactly the expected one.",
