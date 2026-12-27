@@ -117,8 +117,34 @@ class Result:
                 "completeness_problems": self.completeness}
 
 
+def _apply_anchor(directory, anchor, anchor_public_key, result: dict) -> dict:
+    """Specification 1.3, section 13: an anchor can lower a verdict, never raise it."""
+    if anchor_public_key is None:
+        result["anchored"] = False
+        return result
+    from .anchor import anchor_problems, manifest_digest
+
+    problems = anchor_problems(manifest_digest(directory), str(result.get("run_id", "")),
+                               anchor, anchor_public_key)
+    result["anchor_problems"] = problems
+    result["anchored"] = not problems
+    if not problems:
+        return result
+    kinds = [problem.split(":", 1)[0] for problem in problems]
+    worst = max(kinds, key=lambda kind: PRECEDENCE[kind])
+    if PRECEDENCE[worst] > PRECEDENCE[result["verdict"]]:
+        result["verdict"] = worst
+    if worst == "unverified":
+        result["integrity"] = "unverified"
+    elif worst == "not_proven" and result["integrity"] == "proven":
+        result["integrity"] = "not_proven"
+    return result
+
+
 def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_key: bytes,
-                  policy_public_key: bytes | None = None) -> dict:
+                  policy_public_key: bytes | None = None,
+                  anchor_public_key: bytes | None = None,
+                  anchor: dict | None = None) -> dict:
     directory = pathlib.Path(directory)
     out = Result()
 
@@ -129,7 +155,8 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     except (OSError, json.JSONDecodeError) as exc:
         out.rule("bundle_readable", False, str(exc))
         out.broken("not_proven", f"the log cannot be read: {exc}")
-        return {**out.verdict(), "events": 0}
+        return _apply_anchor(directory, anchor, anchor_public_key,
+                             {**out.verdict(), "events": 0})
     out.rule("bundle_readable", True, f"{len(events)} events")
 
     files = {}
@@ -572,7 +599,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     result["events"] = len(events)
     result["run_id"] = events[0].get("run_id", "") if events else ""
     result["sources"] = {source: len(rows) for source, rows in per_source.items()}
-    return result
+    return _apply_anchor(directory, anchor, anchor_public_key, result)
 
 
 def scan_for_secret(directory, secret) -> dict:

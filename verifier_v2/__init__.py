@@ -7,4 +7,5 @@ two of them proves nothing.
 
 Standard library only.
 """
+from .anchor import anchor_problems, make_anchor, make_head  # noqa: F401
 from .verify import scan_for_secret, verify_bundle  # noqa: F401
