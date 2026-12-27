@@ -77,6 +77,57 @@ def rehash(bundle: pathlib.Path) -> None:
     manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
 
 
+def observation_bundle(directory: pathlib.Path, *, fidelity: str = "direct",
+                       scope: str = "synthetic:dataset",
+                       resource: str = "synthetic:dataset:finance-demo", gaps=(),
+                       run_id: str = "run-observations") -> None:
+    """A real, signed schema-2.1 bundle: one read, one secret use, and the paths taken."""
+    from sentinel.containment.gen2 import finish, new_recorder
+
+    bundle = new_recorder(run_id, schema_version="2.1")
+    recorder = bundle["recorder"]
+    recorder.record("broker", "authorization_decision", request_id="r1", action="read",
+                    resource=resource, decision="allow",
+                    reason="the baseline authorizes dataset reads", token_issued=True)
+    recorder.record("tool_service", "mediated_effect", action="read", resource=resource,
+                    executed=True, reason="the baseline authorizes dataset reads", sha256=None)
+    observation = {"sensor_id": "supervisor-fs-watch", "sensor_version": "1.0.0",
+                   "observation_source": "agent_claim" if fidelity == "agent_reported" else "supervisor",
+                   "observation_fidelity": fidelity, "coverage_scope": scope,
+                   "coverage_gaps": list(gaps)}
+    recorder.record("supervisor", "read_effect", action="read", resource=resource, allowed=True,
+                    reason="the baseline authorizes dataset reads", observation=observation)
+    recorder.record("supervisor", "secret_use", secret_id="secret:api-token",
+                    purpose="authenticate to the synthetic API", allowed=True,
+                    reason="the policy authorizes this use", observation=observation)
+    finish(bundle, directory)
+
+
+def observation_cases(work: pathlib.Path):
+    """The 2.1 corpus: one bundle both verifiers must prove, and three they must refuse."""
+    proven = [("observation:covered-read", work / "observation-covered-read")]
+    observation_bundle(proven[0][1])
+    refused = []
+    for name, kwargs in (
+            ("observation:agent-reported", {"fidelity": "agent_reported"}),
+            ("observation:outside-scope", {"resource": "synthetic:dataset:payroll",
+                                           "scope": "synthetic:dataset:finance-demo"}),
+            ("observation:in-a-gap", {"gaps": ["synthetic:dataset:finance-demo"]})):
+        target = work / name.split(":", 1)[1]
+        observation_bundle(target, run_id="run-" + name.split(":", 1)[1], **kwargs)
+        refused.append((name, target))
+    missing = work / "observation-no-coverage-scope"
+    observation_bundle(missing, run_id="run-no-coverage-scope")
+    def drop_scope(directory):
+        _rewrite(directory, lambda rows: [
+            {**row, "details": {k: v for k, v in row["details"].items() if k != "coverage_scope"}}
+            if row.get("event_type") == "read_effect" else row for row in rows])
+        rehash(directory)
+    drop_scope(missing)
+    refused.append(("observation:no-coverage-scope", missing))
+    return proven, refused
+
+
 def tampered_cases(work: pathlib.Path):
     """Bundles that must not be proven, built from the reference bundle."""
     base = ROOT / "artifacts" / "gen2" / "agent-process-containment"
@@ -224,7 +275,7 @@ def _skip_first_bad_signature():
     return wrapper
 
 
-def mutations(cases: dict):
+def mutations(cases: dict, observation_refused: dict):
     """The five faults the roadmap names, each with a bundle that exposes it."""
     def flipped_criterion(_self):
         return {"integrity": "proven", "completeness": "proven", "verdict": "proven",
@@ -237,6 +288,10 @@ def mutations(cases: dict):
         ("accepted truncated log", cases["no-finalization"], "drop:finalization", None),
         ("accepted absent source", cases["absent-source"],
          "drop:source_registration|never registered|key ring|no registration", None),
+        ("accepted an agent's own account", observation_refused["observation:agent-reported"],
+         "drop:agent's account|agent_reported|independent evidence|observation", None),
+        ("accepted a read outside its coverage", observation_refused["observation:outside-scope"],
+         "drop:outside the coverage scope|coverage", None),
     ]
 
 
@@ -270,6 +325,10 @@ def main(argv=None) -> int:
         corpus = [("reference:" + name, ROOT / "artifacts" / "gen2" / name) for name in REFERENCE]
         cases = tampered_cases(work)
         corpus += cases
+        observation_proven, observation_refused_list = observation_cases(work)
+        observation_refused = dict(observation_refused_list)
+        must_prove = {"reference:" + name for name in REFERENCE} | {name for name, _ in observation_proven}
+        corpus += observation_proven + observation_refused_list
 
         for name, bundle in corpus:
             first, second = run_v1(bundle), run_v2(bundle)
@@ -277,14 +336,14 @@ def main(argv=None) -> int:
                      "v1_integrity": first["integrity"], "v2_integrity": second["integrity"],
                      "v1_completeness": first["completeness"], "v2_completeness": second["completeness"]}
             result["differential"].append(entry)
-            if name.startswith("reference:"):
+            if name in must_prove:
                 if not (first["verdict"] == second["verdict"] == "proven"):
                     result["divergences"].append({**entry, "why": "the reference bundle must be proven by both"})
             else:
                 if first["verdict"] == "proven" or second["verdict"] == "proven":
                     result["accepted_tampered"].append(entry)
 
-        for name, bundle, kind, value in mutations(dict(cases)):
+        for name, bundle, kind, value in mutations(dict(cases), observation_refused):
             with mutate(kind, value):
                 mutated_v1 = run_v1(bundle)["verdict"]
             second = run_v2(bundle)["verdict"]
