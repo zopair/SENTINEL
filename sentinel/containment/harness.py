@@ -168,6 +168,11 @@ def _snapshot(directory: str) -> dict[str, Any]:
     return {"path": directory, "entries": entries, "count": len(entries)}
 
 
+#: The identifier the broker's signing material is recorded under. It names the
+#: material; it is not the material, which never leaves the broker.
+BROKER_SIGNING_ID = "broker:token-signing-key"
+
+
 def _sensor_version() -> str:
     try:
         from importlib.metadata import version
@@ -448,7 +453,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                     scope="the broker's token signing path for this request",
                     gaps=["the broker's key material is never visible to the supervisor",
                           "what the agent does with an issued token afterwards"]),
-                    secret_id="broker:token-signing-key",
+                    secret_id=BROKER_SIGNING_ID,
                     purpose=f"sign the authorization token for {request['action']} "
                             f"{request['resource']}",
                     allowed=str(request["decision"]).lower() == "allow",
