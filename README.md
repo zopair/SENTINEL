@@ -2,7 +2,7 @@
 
 **Evidence verification for AI agent execution, and a bounded cyber-deception research lab**
 
-[![CI: 8 jobs passed](docs/assets/badges/ci.svg)](https://github.com/zopair/SENTINEL/actions/runs/52141359335)
+[![CI: 8 jobs passed](docs/assets/badges/ci.svg)](https://github.com/zopair/SENTINEL/actions/runs/52144086564)
 ![Version 1.0.0-rc.1](docs/assets/badges/version.svg)
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
 ![Python 3.10 or newer](docs/assets/badges/python.svg)
@@ -16,10 +16,15 @@ same way for everyone, including an air-gapped review machine.
 
 > **Version:** 1.0.0-rc.1 · **Status:** open-source research proof of concept and release
 > candidate. Not a production security boundary, not a certified control, not a deployable
-> honeypot. The state described here was verified by CI run
+> honeypot. **Author and copyright holder:** ALY HUSSEIN ZOPAIR (علي حسين زبير).
+>
+> Two commits matter, and they are not the same commit. The **evidence this page describes**
+> was verified by CI run
 > [52141359335](https://github.com/zopair/SENTINEL/actions/runs/52141359335) on commit
-> `038e2a83`, eight of eight jobs. **Author and copyright holder:** ALY HUSSEIN ZOPAIR
-> (علي حسين زبير).
+> `038e2a83`, eight of eight jobs. **This page itself** was verified by CI run
+> [52144086564](https://github.com/zopair/SENTINEL/actions/runs/52144086564) on commit
+> `3be95dd`, on the documentation branch that carries it. The CI badge above points at the
+> second of those runs.
 
 ---
 
