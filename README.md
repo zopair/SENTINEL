@@ -29,6 +29,30 @@ same way for everyone, including an air-gapped review machine.
 
 ---
 
+## Proprietary ownership and authorized use notice
+
+> **PROPRIETARY OWNERSHIP AND AUTHORIZED USE NOTICE**
+>
+> SENTINEL is an original intellectual property project owned by and attributed to:
+>
+> **ALY HUSSEIN ZOPAIR (علي حسين زبير)**
+>
+> No person or organization may claim ownership of the project's original intellectual
+> property or represent itself as its owner without documented legal authorization.
+>
+> Any use, commercial deployment, redistribution, licensing, or incorporation of the project
+> must comply with the applicable license and any additional permissions legally required.
+>
+> For commercial licensing, partnership, or any use requiring separate authorization, contact
+> and obtain written authorization from the original rights holder.
+>
+> **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
+
+The repository is licensed under MIT, and every right that licence has already granted
+remains in force. The full declaration, the ownership statement and the asset register are in
+[docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md](docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md)
+and [docs/legal/OWNER_ASSET_REGISTER.csv](docs/legal/OWNER_ASSET_REGISTER.csv).
+
 ## In one screen
 
 **What it is.** A working proof of concept that makes an AI agent's actions checkable by
@@ -351,6 +375,9 @@ advice:
 | Document | What it covers |
 |---|---|
 | [COPYRIGHT.md](docs/legal/COPYRIGHT.md) | Who owns what: code, design, specifications, documents, tests, original evidence |
+| [OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md](docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md) | The owner's declaration: the seventeen asset groups tied to real paths, the ownership statement, and the notice |
+| [OWNER_ASSET_REGISTER.csv](docs/legal/OWNER_ASSET_REGISTER.csv) | The same seventeen assets as a register, with the first recorded commit for each |
+| [OWNER_DECLARATION_FINGERPRINT.txt](docs/legal/OWNER_DECLARATION_FINGERPRINT.txt) | The declaration's SHA-256 and the OpenTimestamps proof that fixes the date it existed in this form |
 | [LICENSING.md](docs/legal/LICENSING.md) | The licence comparison (MIT, AGPL-3.0-or-later with a commercial licence, closed commercial) and a recommendation for the owner's decision |
 | [COMMERCIAL_LICENSE_DRAFT.md](docs/legal/COMMERCIAL_LICENSE_DRAFT.md) | A draft commercial licence framework, marked as a draft |
 | [TRADEMARK_NOTICE.md](docs/legal/TRADEMARK_NOTICE.md) | The SENTINEL name and brand, kept separate from the code licence; no registration is claimed |
@@ -373,6 +400,7 @@ The name is used as an unregistered mark, and no claim of registration is made a
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The layered architecture and trust boundaries |
 | [docs/WHAT_IT_PROVES.md](docs/WHAT_IT_PROVES.md) | The short statement of what the evidence proves |
 | [docs/EVIDENCE_V2_REPORT.md](docs/EVIDENCE_V2_REPORT.md) | Phases A to F in one record: defects, commits, CI runs, tests, limits |
+| [docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md](docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md) | Who owns the project, asset by asset, with the evidence for each |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, and the readiness state |
 
 ## Contributing and security
