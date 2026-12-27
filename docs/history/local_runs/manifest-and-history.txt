@@ -1,0 +1,16 @@
+# Local run transcript (text, not a screenshot)
+# captured_at: 2026-12-27T03:54:44+02:00
+# environment: local Linux container, python 3.10.12
+# commit: e9bc3a9f7ac28520c80a43ca96f9caf5460d1e31
+
+$ sha256sum -c artifacts/agent-process-containment/manifest.sha256
+report.json: OK
+events.jsonl: OK
+report.html: OK
+
+$ python scripts/validate_history.py docs/history
+  "directory": "docs/history",
+  "errors": [],
+  "valid": true
+}
+all records valid: {'execution_history.jsonl': 18, 'incident_history.jsonl': 6, 'decision_history.jsonl': 6}

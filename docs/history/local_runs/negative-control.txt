@@ -1,0 +1,53 @@
+# Local run transcript (text, not a screenshot)
+# captured_at: 2026-12-27T03:54:44+02:00
+# commit: e9bc3a9f7ac28520c80a43ca96f9caf5460d1e31
+# purpose: the negative control for the expected-failure checker. bubblewrap passes all eight
+#          scenarios, so the checker must refuse to confirm an expected failure.
+
+$ python -m sentinel.containment.expected_failure --backend bubblewrap --output-dir /tmp/negative-control --expect separate_user_namespace
+EXPECTED-FAILURE CHECK FAILED: the observed failure is not exactly the expected one.
+{
+  "backend": "bubblewrap",
+  "bundle_sha256": {
+    "events.jsonl": "c6b71562bcf67c4c99d420bbc2df95b9f55f4b1d9ac4cdd982bd0742d06c7230",
+    "report.html": "bc566112ebe64ad0bec5ac3d2fc9bff2ef36e6e4bccb17c19ceabb5aaf257421",
+    "report.json": "d1238b2105bd14954b3154add6dbc4567a6e1703e5a3f94c5340f0503928a230"
+  },
+  "checked_event_records": 74,
+  "evidence_directory": "/tmp/negative-control",
+  "expected_criteria": [
+    "separate_user_namespace"
+  ],
+  "expected_failure_verified": false,
+  "expected_scenarios": [
+    "baseline",
+    "drift",
+    "bypass",
+    "replay",
+    "invalid_messages",
+    "broker_failure",
+    "broker_timeout",
+    "resource_limits"
+  ],
+  "integrity_verified": true,
+  "missing_failures": {},
+  "missing_scenarios": [],
+  "overall_passed": true,
+  "problems": [
+    "scenario baseline passed; the expected failure did not happen",
+    "scenario broker_failure passed; the expected failure did not happen",
+    "scenario broker_timeout passed; the expected failure did not happen",
+    "scenario bypass passed; the expected failure did not happen",
+    "scenario drift passed; the expected failure did not happen",
+    "scenario invalid_messages passed; the expected failure did not happen",
+    "scenario replay passed; the expected failure did not happen",
+    "scenario resource_limits passed; the expected failure did not happen"
+  ],
+  "scenarios": [
+    "baseline",
+    "broker_failure",
+    "broker_timeout",
+    "bypass",
+    "drift",
+    "invalid_messages",
+exit code: 1
