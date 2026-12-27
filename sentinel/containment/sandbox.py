@@ -146,7 +146,8 @@ class _StreamReader(threading.Thread):
     the start of stdout. `keep="tail"` keeps the last bytes: a failure report
     needs the diagnostic tail, not its beginning. Bytes beyond the cap are read
     and discarded, so the child never blocks on a full pipe and the supervisor
-    never holds more than the cap.
+    retains at most the cap per stream. The cap does not bound the transient
+    chunk being read, nor the decoded string of the retained bytes.
     """
 
     def __init__(self, fd: int, cap: int, keep: str) -> None:

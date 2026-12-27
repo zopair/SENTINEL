@@ -43,9 +43,10 @@
 The supervisor reads the sandbox's stdout and stderr under a cap enforced while reading, not
 after collection: 65536 bytes per stream by default (`SandboxSpec.output_cap_bytes`), the head
 of stdout and the tail of stderr. Bytes beyond the cap are read and discarded, so a flooding
-agent cannot grow the supervisor's memory by the size of its output, and a truncated stream is
-reported as truncated (`stdout_truncated`, `stderr_truncated`, with the byte counts) instead of
-being presented as a complete one.
+agent cannot grow the supervisor's memory by the size of its output: what is retained is bounded
+by the cap, while one 64 KiB chunk per stream and the decoded string of the retained bytes are
+transient. A truncated stream is reported as truncated (`stdout_truncated`, `stderr_truncated`,
+with the byte counts) instead of being presented as a complete one.
 
 The run's own process group is killed on every exit path, success included, so a child the agent
 started and did not wait for does not outlive the run. A failure during that cleanup is recorded

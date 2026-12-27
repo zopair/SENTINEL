@@ -33,7 +33,7 @@ run the containment proofs.
 
 ## 3. The tests, written first
 
-`tests/test_sandbox_limits.py`, fifteen tests. On the code as it stood, with the reporting
+`tests/test_sandbox_limits.py`, sixteen tests. On the code as it stood, with the reporting
 surface added so the failures are behavioural rather than `AttributeError`, five of the eleven
 tests that existed at that first run fail:
 
@@ -58,7 +58,7 @@ did kill the group, a zero cap and a descriptor-count check already held, and th
 `NOFILE` and `CORE` limits were already applied in `preexec_fn`.
 
 The arithmetic, so no reader has to work it out: eleven at the first run, five failing, six
-passing. Four tests were added after that run, which is how eleven became fifteen:
+passing. Five tests were added after that run, which is how eleven became sixteen:
 
 - a signalled run is reported as failed rather than as a clean exit (item 7 of the instruction);
 - the per-backend flag comparison behind the table in section 6, so that table is not an
@@ -68,27 +68,44 @@ passing. Four tests were added after that run, which is how eleven became fiftee
 - the harness-level tail test, added on review: it runs a real flooding child through the harness
   and asserts that the signed 400-character `admin_access_probe` tail and the 800-character
   `sandbox.stderr_tail` end with the stream's last marker. It fails on the old code for the same
-  reason the launcher test does, and it pins the two cuts where they are actually made.
+  reason the launcher test does, and it pins the two cuts where they are actually made;
+- a guard against a collecting read returning under a different cap, added on review: the same
+  256 MiB flood with a 16 MiB cap must still peak far below the stream size, so a refactor that
+  collects first and truncates afterwards cannot hide behind the cap value.
 
-## 3a. How the memory number was measured
+The memory test itself was rewritten on review. It used to sample `VmHWM` before and after the run
+inside pytest, and a delta against a high-water mark pytest had already raised can pass while the
+run allocated freely. It now measures in a fresh interpreter, against that process's absolute peak.
 
-The 806,232,064 bytes above is the supervisor's own peak resident set growth around a single
-`_run` call: `/proc/self/status`, field `VmHWM` (the kernel's peak RSS high-water mark, in kB),
-sampled twice, once before the child is launched and once after the call returns, with nothing
-sampled in between. The baseline is the first sample. The child writes 256 MiB to stdout in 1 MiB
-blocks.
+## 3a. How the memory number is measured
 
-Two caveats bound what the number means. `VmHWM` is a monotonic high-water mark for the whole
-process, so the delta is "peak after minus peak before": if the process had already peaked above
-the run's peak, the delta would understate the run's contribution, which is not the case here
-because 768.88 MiB is far above the suite's own baseline. And it is one measurement on one
-machine, not a constant. The test therefore asserts a bound, not the value: growth must stay under
-64 MiB. The old code exceeded that bound by roughly 12 times; the new code stays far below it
-because it never holds more than 65,536 bytes per stream.
+The measurement runs in a fresh interpreter, not inside pytest, because `VmHWM` is a monotonic
+high-water mark: a delta taken in a process that has already peaked high can pass while the run
+allocated freely. The helper process imports the launch path, records its own resident set from
+`/proc/self/status`, runs the flood through `_run`, and then reports
+`resource.getrusage(RUSAGE_SELF).ru_maxrss`, which is that process's absolute peak RSS, so the
+number is about this run and nothing else. The child writes 256 MiB to stdout in 1 MiB blocks.
 
-To reproduce it: a worktree at `bd88fefe`, the reporting fields added so the failures are
-behavioural rather than `AttributeError`, this test file copied in, and
-`pytest tests/test_sandbox_limits.py -o addopts="" -q`.
+Measured on this machine at the head this report describes:
+
+| Cap | Written | Retained | Baseline RSS | Peak RSS | Old code peak |
+|---|---|---|---|---|---|
+| 65536 bytes (default) | 268,435,456 | 65,536 | 18,481,152 | 28,000,256 | 824,614,912 |
+| 16,777,216 bytes | 268,435,456 | 16,777,216 | 18,399,232 | 52,666,368 | 841,445,376 |
+
+The old-code column is the same measurement with `_run` restored from `bd88fefe`: 786 MiB and
+802 MiB for a 256 MiB stream. The tests assert bounds, not these values: under 64 MiB peak with the
+default cap, and under 96 MiB with the 16 MiB cap. The numbers are one machine's; the bounds are
+what CI checks.
+
+## 3b. What the cap bounds, and what it does not
+
+Precisely: the cap bounds what the supervisor **retains** per stream, not every byte it touches.
+During a read it transiently holds one 64 KiB chunk per stream, and the retained bytes are decoded
+to a string of at most the cap. So a run's supervisor memory is bounded by roughly the cap plus a
+chunk plus the interpreter, which the table above shows: 26.7 MiB peak against a 17.6 MiB baseline
+with the default cap. It is not true that memory never exceeds the cap, and this report does not
+claim it.
 
 ## 4. The fix
 
@@ -96,7 +113,8 @@ behavioural rather than `AttributeError`, this test file copied in, and
   keeping at most `SandboxSpec.output_cap_bytes` (default 65536): the head for stdout, because the
   agent's own summary is parsed from the start of it, and the true tail for stderr, because that is
   what a failure report needs. Bytes beyond the cap are read and discarded, so the child never
-  blocks on a full pipe and the supervisor never holds more than the cap.
+  blocks on a full pipe and the supervisor retains at most the cap per stream. What is not bounded
+  by the cap is the transient chunk being read; section 3b states both.
 - **The cap is reported.** `SandboxResult` carries `stdout_bytes`, `stderr_bytes`,
   `stdout_truncated` and `stderr_truncated`, and the run's facts carry an `output` block with the
   cap and both counts. A truncated stream can no longer look like a complete one.
@@ -118,12 +136,12 @@ behavioural rather than `AttributeError`, this test file copied in, and
 ## 5. The tests, after
 
     $ pytest tests/test_sandbox_limits.py -o addopts="" -q
-    15 passed in 8.98s
+    16 passed in 8.80s
 
     $ pytest -o addopts="" -q                                  # full suite at this branch
-    418 passed in 95.28s (0:01:35)
+    419 passed in 90.62s (0:01:30)
 
-That is 403 tests before this change set and 15 new ones, the four additions listed in section 3
+That is 403 tests before this change set and 16 new ones, the five additions listed in section 3
 included. Numbers are locally measured; the CI `tests` job runs the same suite.
 
 ## 6. What each backend enforces, and what it does not

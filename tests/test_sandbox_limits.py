@@ -7,6 +7,7 @@ process group only on timeout. Each test below fails on that code and states wha
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import subprocess
@@ -55,24 +56,89 @@ def _wait_for_exit(pid: int, timeout: float = 5.0) -> bool:
     return not _alive(pid)
 
 
-def test_output_flood_does_not_grow_supervisor_memory():
-    """Catches unbounded buffering: 256 MiB of stdout must not enter the supervisor's memory."""
-    flood = (
-        "import sys\n"
-        "block = b'x' * (1024 * 1024)\n"
-        "for _ in range(256):\n"
-        "    sys.stdout.buffer.write(block)\n"
-        "sys.stdout.buffer.flush()\n"
-    )
-    before = _vm_hwm_bytes()
-    result = _run(_python(flood), _spec(), "test")
-    growth = _vm_hwm_bytes() - before
+ISOLATED_MEASURE = r"""
+import json, pathlib, resource, subprocess, sys
 
-    assert result.status == "completed", result
-    assert result.stdout_bytes >= 256 * 1024 * 1024, result.stdout_bytes
-    assert len(result.stdout.encode("utf-8")) <= 65536
-    assert result.stdout_truncated is True
-    assert growth < 64 * 1024 * 1024, f"supervisor memory grew by {growth} bytes"
+sys.path.insert(0, {repo!r})
+from sentinel.containment.sandbox import SandboxSpec, _run
+
+
+def field(name):
+    for line in pathlib.Path("/proc/self/status").read_text().splitlines():
+        if line.startswith(name + ":"):
+            return int(line.split()[1]) * 1024
+    return 0
+
+
+flood = (
+    "import sys\n"
+    "block = b'x' * (1024 * 1024)\n"
+    "for _ in range({megabytes}):\n"
+    "    sys.stdout.buffer.write(block)\n"
+    "sys.stdout.buffer.flush()\n"
+)
+baseline = field("VmRSS")
+result = _run([sys.executable, "-c", flood], SandboxSpec(
+    scenario="limits", run_id="isolated", socket_dir="/tmp",
+    timeout_seconds=120, output_cap_bytes={cap}), "isolated")
+peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+print(json.dumps({{
+    "baseline_rss": baseline,
+    "peak_rss": peak,
+    "status": result.status,
+    "stdout_bytes": result.stdout_bytes,
+    "stdout_truncated": result.stdout_truncated,
+    "retained": len(result.stdout),
+}}))
+"""
+
+
+def _measure_in_a_fresh_process(cap: int, megabytes: int) -> dict:
+    """Measure the supervisor's own peak memory in a process that has no history.
+
+    VmHWM is a high-water mark, so a delta taken inside pytest can pass while the run
+    allocated freely: pytest may already have peaked above the run. A fresh interpreter has no
+    such history, and `ru_maxrss` is that process's absolute peak, so the number is about this
+    run and nothing else.
+    """
+    script = ISOLATED_MEASURE.format(repo=str(pathlib.Path(__file__).resolve().parents[1]),
+                                     cap=cap, megabytes=megabytes)
+    completed = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                               timeout=300, check=False)
+    assert completed.returncode == 0, completed.stderr[-2000:]
+    return json.loads(completed.stdout.strip().splitlines()[-1])
+
+
+def test_output_flood_does_not_grow_supervisor_memory():
+    """A 256 MiB flood must not become 256 MiB of supervisor memory.
+
+    Catches unbounded buffering, measured where it cannot be excused by the measuring process:
+    in a fresh interpreter, against that process's absolute peak RSS.
+    """
+    measured = _measure_in_a_fresh_process(cap=65536, megabytes=256)
+
+    assert measured["status"] == "completed", measured
+    assert measured["stdout_bytes"] >= 256 * 1024 * 1024, measured
+    assert measured["stdout_truncated"] is True, measured
+    assert measured["retained"] <= 65536, measured
+    # Absolute peak of the supervisor process, not a delta: the interpreter itself is ~12 MiB.
+    assert measured["peak_rss"] < 64 * 1024 * 1024, measured
+    assert measured["peak_rss"] - measured["baseline_rss"] < 48 * 1024 * 1024, measured
+
+
+def test_a_large_cap_still_does_not_collect_the_whole_stream():
+    """Catches a refactor to a collecting read that truncates afterwards.
+
+    The cap here is deliberately far from the default: 16 MiB retained is allowed, so a reader
+    that collects the whole 256 MiB stream before cutting it cannot hide behind the cap value.
+    """
+    measured = _measure_in_a_fresh_process(cap=16 * 1024 * 1024, megabytes=256)
+
+    assert measured["status"] == "completed", measured
+    assert measured["stdout_bytes"] >= 256 * 1024 * 1024, measured
+    assert measured["retained"] <= 16 * 1024 * 1024, measured
+    # 16 MiB retained, its decoded string, and the interpreter: far below the 256 MiB written.
+    assert measured["peak_rss"] < 96 * 1024 * 1024, measured
 
 
 def test_stderr_keeps_the_true_tail_and_is_capped():
