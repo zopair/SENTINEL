@@ -1,0 +1,143 @@
+# B-02 report: output limits, process cleanup and resource ceilings
+
+Finding: B-02 of [BASELINE_AUDIT.md](https://github.com/zopair/SENTINEL/blob/audit/baseline-phase-0/docs/audit/BASELINE_AUDIT.md)
+(PR #17, `63d199b1`). Phase: P4, sandbox hardening. Branch: `p2/sandbox-limits`, cut from the
+B-01 head `bd88fefe`. No merge, no tag, no release, `main` untouched.
+
+Every number below is copied from a command whose output is quoted next to it. Where a number
+was not produced by a run, the text says so.
+
+## 1. What was examined
+
+`sentinel/containment/sandbox.py` (the one launch path, `_run`, shared by the Bubblewrap, Podman
+and Docker backends), `sentinel/containment/sandbox_entry.py` (the in-sandbox ceilings), the
+`SandboxSpec` and `SandboxResult` contracts, the harness that consumes them, and the CI jobs that
+run the containment proofs.
+
+## 2. What was a problem
+
+1. **Unbounded buffering.** `_run` called `communicate()`, which collects the child's whole output
+   in the supervisor's memory, and cut each stream to 64 KiB afterwards, at the point of building
+   the result. The documented limit was a presentation limit, not a resource limit.
+2. **The stderr tail was not the tail.** Because the cut kept the head of each stream, the
+   `stderr_tail` a failure report quotes was the last 800 characters of the first 64 KiB of the
+   run, not of the run.
+3. **Cleanup ran only on timeout.** The process group was killed when `communicate()` raised
+   `TimeoutExpired`, and at no other exit. A child the agent started and did not wait for
+   survived a successful run.
+4. **A surviving child could invert the verdict.** A child that held the stdout pipe open kept
+   `communicate()` waiting until the timeout, so a run that had finished its work was reported
+   `timed_out`.
+5. **Cleanup failures had no representation.** The kill was wrapped in `try/except OSError` that
+   fell back to `process.kill()`; nothing recorded that the group kill had failed.
+
+## 3. The tests, written first
+
+`tests/test_sandbox_limits.py`, fourteen tests. On the code as it stood, with the reporting
+surface added so the failures are behavioural rather than `AttributeError`, five of the eleven
+tests that existed at that point fail:
+
+    $ pytest tests/test_sandbox_limits.py -o addopts="" -q     # _run restored from bd88fef
+    FAILED test_output_flood_does_not_grow_supervisor_memory
+    FAILED test_stderr_keeps_the_true_tail_and_is_capped
+    FAILED test_no_child_survives_a_successful_run
+    FAILED test_a_cleanup_error_does_not_lose_the_result
+    FAILED test_the_output_cap_is_reported_with_the_result
+    5 failed, 6 passed in 28.69s
+
+The assertion messages are the defects:
+
+    E  AssertionError: supervisor memory grew by 806232064 bytes
+    E  assert 806232064 < ((64 * 1024) * 1024)
+    E  assert False ... .endswith('FINAL-MARKER')          # stderr kept the head, not the tail
+    E  AssertionError: SandboxResult(status='timed_out', ... stdout='finished')
+    E  assert 'timed_out' == 'completed'                   # a finished run, held open by a child
+
+Six pass on the old code, and that is stated rather than hidden: the timeout path did kill the
+group, a zero cap and a descriptor-count check already held, and the launcher's own `NOFILE` and
+`CORE` limits were already applied in `preexec_fn`.
+
+## 4. The fix
+
+- **Bounded read.** Each stream is read by `_StreamReader` in 64 KiB chunks through `select`,
+  keeping at most `SandboxSpec.output_cap_bytes` (default 65536): the head for stdout, because the
+  agent's own summary is parsed from the start of it, and the true tail for stderr, because that is
+  what a failure report needs. Bytes beyond the cap are read and discarded, so the child never
+  blocks on a full pipe and the supervisor never holds more than the cap.
+- **The cap is reported.** `SandboxResult` carries `stdout_bytes`, `stderr_bytes`,
+  `stdout_truncated` and `stderr_truncated`, and the run's facts carry an `output` block with the
+  cap and both counts. A truncated stream can no longer look like a complete one.
+- **Cleanup on every exit path.** The run's own process group is killed after `wait()` returns,
+  whether the run succeeded, failed or timed out. `start_new_session=True` makes the child the
+  leader of a new session and group, so its pid is the group id; the supervisor's own group is
+  refused rather than signalled.
+- **Zombies are not survivors.** `_live_group_members` reads `/proc/<pid>/stat` and counts only
+  processes whose state is not `Z`. A killed descendant whose parent is gone can linger as a
+  zombie until a reaper collects it; it holds no CPU, memory or descriptors, and reporting it as a
+  surviving process would be a false finding. The run's facts record `surviving_pids` either way.
+- **Cleanup errors are recorded, not raised.** A failed group kill goes into
+  `facts["process_group"]["cleanup_error"]` and `facts["cleanup_errors"]`, the direct child is
+  killed as a fallback, and the result is returned.
+- **No interface change for callers.** `_run(argv, spec, backend)` keeps its signature and
+  `SandboxResult` keeps its field order, with the new fields defaulted, so the three backends and
+  the harness needed no change beyond reporting the new facts.
+
+## 5. The tests, after
+
+    $ pytest tests/test_sandbox_limits.py -o addopts="" -q
+    14 passed in 8.33s
+
+    $ pytest -o addopts="" -q                                  # full suite at this branch
+    417 passed in 92.41s (0:01:32)
+
+That is 403 tests before this change set and 14 new ones: the eleven above plus a signal death,
+the backend flag comparison in section 6, and a check that the report carries the new facts.
+Numbers are locally measured; the CI `tests` job runs the same suite.
+
+## 6. What each backend enforces, and what it does not
+
+This is the answer to item 9 and item 10 of the B-02 instruction, and it is deliberately not one
+statement:
+
+| Ceiling | Bubblewrap | Podman | Docker |
+|---|---|---|---|
+| CPU time, address space, process count, descriptors | `RLIMIT_*` applied inside the sandbox by `sandbox_entry.py` | the same `RLIMIT_*` inside the sandbox, plus `--cpus`, `--memory`, `--pids-limit` | the same `RLIMIT_*` inside the sandbox, plus the same container flags |
+| Output cap | the supervisor's bounded read (this change) | the same | the same |
+| cgroup accounting | none | yes, by the container runtime | yes, by the container runtime |
+| What it is not | not a cgroup boundary; the ceilings are per-process rlimits | a rootless runtime is not the same claim as a rootful one | rootful by default; a separate claim, and the userns-remap bundle is published as a failure |
+
+No backend is claimed to provide the same enforcement as another. The `describe()` strings each
+backend already publishes state its own controls and its own `not_provided` list; this change adds
+no equivalence claim and removes none.
+
+## 7. What is still not covered
+
+- A process that leaves the run's session with `setsid` is outside the group and is not killed.
+  The run's facts would show the group empty while that process lives. Closing it needs a cgroup
+  or a PID-namespace kill, which is a backend capability, not a Python one.
+- The cap bounds what the supervisor keeps; it does not throttle the agent's write rate. A
+  flooding agent still consumes its own CPU until the timeout or its CPU ceiling stops it.
+- The output facts are properties of the run report, not of the signed evidence record: the 2.1
+  and 2.2 `sandbox_process` event keeps its frozen fields. Adding them to the evidence would be a
+  schema change, which this phase does not make.
+- The Docker userns-remap bundle remains a published failure; nothing here changes that verdict.
+
+## 8. Findings
+
+- **Closed:** B-02 (unbounded buffering, the head-only stderr cut, cleanup only on timeout, no
+  representation of a cleanup failure).
+- **Open, recorded here:** session escape by `setsid` (above); output facts not in the signed
+  record (above).
+- **Not touched:** B-03 to B-07. They belong to their own phases.
+
+## 9. Effect on the specification and compatibility
+
+None. No schema file, event shape, verifier or evidence bundle changes. The published bundles keep
+their bytes; the harness report gains three keys under `sandbox` (`output`, `process_group`,
+`cleanup_errors`) that are not part of the signed record.
+
+## 10. Links
+
+- Branch: `p2/sandbox-limits`, cut from `bd88fefe`.
+- Pull request: opened against `p1/read-effect-truth`, draft, not merged.
+- Baseline: PR #17, `63d199b1`.

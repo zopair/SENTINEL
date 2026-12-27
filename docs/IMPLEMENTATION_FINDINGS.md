@@ -68,3 +68,14 @@ being smoothed over. Each one names its slice and what it means for the claims.
     the CI jobs that deliberately regenerate a path state explicitly. The
     published bytes were restored from git history and verify again under the
     frozen verifier (74 event records, 8 scenarios, `verified: true`).
+
+12. **Output was buffered without limit, and only a timeout cleaned up.** *Closed.* The launch
+    path collected both streams with `communicate()` and cut them to 64 KiB afterwards, so a
+    flooding agent grew the supervisor's memory by the size of its output: 806,232,064 bytes
+    measured for a 256 MiB flood. The cut also kept the head of stderr, so the diagnostic tail a
+    failure report quotes was the tail of the first 64 KiB, not of the run. And because the
+    group was killed only on timeout, a child left holding the pipe turned a successful run into
+    `timed_out`. Both streams are now read under a cap enforced during the read, the head of
+    stdout and the true tail of stderr are kept, the run's own process group is killed on every
+    exit path, and a cleanup error is recorded rather than raised. Tests:
+    `tests/test_sandbox_limits.py`; report: `docs/audit/SANDBOX_LIMITS_B02.md`.

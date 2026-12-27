@@ -30,6 +30,7 @@ The current evaluation uses deterministic scripted strategies and algorithmic ex
 | Secret leakage into decoys | Fictional in-memory content; synthetic-only policy | Operator could supply sensitive data to future extensions |
 | Misleading benchmark claims | Matched seeds, published policy definitions, uncertainty summaries | Heuristic and scripted-agent design may bias results |
 | Agent escape or host compromise | External untrusted agents are disabled | No independently reviewed disposable runtime exists |
+| Agent output flood or a child process left behind | Each stream is read under a per-stream cap enforced during the read (65536 bytes; the head of stdout, the tail of stderr); the run's own process group is killed on every exit path, success included; a cleanup failure is recorded in the run's facts and never raised | The cap bounds what the supervisor holds, not what the agent writes; a process that leaves the run's session with `setsid` is outside the group and is not killed; the numbers are the application's, and each container backend's own limits are separate |
 | Deception discovery | Not currently measured as a learning-agent outcome | Current metrics are exploration proxies, not proof of deception |
 
 ## Policy definitions

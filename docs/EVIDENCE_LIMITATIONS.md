@@ -38,6 +38,29 @@
    2.2 and `read_effect` in 2.1 say what the broker decided, and no sensor in either
    observes whether a read executed. See [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md).
 
+## On output limits and process cleanup
+
+The supervisor reads the sandbox's stdout and stderr under a cap enforced while reading, not
+after collection: 65536 bytes per stream by default (`SandboxSpec.output_cap_bytes`), the head
+of stdout and the tail of stderr. Bytes beyond the cap are read and discarded, so a flooding
+agent cannot grow the supervisor's memory by the size of its output, and a truncated stream is
+reported as truncated (`stdout_truncated`, `stderr_truncated`, with the byte counts) instead of
+being presented as a complete one.
+
+The run's own process group is killed on every exit path, success included, so a child the agent
+started and did not wait for does not outlive the run. A failure during that cleanup is recorded
+in the run's facts and does not replace the result.
+
+What this does not cover:
+
+- a process that leaves the run's session with `setsid` is outside the group and is not killed;
+- the cap does not throttle the agent's own write rate, only what the supervisor keeps;
+- the CPU, memory, process and descriptor ceilings are applied inside the sandbox by
+  `sandbox_entry.py` (`RLIMIT_AS`, `RLIMIT_NPROC`, `RLIMIT_CPU`, `RLIMIT_NOFILE`,
+  `RLIMIT_CORE`), and the Podman and Docker backends add their own container flags. The
+  application's limits and the backend's limits are separate statements: no backend is claimed
+  to enforce the same level as another, and Bubblewrap has no cgroup accounting at all.
+
 ## On the docker backend without user-namespace remapping
 
 That bundle is published as a failure, with `verified: false` and one criterion failing
