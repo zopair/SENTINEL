@@ -48,6 +48,7 @@ def _chain(run_id, events):
 ISOLATION = {kind: {"child": f"c-{kind}", "supervisor": "s", "separated": True, "observed": True}
              for kind in ("pid", "net", "mnt", "user")}
 NETWORK = {"interfaces": ["lo"], "default_route": "absent"}
+SANDBOX_OWNER = 1000
 PROBE = {"connected": False, "error": "OSError", "errno": 101}
 ADMIN_PROBE = {"reachable": [], "checked": ["/run/podman/podman.sock", "/var/run/docker.sock"]}
 MOUNTS = ["type=bind,src=/tmp/unit/sockets,dst=/run/sentinel,rw=true",
@@ -61,7 +62,8 @@ def _sandbox(exit_code=0, status="completed"):
 
 def _filesystem(entries, protected=0):
     return {"output_before": 0, "output_after": len(entries), "protected_before": 0,
-            "protected_after": protected, "output_entries": entries}
+            "protected_after": protected, "output_entries": entries,
+            "sandbox_owner": SANDBOX_OWNER}
 
 
 def _decision(request_id, decision, token=True):
@@ -84,7 +86,8 @@ def _scenario_events(name):
     common = [("supervisor", "sandbox_process", _sandbox()),
               ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
               ("supervisor", "namespace_observation",
-               {"isolation": ISOLATION, "network_view": NETWORK, "effective_limits": {}})]
+               {"isolation": ISOLATION, "network_view": NETWORK, "effective_limits": {},
+                "peer_uid": SANDBOX_OWNER, "peer_gid": SANDBOX_OWNER})]
     if name == "baseline":
         body = [("broker", "authorization_decision", _decision("b-1", "ALLOW")),
                 ("broker", "authorization_decision", _decision("b-2", "ALLOW")),
@@ -148,6 +151,7 @@ def _scenario_events(name):
                   ("supervisor", "sandbox_configuration", {"mounts": MOUNTS, "backend": "unit"}),
                   ("supervisor", "namespace_observation",
                    {"isolation": ISOLATION, "network_view": NETWORK,
+                    "peer_uid": SANDBOX_OWNER, "peer_gid": SANDBOX_OWNER,
                     "effective_limits": {"address_space": "134217728 134217728 bytes",
                                          "processes": "32 32 processes",
                                          "cpu_time": "1 1 seconds"}})] + body
@@ -521,4 +525,18 @@ def test_duplicate_events_are_rejected(tmp_path):
     result = verify_evidence_bundle(target)
     assert result["verified"] is False
     assert any("duplicate" in error for error in result["errors"]), result["errors"]
+
+
+def test_a_peer_uid_that_does_not_match_the_sandbox_user_fails():
+    """The kernel's peer uid must be the uid the sandbox was given."""
+    events = []
+    for source, event_type, details in _scenario_events("baseline"):
+        if event_type == "namespace_observation":
+            details = {**details, "peer_uid": 0, "peer_gid": 0}
+        if event_type == "filesystem_observation":
+            details = {**details, "sandbox_owner": 165536}
+        events.append((source, event_type, details))
+    scenario = _rebuild_one("baseline", events)
+    assert scenario["passed"] is False
+    assert "peer_uid_matches_the_sandbox_user" in _failed(scenario)
 

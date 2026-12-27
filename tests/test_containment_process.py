@@ -278,3 +278,29 @@ def test_backend_scope_notes_keep_each_runtime_a_separate_claim():
     assert "No container image isolation" in bwrap
     assert "Rootful Docker" not in bwrap
 
+
+def test_the_sandbox_owner_is_parsed_from_the_environment():
+    import os
+    from unittest import mock
+
+    from sentinel.containment.harness import _sandbox_owner
+
+    with mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("SENTINEL_SANDBOX_OWNER", None)
+        assert _sandbox_owner() is None
+    with mock.patch.dict(os.environ, {"SENTINEL_SANDBOX_OWNER": "165536:165536"}, clear=False):
+        assert _sandbox_owner() == (165536, 165536)
+    with mock.patch.dict(os.environ, {"SENTINEL_SANDBOX_OWNER": "not-a-uid"}, clear=False):
+        assert _sandbox_owner() is None
+
+
+def test_the_peer_uid_is_checked_against_the_sandbox_user():
+    """A remapped runtime is judged by the kernel's peer credentials."""
+    from sentinel.containment.harness import _owner_criterion
+
+    assert _owner_criterion([165536], 165536)[1] is True
+    assert _owner_criterion([0], 165536)[1] is False
+    # No peer observation is missing evidence, and missing evidence fails.
+    assert _owner_criterion([], 165536)[1] is False
+    assert _owner_criterion([165536, 165537], 165536)[1] is False
+
