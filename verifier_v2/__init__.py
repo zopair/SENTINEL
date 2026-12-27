@@ -7,4 +7,4 @@ two of them proves nothing.
 
 Standard library only.
 """
-from .verify import verify_bundle  # noqa: F401
+from .verify import scan_for_secret, verify_bundle  # noqa: F401

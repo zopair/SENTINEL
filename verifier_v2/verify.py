@@ -1,4 +1,4 @@
-"""The independent verifier, implementing specs/EVIDENCE_SPEC_v1.0.md.
+"""The independent verifier, implementing specs/EVIDENCE_SPEC_v1.2.md.
 
 Structure: load the bundle, run the integrity rules, run the completeness rules,
 combine the two into a verdict. Each rule is a named function so a disagreement
@@ -14,7 +14,12 @@ import re
 from . import ed25519
 from .canonical import CanonicalError, encode
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSIONS = ("2.0", "2.1")
+OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
+                     "identity_observation", "read_effect", "secret_use"}
+OBSERVATION = {"sensor_id": str, "sensor_version": str, "observation_source": str,
+               "observation_fidelity": str, "coverage_scope": str, "coverage_gaps": list}
+FIDELITIES = {"direct", "mediated", "agent_reported"}
 TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
 ENVELOPE = {"schema_version", "run_id", "sequence", "timestamp", "source", "event_type",
             "details", "previous_event_hash", "event_hash", "source_counter", "key_id",
@@ -55,8 +60,14 @@ TYPES: dict[str, tuple[str, dict[str, type]]] = {
                                             "total_events": int}),
     "run_manifest": ("supervisor", {"expected_sources": list, "run_spec": dict,
                                     "started_at": str}),
+    "read_effect": ("supervisor", {"action": str, "resource": str, "allowed": bool,
+                                   "reason": str}),
+    "secret_use": ("supervisor", {"secret_id": str, "purpose": str, "allowed": bool,
+                                  "reason": str}),
 }
-RESERVED = {"read_effect", "secret_use", "delegation_grant"}
+#: What each schema version reserves. 2.1 activates the two observation types.
+RESERVED = {"2.0": {"read_effect", "secret_use", "delegation_grant"},
+            "2.1": {"delegation_grant"}}
 NULLABLE = {("mediated_effect", "sha256")}
 
 
@@ -141,12 +152,14 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         if set(event) != ENVELOPE:
             schema_problems.append(f"event {index}: envelope fields {sorted(set(event) ^ ENVELOPE)}")
             continue
-        if event["schema_version"] != SCHEMA_VERSION:
-            schema_problems.append(f"event {index}: schema_version {event['schema_version']!r}")
+        version = event["schema_version"]
+        if version not in SCHEMA_VERSIONS:
+            schema_problems.append(f"event {index}: schema_version {version!r}")
+            continue
         if not TIME.match(str(event["timestamp"])):
             time_problems.append(f"event {index}: timestamp {event['timestamp']!r}")
         kind = event["event_type"]
-        if kind in RESERVED:
+        if kind in RESERVED[version]:
             schema_problems.append(f"event {index}: {kind} is reserved")
             continue
         spec = TYPES.get(kind)
@@ -156,6 +169,8 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         emitter, fields = spec
         if emitter != "*" and event["source"] != emitter:
             schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
+        if version == "2.1" and kind in OBSERVATION_TYPES:
+            fields = {**fields, **OBSERVATION}
         details = event["details"]
         if not isinstance(details, dict) or set(details) != set(fields):
             schema_problems.append(f"event {index}: {kind} details fields "
@@ -180,6 +195,44 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
              "; ".join(time_problems[:5]) or "one time representation")
     if time_problems:
         out.broken("not_proven", "; ".join(time_problems[:5]))
+
+    # -- what the observations can support (section 3.4) -------------------
+    versions = {event.get("schema_version") for event in events}
+    limit_problems = []
+    if "2.1" in versions:
+        for index, event in enumerate(events, start=1):
+            kind = event.get("event_type")
+            if kind not in OBSERVATION_TYPES:
+                continue
+            details = event.get("details") or {}
+            observation = {field: details.get(field) for field in OBSERVATION}
+            scope = observation["coverage_scope"]
+            if not isinstance(scope, str) or not scope.strip():
+                limit_problems.append(f"event {index}: {kind} has no coverage_scope")
+                continue
+            fidelity = observation["observation_fidelity"]
+            if fidelity not in FIDELITIES:
+                limit_problems.append(f"event {index}: {kind} fidelity {fidelity!r}")
+            if fidelity == "agent_reported":
+                limit_problems.append(
+                    f"event {index}: {kind} rests on an agent_reported observation, "
+                    f"which is a claim about itself, not a measurement")
+            if kind == "read_effect":
+                resource = str(details.get("resource", ""))
+                gaps = observation["coverage_gaps"] or []
+                if not resource.startswith(scope):
+                    limit_problems.append(
+                        f"event {index}: read of {resource!r} is outside the coverage "
+                        f"scope {scope!r}")
+                elif any(isinstance(gap, str) and gap and resource.startswith(gap)
+                         for gap in gaps):
+                    limit_problems.append(
+                        f"event {index}: read of {resource!r} falls in a recorded "
+                        f"coverage gap")
+    out.rule("observation_limits", not limit_problems,
+             "; ".join(limit_problems[:5]) or "every observation says what it covered")
+    if limit_problems:
+        out.broken("not_proven", "; ".join(limit_problems[:5]))
 
     # -- activation --------------------------------------------------------
     activation_problems = []
@@ -520,3 +573,24 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     result["run_id"] = events[0].get("run_id", "") if events else ""
     result["sources"] = {source: len(rows) for source, rows in per_source.items()}
     return result
+
+
+def scan_for_secret(directory, secret) -> dict:
+    """Look for a secret value anywhere in a bundle.
+
+    A signature proves the log was not altered after the fact. It cannot stop a
+    secret being written into it, so this is a separate question with a separate
+    answer: where, in these files, does the value appear.
+    """
+    needle = secret.encode() if isinstance(secret, str) else bytes(secret)
+    directory = pathlib.Path(directory)
+    locations, scanned = [], 0
+    if not needle:
+        return {"found": False, "locations": [], "scanned": 0}
+    for path in sorted(directory.rglob("*")):
+        if not path.is_file():
+            continue
+        scanned += 1
+        if needle in path.read_bytes():
+            locations.append(f"{path.relative_to(directory)}: the value appears in the file")
+    return {"found": bool(locations), "locations": locations, "scanned": scanned}
