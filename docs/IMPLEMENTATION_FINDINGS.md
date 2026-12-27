@@ -46,11 +46,25 @@ being smoothed over. Each one names its slice and what it means for the claims.
    was published with `verified: false` (7 of 8 criteria, no user-namespace
    remapping). The frozen legacy verifier reproduces that verdict. Nothing here
    converts it into a pass.
-9. **Generation-2 bundles are not produced yet.** The harness still writes
-   generation-1 evidence. Wiring the recorder into the harness, so a real run
-   signs its events as they happen, is the next step. It is not done, and no
-   synthetic bundle is standing in for it.
+9. **Generation-2 bundles are not produced yet.** *Closed in phase C:* the
+   recorder is wired into the harness and four real 2.1 bundles are published
+   under `artifacts/gen2-observations/`. The finding is kept here because the
+   first generation-1 bundles it describes are still the generation-1 record.
 10. **Static analysis and the documentation contract are part of the gate.**
     Two CI failures were caught and fixed at the cause: a document missing from
     the index, and a local variable named `requests` that static analysis read
     as the HTTP library.
+
+11. **A re-run overwrote a published bundle.** *Closed.* Running the containment
+    proof with its default output directory regenerated
+    `artifacts/agent-process-containment` in place during phase D. The suite did
+    not notice, because the bundle's own manifest was rewritten with the new
+    digests: the manifest proved internal consistency, not that the bytes were
+    the ones published. Two changes close it. Every published bundle, both
+    generations, is now pinned file by file in `specs/reference_bundles.json`
+    (10 bundles, 58 files), and the pin covers any future bundle automatically,
+    so an overwrite fails the suite. Writing into a directory that already holds
+    a `manifest.sha256` is now refused unless the caller passes `--force`, which
+    the CI jobs that deliberately regenerate a path state explicitly. The
+    published bytes were restored from git history and verify again under the
+    frozen verifier (74 event records, 8 scenarios, `verified: true`).
