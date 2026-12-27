@@ -339,11 +339,62 @@ passed. The tests that carry the later phases:
   milestones, not the evidence-v2 phases.
 * AEGIS, NEXVITA and every other repository are untouched.
 
-## CI state at the time of writing
+## Final CI result
 
-Head `04e3282` carries the overwrite fix. Its run 52138454805 failed the `tests` job on the
-new pin-coverage test, which found three `artifacts/gen2-observations/` bundles produced by
-CI on the branch that the pin did not yet cover. The pin was extended to 13 bundles and 79
-files, taken from the branch's own bytes; that change is uploaded after this document, and
-its run is the one that decides whether the batch is green. This section is updated when that
-run settles.
+Run [52139414549](https://github.com/zopair/SENTINEL/actions/runs/52139414549) on head
+`fbea9c94e999bd9eb0c4d910c31d54535d888f01` completed with conclusion **success**, and all
+eight jobs succeeded:
+
+| Job | Result |
+|---|---|
+| `tests` | success (1m 54s) |
+| `linux-isolation-and-agent-sim` | success |
+| `agent-process-containment` | success |
+| `agent-process-containment-podman` | success |
+| `agent-process-containment-docker` | success |
+| `agent-process-containment-docker-userns-remap` | success |
+| `reproducible-benchmark` | success |
+| `commit-gen2-evidence` | success |
+
+The earlier red runs stay in the ledger above with their causes. None is removed, and none is
+counted as a pass.
+
+## Verification of the pin
+
+`specs/reference_bundles.json` holds 13 bundles and 79 files, and the pin was checked at this
+head in three ways, not just by reading the file:
+
+| Check | Result |
+|---|---|
+| The pin's own contents | 13 bundles, 79 files |
+| One byte appended to a pinned file | `AssertionError: ['artifacts/gen2/agent-process-containment/events.jsonl changed']` |
+| An unpinned bundle with a manifest added | `AssertionError: ['artifacts/gen2-observations/not-pinned']` |
+| Both reverted | three tests pass again |
+
+The second check is the one that matters beyond the list: the coverage test derives the
+bundles from the repository rather than from the pin, so a bundle added later cannot escape
+it. Both negative checks were run in a separate worktree at the same head, so the
+demonstration did not touch the branch.
+
+## The reference bundles, by bytes
+
+Re-checked at this head: the four generation-2 bundles published by run 52101687414 are **28
+of 28 files byte-identical** to their blobs at `34eed02`, 0 differing. A bundle that verifies
+but differs from the published reference is still a changed reference, so the check is by
+bytes, not by verdict.
+
+## Where the test numbers come from
+
+Two different numbers describe two different things, and neither stands in for the other:
+
+* **Local, in CI's shape: 390 passed, 0 failed.** This is the suite run in a clean clone as
+  `pip install -e .` followed by plain `pytest`, which is what the CI `tests` job runs. The
+  repository root is deliberately not on the path, because that is how a packaging defect
+  hid for six runs in Phase B. Phase A ended at 259 passed.
+* **CI: the `tests` job's own verdict.** For run 52139414549 that verdict is success, and
+  the job took 1m 54s. Its own count lives in the job log, which needs the repository
+  owner's session to read; this document does not restate that count as its own figure.
+
+A document cannot contain the result of the run that validates the document. The clean-clone
+check and the CI run on the commit that carries this edit are reported with the closure note
+to the reviewer, with the SHA, so the two are not confused with the run above.
