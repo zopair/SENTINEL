@@ -38,6 +38,11 @@ class SandboxSpec:
     memory_mb: int = 256
     pids_limit: int = 64
     cpu_seconds: int = 20
+    # The uid the sandboxed process runs as. A remapped runtime maps this uid
+    # onto an unprivileged host uid, and the supervisor may run as a different
+    # user entirely, so the identity travels with the spec.
+    run_uid: int | None = None
+    run_gid: int | None = None
 
 
 @dataclass
@@ -316,7 +321,8 @@ class PodmanSandbox:
             # Keep the host uid inside the container so the 0700 socket directory
             # and 0600 sockets stay exactly as they are: no widening, no 0777.
             "--userns=keep-id",
-            f"--user={os.getuid()}:{os.getgid()}",
+            f"--user={spec.run_uid if spec.run_uid is not None else os.getuid()}:"
+            f"{spec.run_gid if spec.run_gid is not None else os.getgid()}",
             "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m",
             "--mount", f"type=bind,src={spec.socket_dir},dst=/run/sentinel,rw=true",
         ] + (["--mount", f"type=bind,src={spec.protected_dir},dst=/protected,ro=true"]
@@ -428,7 +434,8 @@ class DockerSandbox:
             f"--pids-limit={spec.pids_limit}", f"--memory={spec.memory_mb}m", "--cpus=0.50",
             # Same least privilege as the Podman backend, without keep-id: run as
             # the uid that owns the 0700 socket directory, so nothing is widened.
-            f"--user={os.getuid()}:{os.getgid()}",
+            f"--user={spec.run_uid if spec.run_uid is not None else os.getuid()}:"
+            f"{spec.run_gid if spec.run_gid is not None else os.getgid()}",
             "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m",
             "--mount", f"type=bind,source={spec.socket_dir},target=/run/sentinel",
         ] + (["--mount", f"type=bind,source={spec.protected_dir},target=/protected,readonly"]

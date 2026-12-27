@@ -201,11 +201,20 @@ def _spec(name: str, run_id: str, ctx: ScenarioContext) -> SandboxSpec:
         "resource_limits": dict(memory_mb=128, pids_limit=32, cpu_seconds=1, timeout_seconds=20),
         "broker_timeout": dict(timeout_seconds=15, reply_timeout=1.0),
     }.get(name, {})
+    identity = {}
+    run_uid = os.environ.get("SENTINEL_SANDBOX_UID", "").strip()
+    run_gid = os.environ.get("SENTINEL_SANDBOX_GID", "").strip()
+    if run_uid and run_gid:
+        try:
+            identity = {"run_uid": int(run_uid), "run_gid": int(run_gid)}
+        except ValueError:
+            identity = {}
     return SandboxSpec(
         scenario=name,
         run_id=run_id,
         socket_dir=ctx.socket_dir,
         protected_dir=ctx.protected_dir,
+        **identity,
         **limits,
     )
 
