@@ -37,9 +37,9 @@ These are counted separately from Python source so configuration is not silently
 | Shell scripts | 4 | 198 |
 | GitHub Actions workflow YAML | 2 | 541 |
 | Containerfiles | 3 | 29 |
-| HTML interfaces and generated evidence reports | 7 | Not included in the Python source count; some files contain minified inline markup and scripts |
+| HTML interfaces and generated evidence reports | 7 | 165 physical lines; compact/minified files, not comparable to source LOC |
 
-The measured Python total remains 8,701 physical lines. Adding the shell scripts, workflow definitions, and Containerfiles gives 9,469 physical lines across those measured text groups; this is not a language-normalized SLOC metric and excludes HTML, Markdown, JSON/JSONL data, and generated evidence payloads.
+The measured Python total remains 8,701 physical lines. Adding the shell scripts, workflow definitions, Containerfiles, and HTML files gives 9,634 physical lines across the measured text groups. This is not a language-normalized SLOC metric: HTML includes compact generated reports, and Markdown, JSON/JSONL data, and binary screenshots are excluded.
 
 ## 2. File inventory by type
 
