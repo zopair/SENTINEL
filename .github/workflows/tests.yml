@@ -563,6 +563,12 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # A run whose head is already an evidence commit must not commit again,
+          # or every run would trigger another run forever.
+          if git log -1 --format=%s | grep -q '^evidence: generation-2 bundles'; then
+            echo "the head commit is an evidence commit; nothing to commit"
+            exit 0
+          fi
           for backend in agent-process-containment-podman agent-process-containment-docker agent-process-containment-docker-userns-remap; do
             # upload-artifact stores paths relative to the least common ancestor of
             # the declared paths, so the bundle may sit under gen2/<name> or
