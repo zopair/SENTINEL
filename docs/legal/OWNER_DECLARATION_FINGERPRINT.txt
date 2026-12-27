@@ -1,8 +1,8 @@
 SENTINEL — fingerprint of the owner intellectual property declaration
 
 Document:      docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md
-SHA-256:       025f8624e05e07423f4175cb58720ad7858e099a27eff12d4994ecb1512ecc52
-Size:          19622 bytes
+SHA-256:       f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957
+Size:          19497 bytes
 Recorded:      2026-12-27
 Claimant:      ALY HUSSEIN ZOPAIR (علي حسين زبير)
 Commercial contact: alyzopairaly@gmail.com

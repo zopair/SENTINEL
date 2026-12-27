@@ -48,19 +48,19 @@ are all part of it, and each is tied below to the paths that carry it.
 ## 2. What the declaration covers
 
 Seventeen asset groups, each mapped to files and directories that exist in this repository.
-For each group the register records its **first appearance**: the first commit that recorded
-that path in this repository, with its date. That is the precedence-of-authorship record: it
-shows the work existed here, under the owner's name, from that date, and anyone can check it
-with the repository and `git log`.
-The machine-readable version is
-[OWNER_ASSET_REGISTER.csv](OWNER_ASSET_REGISTER.csv), with the same identifiers, the first
-recorded commit for each group and the supporting evidence.
-There is also a JSON form for tooling, [OWNER_ASSET_REGISTER.json](OWNER_ASSET_REGISTER.json),
-and a fingerprint of this document, [OWNER_DECLARATION_FINGERPRINT.txt](OWNER_DECLARATION_FINGERPRINT.txt),
-with an OpenTimestamps proof beside it.
-There is also a JSON form for tooling, [OWNER_ASSET_REGISTER.json](OWNER_ASSET_REGISTER.json),
-and a fingerprint of this document, [OWNER_DECLARATION_FINGERPRINT.txt](OWNER_DECLARATION_FINGERPRINT.txt),
-with an OpenTimestamps proof beside it.
+
+The register is the CSV, [OWNER_ASSET_REGISTER.csv](OWNER_ASSET_REGISTER.csv): one row per
+asset, with the identifiers, the paths, the claimant, the authorship evidence, the first
+recorded commit and its date, the current status and the supporting evidence. For each group
+it records the **first appearance**: the first commit that recorded that path in this
+repository, with its date. That is the precedence-of-authorship record, and anyone can check
+it with the repository and `git log`.
+
+Beside it: a machine-readable form for tooling,
+[OWNER_ASSET_REGISTER.json](OWNER_ASSET_REGISTER.json), holding the same rows; and a
+fingerprint of this document, [OWNER_DECLARATION_FINGERPRINT.txt](OWNER_DECLARATION_FINGERPRINT.txt),
+with its OpenTimestamps proof in
+[OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots](OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots).
 
 | ID | Asset | Paths | First recorded commit | Files |
 |---|---|---|---|---|
