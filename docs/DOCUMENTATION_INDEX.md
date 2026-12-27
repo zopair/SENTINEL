@@ -47,8 +47,6 @@ resolve.
 | [TECHNICAL_WRITEUP.md](TECHNICAL_WRITEUP.md) | external reader | Standalone twelve-section write-up; every number with its source |
 | [PUBLICATION_QA.md](PUBLICATION_QA.md) | reviewer | The "where is the LLM?" answer and the seven short answers |
 | [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The real-model experiment, proposed and not run |
-| [publication/REDDIT_NETSEC_DRAFT.md](publication/REDDIT_NETSEC_DRAFT.md) | owner | r/netsec draft and the subreddit rules it has to satisfy |
-| [publication/SHOW_HN_DRAFT.md](publication/SHOW_HN_DRAFT.md) | owner | Show HN draft |
 
 ## History and decisions
 
