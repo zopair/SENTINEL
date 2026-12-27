@@ -1,0 +1,144 @@
+{
+  "activated": {
+    "admin_access_probe": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::admin_access_probe_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::admin_access_probe_rejects"
+      ],
+      "version": "1"
+    },
+    "agent_report": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::agent_report_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::agent_report_rejects"
+      ],
+      "version": "1"
+    },
+    "authorization_decision": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::authorization_decision_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::authorization_decision_rejects"
+      ],
+      "version": "1"
+    },
+    "filesystem_observation": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::filesystem_observation_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::filesystem_observation_rejects"
+      ],
+      "version": "1"
+    },
+    "identity_observation": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::identity_observation_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::identity_observation_rejects"
+      ],
+      "version": "1"
+    },
+    "mediated_effect": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::mediated_effect_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::mediated_effect_rejects"
+      ],
+      "version": "1"
+    },
+    "namespace_observation": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::namespace_observation_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::namespace_observation_rejects"
+      ],
+      "version": "1"
+    },
+    "policy_decision_request": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::policy_decision_request_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::policy_decision_request_rejects"
+      ],
+      "version": "1"
+    },
+    "policy_loaded": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::policy_loaded_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::policy_loaded_rejects"
+      ],
+      "version": "1"
+    },
+    "run_manifest": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::run_manifest_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::run_manifest_rejects"
+      ],
+      "version": "1"
+    },
+    "sandbox_configuration": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::sandbox_configuration_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::sandbox_configuration_rejects"
+      ],
+      "version": "1"
+    },
+    "sandbox_process": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::sandbox_process_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::sandbox_process_rejects"
+      ],
+      "version": "1"
+    },
+    "session_finalization": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::session_finalization_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::session_finalization_rejects"
+      ],
+      "version": "1"
+    },
+    "source_checkpoint": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::source_checkpoint_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::source_checkpoint_rejects"
+      ],
+      "version": "1"
+    },
+    "source_registration": {
+      "acceptance_tests": [
+        "tests/test_event_schema.py::source_registration_accepts"
+      ],
+      "rejection_tests": [
+        "tests/test_event_schema.py::source_registration_rejects"
+      ],
+      "version": "1"
+    }
+  },
+  "activation_version": "1",
+  "key_id": "ed25519:3f699260d7202802",
+  "reserved": [],
+  "schema_version": "2.0",
+  "signature": "aeeeffa10a9e438886b56a5c45bfcdac3b002bbc724ec63328ee3ba0a511c6bf9cafda758e45e397ef11107ce395de15ef588c83fd5ccec42a272b0308df9a08"
+}

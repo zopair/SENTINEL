@@ -1,0 +1,12 @@
+{
+  "files": {
+    "activation_manifest.json": "6c0079033dc39d5695b0a941bc6bd9ebb15c6a9fb46fb533935b2fee78130c8f",
+    "events.jsonl": "20dd17db22379b0eac17bf1e3bf4af2e290a38a8f8a223262cf2f603e0cec00b",
+    "keys.json": "569a4723fc19e176363f858800a7465c1f573604abcac901daeb3c1f966b3bf7",
+    "policy.json": "048b37bb809b60d938b1f1160f781d9d6024c33239961419d8d6eb6f192a1d06",
+    "provenance.json": "57ce035b9a1f1ec82fc16dd3f4726c9fcdad86f4bd606546645fc1798c026f83",
+    "run_manifest.json": "9b82870a5ed234bdcdbacfc0f0c6bc1a4e0cf2d8f5b37fd4c184e325bc84380c"
+  },
+  "run_id": "sentinel-agent-containment-expected-failure-20261227T113030Z",
+  "schema_version": "2.0"
+}
