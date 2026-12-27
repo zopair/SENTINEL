@@ -78,6 +78,7 @@ resolve.
 
 | [DELEGATION.md](DELEGATION.md) | reviewer | Delegation chains that can only narrow: the rules a verifier enforces and what a chain does not prove |
 | [CLAIMS_AND_REPORT.md](CLAIMS_AND_REPORT.md) | reviewer | The claims model and the three-level report generated from it, with the closed five-state vocabulary |
+| [EVIDENCE_V2_REPORT.md](EVIDENCE_V2_REPORT.md) | reviewer | Phases A to F in one record: what each phase delivers, every defect and its fix, commits, CI runs, tests, clean-clone checks, the pin, and the limits |
 | [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
 
 ## Project files

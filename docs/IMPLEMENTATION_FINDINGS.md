@@ -62,7 +62,7 @@ being smoothed over. Each one names its slice and what it means for the claims.
     digests: the manifest proved internal consistency, not that the bytes were
     the ones published. Two changes close it. Every published bundle, both
     generations, is now pinned file by file in `specs/reference_bundles.json`
-    (10 bundles, 58 files), and the pin covers any future bundle automatically,
+    (13 bundles, 79 files), and the pin covers any future bundle automatically,
     so an overwrite fails the suite. Writing into a directory that already holds
     a `manifest.sha256` is now refused unless the caller passes `--force`, which
     the CI jobs that deliberately regenerate a path state explicitly. The
