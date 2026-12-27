@@ -23,6 +23,11 @@ resolve.
 | [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
+| [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
+| [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
+| [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |
+| [RUNSPEC_AND_POLICY.md](RUNSPEC_AND_POLICY.md) | engineer, reviewer | The RunSpec fingerprint and expected-source contract, the signed policy, and how decisions are rebuilt |
+| [EVIDENCE_LIMITATIONS.md](EVIDENCE_LIMITATIONS.md) | reviewer | What generation 2 proves and what it does not, including the supervisor trust boundary |
 | [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
