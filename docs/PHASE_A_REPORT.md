@@ -104,9 +104,13 @@ missing bundle fails that job instead of passing quietly.
   `ff21d6f`: all seven jobs success — tests, linux-isolation-and-agent-sim,
   agent-process-containment, -podman, -docker, -docker-userns-remap,
   reproducible-benchmark. This is the run that produced the four per-backend bundles.
-* Run [52077488097](https://github.com/zopair/SENTINEL/actions/runs/52077488097) on the
-  acceptance SHA `9b2ac9b`: the same seven jobs success. CodeRabbit is skipped by the
-  repository's own configuration and is not a code job.
+* Run [52101687414](https://github.com/zopair/SENTINEL/actions/runs/52101687414) on
+  `805b700`: success on all eight jobs — the seven above plus `commit-gen2-evidence`,
+  which downloaded that run's artifacts and committed the three CI bundles to this branch
+  in one push. This is the acceptance run for the evidence.
+* Run [52077488097](https://github.com/zopair/SENTINEL/actions/runs/52077488097) on
+  `9b2ac9b`: the same seven jobs success, before the commit job existed. CodeRabbit is
+  skipped by the repository's own configuration and is not a code job.
 * Two CI failures were found and fixed at the cause during the phase: a document missing
   from the documentation index, and a local variable named `requests` that static
   analysis read as the HTTP library. A third, the docker job's exit 2, was a missing
