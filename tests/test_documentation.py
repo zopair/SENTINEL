@@ -92,6 +92,11 @@ def test_relative_links_resolve():
     assert not broken, f"broken relative links: {broken}"
 
 
+def _normalise_version(value: str) -> str:
+    """1.0.0-rc.1, 1.0.0rc1 and 1.0.0.RC1 are the same release candidate."""
+    return re.sub(r"[^0-9a-z]", "", value.lower())
+
+
 def test_the_version_agrees_everywhere():
     citation = _read("CITATION.cff")
     version = re.search(r"^version:\s*(\S+)\s*$", citation, re.MULTILINE)
@@ -99,6 +104,19 @@ def test_the_version_agrees_everywhere():
     value = version.group(1)
     assert value in _read("CHANGELOG.md"), f"CHANGELOG.md does not mention {value}"
     assert value in _read("README.md"), f"README.md status line does not mention {value}"
+    packaged = re.search(r'^version\s*=\s*"([^"]+)"\s*$', _read("pyproject.toml"), re.MULTILINE)
+    assert packaged, "pyproject.toml has no version field"
+    assert _normalise_version(packaged.group(1)) == _normalise_version(value), (
+        f"pyproject.toml says {packaged.group(1)!r} while CITATION.cff says {value!r}")
+
+
+def test_resource_ceiling_claims_are_split_by_backend():
+    """C-10 is a cgroup control on the container backends and an RLIMIT control on bubblewrap."""
+    text = _read("docs/ENTERPRISE_TECHNICAL.md")
+    assert "C-10b" in text, "the RLIMIT control row is missing"
+    assert "no cgroup accounting" in text.lower(), "the bubblewrap limitation is not stated"
+    assert "does **not** exist on bubblewrap" in text, "the cgroup row does not exclude bubblewrap"
+    assert "RLIMIT" in text and "cgroup" in text, "both mechanisms must be named"
 
 
 def test_the_copyright_holder_is_named():
