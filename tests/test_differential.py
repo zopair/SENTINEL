@@ -30,5 +30,13 @@ def test_the_two_verifiers_agree_and_the_second_catches_every_mutation():
     reference = [row for row in report["differential"] if row["bundle"].startswith("reference:")]
     assert len(reference) == 4
     assert all(row["v1"] == row["v2"] == "proven" for row in reference), reference
-    assert len(report["mutations"]) == 5
+    assert len(report["mutations"]) == 7
     assert all(entry["disagreed"] for entry in report["mutations"]), report["mutations"]
+
+    observation = [row for row in report["differential"]
+                   if row["bundle"].startswith("observation:")]
+    assert len(observation) == 5, observation
+    proven = [row for row in observation if row["bundle"] == "observation:covered-read"]
+    assert proven and proven[0]["v1"] == proven[0]["v2"] == "proven", proven
+    refused = [row for row in observation if row["bundle"] != "observation:covered-read"]
+    assert all(row["v1"] != "proven" and row["v2"] != "proven" for row in refused), refused
