@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import re
 from typing import Any
 
 from . import crypto
@@ -34,6 +35,10 @@ from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprin
 from .schema import SchemaError, validate_event, worst_verdict
 
 BUNDLE_MANIFEST = "manifest.json"
+
+#: The one accepted time representation. Anything else is a serialization
+#: divergence: two verifiers would hash the same moment differently.
+TIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
 
 
 def _sha256(data: bytes) -> str:
@@ -140,6 +145,17 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  "; ".join(schema_problems[:5]) if schema_problems else "every event conforms to the frozen schema")
     if schema_problems:
         report.integrity_problem("not_proven", "; ".join(schema_problems[:5]))
+
+    canonical_problems: list[str] = []
+    for event in events:
+        if not TIME_PATTERN.match(str(event.get("timestamp", ""))):
+            canonical_problems.append(f"event {event.get('sequence')}: timestamp "
+                                      f"{event.get('timestamp')!r} is not the canonical form")
+    report.check("canonical_serialization", not canonical_problems,
+                 "; ".join(canonical_problems[:5]) if canonical_problems
+                 else "timestamps use the single canonical form")
+    if canonical_problems:
+        report.integrity_problem("not_proven", "; ".join(canonical_problems[:5]))
 
     activation_problems: list[str] = []
     activation_path = directory / "activation_manifest.json"
