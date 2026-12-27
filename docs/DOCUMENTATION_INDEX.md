@@ -25,6 +25,7 @@ resolve.
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
 | [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
 | [PHASE_B_REPORT.md](PHASE_B_REPORT.md) | reviewer | Phase B: the frozen specification, the independent verifier, differential and mutation results, limitations and the verdict |
+| [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md) | engineer, reviewer | Schema 2.2: the read record typed as an authorisation, why the effect-typed record is retired, what "not observed" means, and what the verifier answers per version |
 | [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
 | [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
 | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |

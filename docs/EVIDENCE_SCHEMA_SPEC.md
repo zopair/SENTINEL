@@ -69,3 +69,18 @@ cannot be read the same way twice never reaches the criteria.
 For each event: the body is the envelope without `event_hash` and `signature`;
 `event_hash` is the sha256 of the canonical body; the signature is Ed25519 over the
 canonical body including `event_hash`. A verifier recomputes both.
+
+## Schema versions after 2.0
+
+This document defines the 2.0 shapes. Two additive versions follow it, and neither changes
+what is written here:
+
+- **2.1** activates `read_effect` and `secret_use`, and requires every observation event to
+  carry the observation block: `sensor_id`, `sensor_version`, `observation_source`,
+  `observation_fidelity`, `coverage_scope`, `coverage_gaps`.
+- **2.2** retires `read_effect` and adds `read_authorization`, which records the request and
+  the broker's decision and makes no claim about execution. See
+  [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md).
+
+Each version's machine-readable document is generated from `sentinel/containment/schema.py`
+and checked against it by `tests/test_event_schema.py`.
