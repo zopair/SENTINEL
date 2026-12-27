@@ -271,54 +271,6 @@ jobs:
           PYTHONPATH: .
         run: |
           python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-podman --allow-unanchored
-      - name: Check out this branch for the generation-2 evidence commit
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          path: evidence
-          fetch-depth: 0
-      - name: Commit the generation-2 evidence bundle
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          PYTHONPATH: .
-          BUNDLE_DIR: artifacts/gen2/agent-process-containment-podman
-          TARGET: evidence/artifacts/gen2/agent-process-containment-podman
-          BACKEND: agent-process-containment-podman
-          RUN_ID: ${{ github.run_id }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # A run whose head is already an evidence commit must not commit again.
-          if [ -d evidence ] && git -C evidence log -1 --format=%s | grep -q '^evidence: generation-2 bundle'; then
-            echo 'the head commit is an evidence commit; nothing to do'
-            exit 0
-          fi
-          python scripts/commit_gen2_bundle.py --bundle-dir "$BUNDLE_DIR" --target "$TARGET" \
-            --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
-            --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          cd evidence
-          # The identity must exist before any rebase, not after: a rebase that
-          # has to rewrite a commit fails without it, and that failure used to be
-          # swallowed by the retry loop.
-          git config user.name "sentinel-evidence"
-          git config user.email "sentinel-evidence@users.noreply.github.com"
-          BRANCH="${{ github.event.pull_request.head.ref }}"
-          git add artifacts/gen2
-          git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          pushed=0
-          for attempt in 1 2 3 4 5; do
-            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
-            echo "push attempt $attempt rejected; rebasing on the branch head"
-            git fetch origin "$BRANCH"
-            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
-            sleep $((attempt * 3))
-          done
-          if [ "$pushed" != 1 ]; then
-            echo "the evidence commit could not be pushed; failing the step"
-            exit 1
-          fi
-          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload Podman containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -413,54 +365,6 @@ jobs:
           PYTHONPATH: .
         run: |
           python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker --allow-unanchored
-      - name: Check out this branch for the generation-2 evidence commit
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          path: evidence
-          fetch-depth: 0
-      - name: Commit the generation-2 evidence bundle
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          PYTHONPATH: .
-          BUNDLE_DIR: artifacts/gen2/agent-process-containment-docker
-          TARGET: evidence/artifacts/gen2/agent-process-containment-docker
-          BACKEND: agent-process-containment-docker
-          RUN_ID: ${{ github.run_id }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # A run whose head is already an evidence commit must not commit again.
-          if [ -d evidence ] && git -C evidence log -1 --format=%s | grep -q '^evidence: generation-2 bundle'; then
-            echo 'the head commit is an evidence commit; nothing to do'
-            exit 0
-          fi
-          python scripts/commit_gen2_bundle.py --bundle-dir "$BUNDLE_DIR" --target "$TARGET" \
-            --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
-            --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          cd evidence
-          # The identity must exist before any rebase, not after: a rebase that
-          # has to rewrite a commit fails without it, and that failure used to be
-          # swallowed by the retry loop.
-          git config user.name "sentinel-evidence"
-          git config user.email "sentinel-evidence@users.noreply.github.com"
-          BRANCH="${{ github.event.pull_request.head.ref }}"
-          git add artifacts/gen2
-          git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          pushed=0
-          for attempt in 1 2 3 4 5; do
-            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
-            echo "push attempt $attempt rejected; rebasing on the branch head"
-            git fetch origin "$BRANCH"
-            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
-            sleep $((attempt * 3))
-          done
-          if [ "$pushed" != 1 ]; then
-            echo "the evidence commit could not be pushed; failing the step"
-            exit 1
-          fi
-          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload Docker containment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -593,54 +497,6 @@ jobs:
           PYTHONPATH: .
         run: |
           python scripts/verify_gen2_bundle.py --bundle-dir artifacts/gen2/agent-process-containment-docker-userns-remap --allow-unanchored
-      - name: Check out this branch for the generation-2 evidence commit
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          path: evidence
-          fetch-depth: 0
-      - name: Commit the generation-2 evidence bundle
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          PYTHONPATH: .
-          BUNDLE_DIR: artifacts/gen2/agent-process-containment-docker-userns-remap
-          TARGET: evidence/artifacts/gen2/agent-process-containment-docker-userns-remap
-          BACKEND: agent-process-containment-docker-userns-remap
-          RUN_ID: ${{ github.run_id }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # A run whose head is already an evidence commit must not commit again.
-          if [ -d evidence ] && git -C evidence log -1 --format=%s | grep -q '^evidence: generation-2 bundle'; then
-            echo 'the head commit is an evidence commit; nothing to do'
-            exit 0
-          fi
-          python scripts/commit_gen2_bundle.py --bundle-dir "$BUNDLE_DIR" --target "$TARGET" \
-            --run-id "$RUN_ID" --head-sha "$HEAD_SHA" --backend "$BACKEND" \
-            --run-url "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          cd evidence
-          # The identity must exist before any rebase, not after: a rebase that
-          # has to rewrite a commit fails without it, and that failure used to be
-          # swallowed by the retry loop.
-          git config user.name "sentinel-evidence"
-          git config user.email "sentinel-evidence@users.noreply.github.com"
-          BRANCH="${{ github.event.pull_request.head.ref }}"
-          git add artifacts/gen2
-          git commit -m "evidence: generation-2 bundle from run $RUN_ID on $HEAD_SHA" || echo "no changes"
-          pushed=0
-          for attempt in 1 2 3 4 5; do
-            if git push origin "HEAD:refs/heads/$BRANCH"; then pushed=1; break; fi
-            echo "push attempt $attempt rejected; rebasing on the branch head"
-            git fetch origin "$BRANCH"
-            git rebase "origin/$BRANCH" || { echo "rebase failed"; git rebase --abort || true; }
-            sleep $((attempt * 3))
-          done
-          if [ "$pushed" != 1 ]; then
-            echo "the evidence commit could not be pushed; failing the step"
-            exit 1
-          fi
-          echo "pushed the generation-2 bundle on attempt $attempt"
       - name: Upload the Docker userns-remap evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -676,3 +532,50 @@ jobs:
           path: sentinel-results.jsonl
           if-no-files-found: error
           retention-days: 90
+
+  commit-gen2-evidence:
+    # One job commits every generation-2 bundle, so three jobs cannot race each
+    # other onto the same branch. The bundles come from this run's artifacts.
+    needs:
+      - agent-process-containment-podman
+      - agent-process-containment-docker
+      - agent-process-containment-docker-userns-remap
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/evidence-v2' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Download this run's generation-2 artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ github.run_id }}" --dir downloaded --pattern 'agent-process-containment-*'
+          find downloaded -maxdepth 4 -type d -name 'agent-process-containment*' | head -20
+      - name: Place the bundles and commit them once
+        env:
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          for backend in agent-process-containment-podman agent-process-containment-docker agent-process-containment-docker-userns-remap; do
+            source_dir=$(find downloaded -type d -path "*/artifacts/gen2/$backend" | head -1)
+            if [ -z "$source_dir" ]; then
+              echo "no bundle for $backend in this run's artifacts"
+              exit 1
+            fi
+            python scripts/commit_gen2_bundle.py --bundle-dir "$source_dir" \
+              --target "artifacts/gen2/$backend" --run-id "$RUN_ID" --head-sha "$HEAD_SHA" \
+              --backend "$backend" \
+              --run-url "https://github.com/${{ github.repository }}/actions/runs/$RUN_ID"
+          done
+          git config user.name "sentinel-evidence"
+          git config user.email "sentinel-evidence@users.noreply.github.com"
+          git add artifacts/gen2
+          git commit -m "evidence: generation-2 bundles from run $RUN_ID on $HEAD_SHA" || echo "no changes to commit"
+          git push origin "HEAD:refs/heads/${{ github.event.pull_request.head.ref }}"
