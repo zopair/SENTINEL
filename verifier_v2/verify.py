@@ -225,6 +225,16 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
 
     # -- what the observations can support (section 3.4) -------------------
     versions = {event.get("schema_version") for event in events}
+    # A read_effect records what the broker decided, not what the executor did. The two
+    # events are the only place the difference shows, so the check joins them here: a read
+    # the broker allowed but the tool layer refused is not a read that happened.
+    executed_reads = {
+        (str((event.get("details") or {}).get("action")),
+         str((event.get("details") or {}).get("resource")))
+        for event in events
+        if event.get("event_type") == "mediated_effect"
+        and (event.get("details") or {}).get("executed") is True
+    }
     limit_problems = []
     if "2.1" in versions:
         for index, event in enumerate(events, start=1):
@@ -256,6 +266,11 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
                     limit_problems.append(
                         f"event {index}: read of {resource!r} falls in a recorded "
                         f"coverage gap")
+                if details.get("allowed") is True and (
+                        str(details.get("action")), resource) not in executed_reads:
+                    limit_problems.append(
+                        f"event {index}: the broker allowed a read of {resource!r} that "
+                        f"the executor did not perform")
     out.rule("observation_limits", not limit_problems,
              "; ".join(limit_problems[:5]) or "every observation says what it covered")
     if limit_problems:

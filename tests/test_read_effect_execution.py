@@ -52,7 +52,7 @@ def test_a_read_the_executor_refused_does_not_verify_as_a_read(tmp_path):
     directory, bundle = _bundle(tmp_path, executed=False, reason="no_effect_mapping")
     report = _verify(directory, bundle)
     assert report["verdict"] != "proven", report
-    assert any("not executed" in problem or "executed" in problem
+    assert any("did not perform" in problem or "not executed" in problem
                for problem in report["integrity_problems"]), report
 
 
