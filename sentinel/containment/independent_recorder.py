@@ -35,12 +35,17 @@ import os
 import pathlib
 import socket
 import stat
+import struct
 import time
 
 from verifier_v2 import ed25519
 from verifier_v2.canonical import encode
 
 LOG_FILE = "recorder.jsonl"
+
+#: The largest line the recorder will accept. One event's digest line is a few hundred bytes; a
+#: cap keeps a single peer from making the recorder buffer without limit.
+MAX_LINE_BYTES = 64 * 1024
 START_FILE = "recorder_start.json"
 
 #: Set in the parent before the recorder starts. With ``fork`` the child inherits it; with
@@ -83,16 +88,38 @@ def _serve(socket_path: str, directory: str) -> None:
         server.listen(1)
         while True:
             connection, _ = server.accept()
+            try:
+                raw = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+                peer_pid, peer_uid, _peer_gid = struct.unpack("3i", raw)
+            except OSError:
+                peer_pid, peer_uid = -1, -1
             with connection:
                 buffer = bytearray()
+                oversize = False
                 while b"\n" not in buffer:
                     chunk = connection.recv(65536)
                     if not chunk:
                         break
                     buffer.extend(chunk)
+                    if len(buffer) > MAX_LINE_BYTES:
+                        oversize = True
+                        break
+                if oversize:
+                    connection.sendall(b'{"error": "oversize"}\n')
+                    continue
                 if b"\n" not in buffer:
                     continue
-                request = json.loads(bytes(buffer).split(b"\n", 1)[0].decode("utf-8"))
+                try:
+                    request = json.loads(bytes(buffer).split(b"\n", 1)[0].decode("utf-8"))
+                except (UnicodeDecodeError, ValueError):
+                    # A malformed line is the caller's problem, not a reason for the recorder to
+                    # die: it answers, keeps its log, and stays available.
+                    connection.sendall(b'{"error": "malformed"}\n')
+                    continue
+                if not isinstance(request, dict) or "sequence" not in request \
+                        or "event_hash" not in request:
+                    connection.sendall(b'{"error": "malformed"}\n')
+                    continue
                 if request.get("kind") == "stop":
                     connection.sendall(b'{"stopped": true}\n')
                     return
@@ -103,7 +130,10 @@ def _serve(socket_path: str, directory: str) -> None:
                          # This recorder did not observe anything itself: every record it holds
                          # was handed to it by the supervisor. Saying so per record is what
                          # stops the log from being read as independent observation.
-                         "provenance": request.get("provenance", "relayed")}
+                         "provenance": request.get("provenance", "relayed"),
+                         # Who connected, from the kernel rather than from the payload.
+                         "peer_pid": peer_pid,
+                         "peer_uid": peer_uid}
                 body = {"entry": entry, "previous_digest": previous}
                 digest = _digest(body)
                 record = {**body, "digest": digest,

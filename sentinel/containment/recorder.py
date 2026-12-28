@@ -286,7 +286,14 @@ class EvidenceRecorder:
                      provenance: dict[str, Any] | None = None) -> dict[str, Any]:
         """Write the bundle and its file hashes. No private key ever lands here."""
         directory = pathlib.Path(directory)
-        directory.mkdir(parents=True, exist_ok=True)
+        # A bundle carries observations about a sandbox, the policy it ran under and the peers that
+        # connected. It is evidence for its owner, not public data: 0700 on the directory and 0600
+        # on every file, so another user on the same machine cannot read a run.
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            directory.chmod(0o700)
+        except OSError:
+            pass
         (directory / "events.jsonl").write_text(
             "".join(json.dumps(event, sort_keys=True) + "\n" for event in self.events))
         (directory / "run_manifest.json").write_text(
@@ -315,6 +322,12 @@ class EvidenceRecorder:
         }
         (directory / "provenance.json").write_text(
             json.dumps(provenance, sort_keys=True, indent=2) + "\n")
+        for path in sorted(directory.iterdir()):
+            if path.is_file():
+                try:
+                    path.chmod(0o600)
+                except OSError:
+                    pass
         files = {path.name: _sha256(path.read_bytes())
                  for path in sorted(directory.iterdir())
                  if path.is_file() and path.name != BUNDLE_MANIFEST}
@@ -325,4 +338,11 @@ class EvidenceRecorder:
         }
         (directory / BUNDLE_MANIFEST).write_text(
             json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+        # The manifest is written last, so it is tightened here rather than in the loop above.
+        for path in sorted(directory.iterdir()):
+            if path.is_file():
+                try:
+                    path.chmod(0o600)
+                except OSError:
+                    pass
         return {"directory": str(directory), "files": files}
