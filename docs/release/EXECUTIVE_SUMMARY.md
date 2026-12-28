@@ -1,6 +1,6 @@
 # SENTINEL — executive summary (draft)
 
-**Status:** draft for the owner's approval, on `p9/publish-prep`. Not published.
+**Status:** draft for the owner's approval, on `main`. Not published as a launch page.
 
 **What it is.** An open-source research proof of concept for verifiable agent containment: a
 synthetic agent runs in an OS sandbox, its effects are mediated outside it, every decision and

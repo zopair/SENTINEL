@@ -1,7 +1,8 @@
 # SENTINEL — launch page draft
 
-> **Status:** draft for the owner's approval. Nothing here is published. This file lives on
-> `p9/publish-prep` only.
+> **Status:** draft for the owner's approval. It is on `main` with the rest of the repository and
+> is not published as a launch page; publishing it is the owner's decision, not a side effect of
+> the merge.
 >
 > **Project status, stated once and repeated nowhere else:** SENTINEL is an open-source research
 > proof of concept and MVP, publishable within the limits below. It is **not** a certified security

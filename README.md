@@ -402,9 +402,25 @@ Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير)**. The
 repository as a whole and every file in it, not only the assets named in the ownership register;
 [COPYRIGHT.md](COPYRIGHT.md) states the position and what it does not cover.
 
-For commercial licensing, partnership, or any use requiring separate authorisation, contact the
-rights holder: alyzopairaly@gmail.com. The repository is licensed under MIT, and every right that
-licence has already granted remains in force.
+> **PROPRIETARY OWNERSHIP AND AUTHORIZED USE NOTICE**
+>
+> SENTINEL is an original intellectual property project owned by and attributed to:
+>
+> **ALY HUSSEIN ZOPAIR (علي حسين زبير)**
+>
+> No person or organization may claim ownership of the project's original intellectual
+> property or represent itself as its owner without documented legal authorization.
+>
+> Any use, commercial deployment, redistribution, licensing, or incorporation of the project
+> must comply with the applicable license and any additional permissions legally required.
+>
+> For commercial licensing, partnership, or any use requiring separate authorization, contact
+> and obtain written authorization from the original rights holder.
+>
+> **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
+
+The repository is licensed under MIT, and every right that licence has already granted remains in
+force.
 
 - License: [MIT](LICENSE)
 - Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
