@@ -183,3 +183,11 @@ not legal advice, and the licence in force is MIT.
 | [../LICENSE](../LICENSE) | everyone | MIT, with the copyright holder named |
 | [audit/BASELINE_AUDIT.md](audit/BASELINE_AUDIT.md) | reviewer, security engineer | Phase 0 baseline: every finding recorded before any repair, with its evidence, its reproduction, its acceptance criterion, and what could not be confirmed |
 | [../COPYRIGHT.md](../COPYRIGHT.md) | everyone | Copyright and ownership of the repository as a whole |
+
+## Verified state and review notes
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [STATE_AND_EVIDENCE.md](STATE_AND_EVIDENCE.md) | reviewer, buyer, researcher | The project's verified state on 2026-12-29, with the source beside every line, and what is proven against what is not |
+| [EXTERNAL_REVIEW_NOTES.md](EXTERNAL_REVIEW_NOTES.md) | reviewer, collaborator | The gaps reviewers named, each with what closing it takes and whether it is in scope now, later or out of scope |
+| [evidence/README.md](evidence/README.md) | reviewer | The evidence images and proofs in `docs/evidence/`, with the page each was captured from and when |

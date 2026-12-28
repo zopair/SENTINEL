@@ -1,0 +1,70 @@
+SENTINEL - PRIORITY-DATE EVIDENCE MANIFEST
+==========================================
+
+Owner:            Aly Zopair (GitHub account: zopair)
+Repository:       https://github.com/zopair/SENTINEL
+Manifest created: 2026-12-28T19:27:00Z (UTC)
+Prepared by:      Instinct, at the owner's request.
+                  No commit, tag, branch, PR or other change was made to the repository.
+
+Every date below is copied from the live record named beside it and was re-read
+at the time this manifest was written.
+
+A. REPOSITORY IDENTITY (GitHub's own server records)
+----------------------------------------------------
+A1  Repository created: 2026-11-04T01:58:47Z
+    https://api.github.com/repos/zopair/SENTINEL
+    https://github.com/zopair/SENTINEL
+
+A2  First commit on main: 4d85bd215ec53886501805b79e0fd33370adb30f
+    Message: "Initial commit"   Commit date: 2026-11-04T01:58:48Z
+    https://github.com/zopair/SENTINEL/commit/4d85bd215ec53886501805b79e0fd33370adb30f
+
+A3  Head of main when this manifest was written:
+    a9febece5402842d68a6468a432b7c8b3082f950
+    Message: "README: point at the silent explainer video"
+    Commit date: 2026-12-28T15:48:44Z
+    https://github.com/zopair/SENTINEL/commit/a9febece5402842d68a6468a432b7c8b3082f950
+
+A4  Commits reachable from main: 517
+    (pagination of https://api.github.com/repos/zopair/SENTINEL/commits)
+
+B. ACS CONFORMANCE SUITE COMMITS
+   Branch: conformance/acs-audit-record-suite-20261228
+----------------------------------------------------
+B1  c05e62ff34d0  2026-12-28T17:06:50Z
+    Conformance: an ACS audit-record suite, run against the committed bundles
+B2  9d2dd9b91d77  2026-12-28T17:12:27Z
+    Draft the issue 311 comment; name the base commit
+B3  d2a1f2cbfcc7  2026-12-28T17:15:26Z
+    Draft comment: cite the verified test count in the base/CI line
+B4  2c867f882c0b  2026-12-28T17:15:56Z
+    Draft comment: the omitted-count note now says where the count came from
+B5  4c95318b98ba  2026-12-28T17:24:17Z
+    Conformance: record the local test run on a9febec   (head of this branch)
+    https://github.com/zopair/SENTINEL/commits/conformance/acs-audit-record-suite-20261228
+
+C. PUBLIC STATEMENT
+-------------------
+C1  Comment on issue #311, "A language-independent contract test suite for
+    Guardian implementations", repository GenAI-Security-Project/agent-control-standard:
+    https://github.com/GenAI-Security-Project/agent-control-standard/issues/311#issuecomment-8158275985
+    Author: zopair   Server timestamp: 2026-12-28T17:18:47Z
+    Comment id: 8158275985
+
+D. INDEPENDENT ARCHIVE (Software Heritage)
+------------------------------------------
+D1  "Save code now" request id: 2820181
+    Origin: https://github.com/zopair/SENTINEL   Visit type: git
+    Request submitted: 2026-12-28T19:25:13Z
+    Status at manifest time: accepted, loading task scheduled.
+    Request record: https://archive.softwareheritage.org/api/1/origin/save/2820181/
+    The snapshot SWHID and visit date are recorded when the visit completes.
+
+E. WHAT THIS MANIFEST ESTABLISHES ONCE STAMPED
+----------------------------------------------
+The SHA-256 digest of this exact text was submitted to public OpenTimestamps
+calendars on 2026-12-28. Once the calendar attestations aggregate into a Bitcoin
+block, the stamp proves that this text, and therefore every fact and hash it
+lists, existed no later than that block's timestamp - independently of GitHub,
+of Software Heritage, and of the owner.
