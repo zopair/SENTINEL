@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sentinel",
+  "description": "Bounded synthetic cyber-deception research lab and evidence verification for AI agent execution.",
+  "version": "1.0.0-rc.1",
+  "license": "MIT",
+  "repository": "https://github.com/zopair/SENTINEL",
+  "keywords": [
+    "cyber-deception",
+    "agent-containment",
+    "evidence-verification",
+    "research"
+  ]
+}
