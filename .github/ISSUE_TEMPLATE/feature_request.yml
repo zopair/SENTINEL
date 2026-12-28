@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a change in behaviour, evidence or documentation
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve
+      description: Describe the gap, not the implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: The smallest change that closes the gap.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Experiment engine
+        - Containment harness or sandbox adapter
+        - Evidence format or verifier
+        - Documentation or claims
+        - Tooling and CI
+    validations:
+      required: true
+  - type: textarea
+    id: claims
+    attributes:
+      label: Does this change any published claim or number
+      description: If it does, say which document or result is affected.
+    validations:
+      required: false
