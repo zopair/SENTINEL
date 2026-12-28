@@ -73,8 +73,12 @@
   @media(max-width:720px){.two{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
   footer{margin-top:46px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
   footer a{color:var(--muted)}
-  .adv label{display:block;margin:10px 0 0;font-size:.88rem;color:var(--muted)}
-  .adv input{width:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:8px 10px;font:inherit;font-size:.86rem}
+  .anchor{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px 16px;margin:16px 0 0}
+  .anchor label{display:block;font-size:.9rem;margin:8px 0 0;color:var(--ink)}
+  .anchor label.small{font-size:.84rem;color:var(--muted)}
+  .anchor input{width:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:8px 10px;font:inherit;font-size:.86rem}
+  .modeline{margin:20px 0 0;padding:11px 14px;border-radius:9px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel2);font-size:.92rem}
+  .modeline b{color:var(--ink)}
   .dl{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
 </style>
 </head>
@@ -101,12 +105,13 @@
     <p class="samples">No bundle handy? <button class="link" id="sampleProven">Load a published sample</button> <span class="muted">(verifies proven)</span> · <button class="link" id="sampleNotProven">or one that verifies not proven, by design</button></p>
   </div>
 
-  <details class="adv">
-    <summary>Verify against keys you supply (optional)</summary>
-    <p class="small muted">By default the bundle is checked against the trust anchors it publishes itself. That proves the bundle is internally consistent, and nothing about who wrote it. If you hold the supervisor's public key from a source outside the bundle, paste it here and the page runs the verifier in the same mode as <code>--supervisor-key</code>.</p>
-    <label>Supervisor public key (hex, 64 characters)<input id="supKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional"></label>
-    <label>Policy public key (hex, optional)<input id="polKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional"></label>
-  </details>
+  <div class="anchor">
+    <label for="supKey"><strong>Trust anchor: supervisor public key (hex, optional)</strong></label>
+    <p class="small muted">Paste the supervisor's Ed25519 public key, 64 hex characters, from a source outside the bundle. The supervisor that ran the agent holds the private half and can give you the public half through a channel you trust; the bundle's <code>provenance.json</code> also lists it under <code>trust_anchors.supervisor</code>, but a key taken from the bundle is the bundle's own word for who wrote it. Leave this empty to check the bundle against the anchors it publishes itself.</p>
+    <input id="supKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional: 64 hex characters">
+    <label for="polKey" class="small">Policy public key (hex, optional)</label>
+    <input id="polKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional: 64 hex characters">
+  </div>
 
   <div id="status" class="status" hidden></div>
   <div id="result"></div>
