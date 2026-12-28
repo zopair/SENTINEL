@@ -31,6 +31,7 @@ resolve.
 | [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md) | engineer, reviewer | Schema 2.2: the read record typed as an authorisation, why the effect-typed record is retired, what "not observed" means, and what the verifier answers per version |
 | [EVIDENCE_SCHEMA_2_4.md](EVIDENCE_SCHEMA_2_4.md) | engineer, reviewer | Schema 2.4: the two brokered model event types, the closed refusal vocabulary, the `model_transcript` rebuild rule, and what a verified transcript does and does not prove |
 | [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
+| [../specs/EVIDENCE_SPEC_v1.4.md](../specs/EVIDENCE_SPEC_v1.4.md) | engineer, reviewer | The frozen specification at 1.4: section 14 defines the brokered model transcript, its closed vocabulary and the rule a verifier applies to it |
 | [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
 | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |
 | [RUNSPEC_AND_POLICY.md](RUNSPEC_AND_POLICY.md) | engineer, reviewer | The RunSpec fingerprint and expected-source contract, the signed policy, and how decisions are rebuilt |

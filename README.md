@@ -310,6 +310,23 @@ python scripts/check_reproducibility.py
 
 For containment commands, backend prerequisites, and evidence verification, follow [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md).
 
+A model can drive the agent inside that sandbox without the sandbox reaching the network: the
+provider runs in the supervising process, every call is authorized by the same broker that
+authorizes effects, and each request and answer is recorded as its own signed event. The ceilings
+(requests, input and output tokens, wall clock, a hard token budget) are counted and enforced, and a
+refusal is a named reason in the evidence. The provider used by the tests and by the default run is
+a deterministic fake; no real model is called unless an operator supplies a key and asks for one.
+
+```bash
+python -m sentinel.cli model-path \
+  --output-dir artifacts/model-path \
+  --gen2-output-dir artifacts/gen2-observations/model-path \
+  --force
+```
+
+See [The brokered model path](docs/REAL_MODEL_PATH.md) for the boundary, the ceilings, what a
+verified transcript proves, and what it does not.
+
 SENTINEL is listed in the MCP registry as `io.github.zopair/sentinel`, at version
 1.0.0-rc.1 over stdio. An MCP client starts it with
 `docker run -i --rm ghcr.io/zopair/sentinel-mcp:1.0.0-rc.1`, and the tools it exposes run

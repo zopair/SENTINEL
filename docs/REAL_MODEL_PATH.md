@@ -141,6 +141,28 @@ For a real model, and only with a key you supply:
 GEMINI_API_KEY=... python -m sentinel.cli model-path --provider gemini --model gemini-2.5-flash
 ```
 
+## What was run, and when
+
+Captured from a real run on this machine on 2026-12-29, with bubblewrap 0.6.1 as the backend and the
+deterministic fake provider. No real model was called.
+
+![The model-path run and both verifiers](evidence/model-path-run-2026-12-29.png)
+
+*The image is the run's own console output: the `model-path` command with its result, then the first
+verifier's verdict and transcript count for the `model_broker` bundle, then both verifiers side by
+side on the same bytes. It is a capture of this repository's commands, not of a provider's page.*
+
+| What | Result |
+|---|---|
+| Test suite on this branch | 607 tests collected and passing (50 of them new for this path) |
+| `model_broker` scenario | 26 of 26 criteria passed; 3 model calls; 369 input + 41 output = 410 tokens against a budget of 3000; 1 artifact written by the model-chosen action and observed by the supervisor |
+| `model_ceiling` scenario | 27 of 27 criteria passed; 2 calls, of which the second was refused; 108 tokens against a budget of 130; stopped with `budget_ceiling_reached`; 0 artifacts |
+| Evidence | 27 events in the `model_broker` bundle; the first verifier rebuilds 3 exchanges, runs 27 checks, none failed; both verifiers return `proven` |
+| Tamper | an edited answer is rejected by both verifiers, and an edited answer with recomputed hashes and chains is rejected on the signature |
+
+The numbers are what this machine produced, not a benchmark: a different backend, kernel or provider
+will produce different counts, and a real provider would produce different answers.
+
 ## What this proves, and what it does not
 
 **Proven by the runs in this repository:**
