@@ -23,7 +23,7 @@ def _events(directory: pathlib.Path) -> list[dict]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
+    if len(argv) < 2:
         print(__doc__)
         return 2
     directory = pathlib.Path(argv[1])
@@ -32,9 +32,22 @@ def main(argv: list[str]) -> int:
                      if event["event_type"] == "source_registration"]
     supervisor_pid = registrations[0].get("pid") if registrations else None
     answers = properties.evaluate(events, supervisor_pid=supervisor_pid, signature_ok=True)
+    components = properties.component_table(events, supervisor_pid=supervisor_pid)
+    if "--markdown" in argv:
+        print(f"| Component | OS pid | Logical identity | Key | Observation source | "
+              f"Boundary | Recorded by | Trust dependency |")
+        print("|---|---|---|---|---|---|---|---|")
+        for row in components:
+            print(f"| {row['component']} | {row['os_pid']} | {row['logical_identity']} | "
+                  f"{row['key_id']} | {row['observation_source']} | "
+                  f"{row['execution_boundary']} | {row['recorded_by']} | "
+                  f"{row['trust_dependency']} |")
+        print()
+        for name, answer in answers["properties"].items():
+            print(f"- {name}: {answer['state']}")
+        return 0
     print(json.dumps({"bundle": str(directory), "properties": answers,
-                      "components": properties.component_table(
-                          events, supervisor_pid=supervisor_pid)}, indent=2, sort_keys=True))
+                      "components": components}, indent=2, sort_keys=True))
     return 0
 
 

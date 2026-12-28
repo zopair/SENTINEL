@@ -85,10 +85,11 @@ def test_broker_and_tool_service_share_the_supervisor_pid():
     events = _bundle(distinct_pids=True, distinct_keys=True)
     rows = {row["component"]: row for row in properties.component_table(
         events, supervisor_pid=SUPERVISOR_PID)}
-    assert rows["broker"]["os_pid"] == SUPERVISOR_PID
-    assert rows["tool_service"]["os_pid"] == SUPERVISOR_PID
-    assert rows["broker"]["kind"] == "thread in the supervisor"
-    assert rows["agent_claim"]["os_pid"] == SUPERVISOR_PID + 1
+    assert rows["authorization broker (thread)"]["os_pid"] == SUPERVISOR_PID
+    assert rows["mediated tool service (thread)"]["os_pid"] == SUPERVISOR_PID
+    assert rows["authorization broker (thread)"]["kind"] == "thread in the supervisor"
+    assert rows["synthetic agent process"]["os_pid"] == SUPERVISOR_PID + 1
+    assert rows["supervisor process"]["os_pid"] == SUPERVISOR_PID
 
 
 # -- key separation --------------------------------------------------------
@@ -165,7 +166,8 @@ def test_properties_never_raise_the_verdict():
 def test_component_table_keeps_identity_and_process_apart():
     rows = properties.component_table(_bundle(distinct_pids=True, distinct_keys=True),
                                       supervisor_pid=SUPERVISOR_PID)
-    broker = next(row for row in rows if row["component"] == "broker")
+    broker = next(row for row in rows
+                  if row["component"] == "authorization broker (thread)")
     assert broker["logical_identity"] == "broker"
     assert broker["os_pid"] == SUPERVISOR_PID
     assert broker["key_id"] != "not recorded"
@@ -186,7 +188,8 @@ def test_component_table_invents_no_values():
 def test_component_table_covers_every_component_in_the_diagram():
     rows = properties.component_table(_bundle(distinct_pids=True, distinct_keys=True),
                                       supervisor_pid=SUPERVISOR_PID)
-    names = {row["component"] for row in rows}
-    for expected in ("broker", "tool_service", "agent_claim", "kernel and /proc",
-                     "evidence bundle", "verifier"):
-        assert expected in names, expected
+    assert [row["component"] for row in rows] == list(properties.COMPONENTS)
+    supervisor = rows[0]
+    assert supervisor["component"] == "supervisor process"
+    assert supervisor["os_pid"] == SUPERVISOR_PID
+    assert supervisor["trust_dependency"].startswith("itself")

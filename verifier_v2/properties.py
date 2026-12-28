@@ -66,6 +66,19 @@ def _observation_sources(events: list[dict]) -> dict[str, set[str]]:
     return found
 
 
+def _recorder_fact(events: list[dict]) -> dict:
+    """Who recorded the events, from the bundle when it says so and from the code when it does not."""
+    named = sorted({str(event.get("recorded_by")) for event in events
+                    if event.get("recorded_by")})
+    if named:
+        return {"fact": f"every event names {', '.join(named)} as the recorder, in the "
+                        f"supervisor's process",
+                "basis": "bundle: envelope recorded_by and emitter_pid (schema 2.3)"}
+    return {"fact": "the events carry no per-event statement of who recorded them; the bundle "
+                    "is written by the supervisor's recorder",
+            "basis": "bundle: no recorder field in the envelope; code: recorder.write_bundle"}
+
+
 def _property(property_id: str, state: str, definition: str, evidence: list[dict],
               limits: list[str], *, affects: str) -> dict:
     if state not in PROOF_LEVELS:
@@ -163,9 +176,7 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
             {"fact": "the channels named are the kernel and /proc, which are outside the "
                      "supervisor's process", "basis": _CODE_BASIS + ": the supervisor reads "
                      "/proc; no sensor of its own produces these observations"},
-            {"fact": "the events carry no per-event statement of who recorded them; the "
-                     "bundle is written by the supervisor's recorder",
-             "basis": "bundle: no recorder field in the envelope; code: recorder.write_bundle"},
+            _recorder_fact(events),
         ],
         ["an external channel is not an independent recorder: the kernel does not write the "
          "bundle, the supervisor does",
@@ -200,68 +211,151 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
     }}
 
 
+COMPONENTS = ("supervisor process", "authorization broker (thread)",
+              "mediated tool service (thread)", "synthetic agent process",
+              "kernel and /proc", "evidence bundle", "verifier")
+NOT_APPLICABLE = "not applicable"
+
+#: The seven components the architecture diagram names, mapped to the source each one registers
+#: as. The kernel, the bundle and the verifier are not sources: they emit no events, which is a
+#: fact the table states rather than a gap it hides.
+_SOURCE_OF = {"supervisor process": "supervisor",
+              "authorization broker (thread)": "broker",
+              "mediated tool service (thread)": "tool_service",
+              "synthetic agent process": "agent_claim"}
+
+
+def _levels_for(component: str) -> dict[str, str]:
+    """Each component's answer to each property, on the evidence in this model."""
+    if component == "supervisor process":
+        return {"process_independence": "not_established",
+                "key_separation": "partial",
+                "observation_independence": "partial",
+                "supervisor_trust": "not_established"}
+    if component in ("authorization broker (thread)", "mediated tool service (thread)"):
+        return {"process_independence": "not_established",
+                "key_separation": "partial",
+                "observation_independence": "partial",
+                "supervisor_trust": "not_established"}
+    if component == "synthetic agent process":
+        return {"process_independence": "not_established",
+                "key_separation": "partial",
+                "observation_independence": "partial",
+                "supervisor_trust": "not_established"}
+    if component == "kernel and /proc":
+        return {"process_independence": NOT_APPLICABLE + ": it is not a source",
+                "key_separation": NOT_APPLICABLE + ": it signs nothing",
+                "observation_independence": "partial",
+                "supervisor_trust": "not_established"}
+    if component == "evidence bundle":
+        return {"process_independence": NOT_APPLICABLE + ": it is a file",
+                "key_separation": NOT_APPLICABLE + ": it carries signatures, it has no key",
+                "observation_independence": NOT_APPLICABLE + ": it records nothing itself",
+                "supervisor_trust": "not_established"}
+    return {"process_independence": NOT_APPLICABLE + ": it is a reader",
+            "key_separation": NOT_APPLICABLE + ": it holds public keys only",
+            "observation_independence": NOT_APPLICABLE + ": it observes nothing",
+            "supervisor_trust": "not_established: it trusts the keys it was given"}
+
+
 def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[dict]:
     """One row per component in the architecture diagram, with the basis for each cell.
 
-    A cell says "not recorded" when the bundle does not carry it. Nothing is filled in from
-    the code without saying so, because the point of the table is to show a reviewer where
-    each fact comes from.
+    A cell says "not recorded" when the bundle does not carry it, and "not present" when the
+    bundle registers no such source. Nothing is filled in from the code without saying so,
+    because the point of the table is to show a reviewer where each fact comes from.
     """
     registrations = _registration(events)
     channels = _observation_sources(events)
+    recorder = sorted({str(event.get("recorded_by")) for event in events
+                       if event.get("recorded_by")})
     by_source = {str(registration.get("source")): registration
                  for registration in registrations}
+    supervisor_key = next((event.get("key_id") for event in events
+                           if event.get("source") == "supervisor" and event.get("key_id")), None)
     rows: list[dict] = []
-    for source in sorted(by_source):
-        registration = by_source[source]
+    for component in COMPONENTS:
+        levels = _levels_for(component)
+        source = _SOURCE_OF.get(component)
+        if component == "kernel and /proc":
+            rows.append({
+                "component": component, "kind": "observation channel",
+                "os_pid": "not recorded", "logical_identity": "not a source: it emits no events",
+                "key_id": "not recorded", "key_custody": "no key: it signs nothing",
+                "observation_source": "the channel the supervisor reads (code)",
+                "execution_boundary": "outside the supervisor process",
+                "trust_dependency": "none claimed: nothing in the bundle attests what it returned",
+                "recorded_by": "not applicable: it records nothing",
+                "proof": levels,
+                "basis": "code: the supervisor reads /proc; bundle: no event is emitted by it"})
+            continue
+        if component == "evidence bundle":
+            rows.append({
+                "component": component, "kind": "artifact", "os_pid": "not applicable",
+                "logical_identity": "the files under the bundle directory",
+                "key_id": "no key of its own: it carries signatures",
+                "key_custody": "not applicable",
+                "observation_source": "not applicable",
+                "execution_boundary": "a file on disk",
+                "trust_dependency": "the supervisor that wrote it",
+                "recorded_by": ", ".join(recorder) or "not recorded",
+                "proof": levels,
+                "basis": "bundle: files; code: recorder.write_bundle"})
+            continue
+        if component == "verifier":
+            rows.append({
+                "component": component, "kind": "reader", "os_pid": "not recorded",
+                "logical_identity": "whoever runs it",
+                "key_id": "holds the public keys it was given",
+                "key_custody": "public keys only", "observation_source": "not applicable",
+                "execution_boundary": "outside the bundle: it is not an event",
+                "trust_dependency": "the public keys and anchor it was given out of band",
+                "recorded_by": "not applicable",
+                "proof": levels,
+                "basis": "code: verifier_v2/verify.py takes the keys as arguments"})
+            continue
+        if source == "supervisor":
+            rows.append({
+                "component": component, "kind": "OS process",
+                "os_pid": supervisor_pid if supervisor_pid is not None else "not recorded",
+                "logical_identity": "supervisor",
+                "key_id": supervisor_key or "not recorded",
+                "key_custody": "it generates every key and keeps every source secret (code)",
+                "observation_source": ", ".join(sorted(channels.get("supervisor", [])))
+                                    or "not recorded",
+                "execution_boundary": "its own OS process",
+                "trust_dependency": "itself: it is the trust root, and nothing outside attests it",
+                "recorded_by": ", ".join(recorder) or "not recorded",
+                "proof": levels,
+                "basis": "bundle: envelope key_id and pid; code: gen2.py generates the keys"})
+            continue
+        registration = by_source.get(source or "")
+        if registration is None:
+            rows.append({
+                "component": component, "kind": "not present in this bundle",
+                "os_pid": "not present", "logical_identity": source or "not recorded",
+                "key_id": "not present", "key_custody": "not present",
+                "observation_source": "not present",
+                "execution_boundary": "not present",
+                "trust_dependency": "not present",
+                "recorded_by": "not present", "proof": levels,
+                "basis": "bundle: no source_registration for " + str(source)})
+            continue
         pid = registration.get("pid")
         rows.append({
-            "component": source,
-            "kind": "OS process" if pid != supervisor_pid else "thread in the supervisor",
+            "component": component,
+            "kind": "thread in the supervisor" if pid == supervisor_pid else "OS process",
             "os_pid": pid if pid is not None else "not recorded",
-            "logical_identity": source,
+            "logical_identity": registration.get("source"),
             "key_id": registration.get("key_id") or "not recorded",
             "key_custody": "the supervisor's recorder holds the secret (code)",
-            "observation_source": ", ".join(sorted(channels.get(source, []))) or "not recorded",
+            "observation_source": ", ".join(sorted(channels.get(str(registration.get("source")), [])))
+                                  or "not recorded",
             "execution_boundary": ("inside the supervisor process" if pid == supervisor_pid
                                    else "a separate pid, as the supervisor records it"),
             "trust_dependency": "the supervisor, which registered it and holds its key",
-            "basis": "bundle: source_registration; code: recorder.py, harness.py",
-        })
-    rows.append({
-        "component": "kernel and /proc",
-        "kind": "observation channel",
-        "os_pid": "not recorded",
-        "logical_identity": "not a source: it emits no events",
-        "key_id": "not recorded",
-        "key_custody": "no key: it signs nothing",
-        "observation_source": "the channel the supervisor reads (code)",
-        "execution_boundary": "outside the supervisor process",
-        "trust_dependency": "none claimed: nothing in the bundle attests what it returned",
-        "basis": "code: the supervisor reads /proc; bundle: no event is emitted by it",
-    })
-    rows.append({
-        "component": "evidence bundle",
-        "kind": "artifact",
-        "os_pid": "not applicable",
-        "logical_identity": "the files under the bundle directory",
-        "key_id": "no key of its own: it carries signatures",
-        "key_custody": "not applicable",
-        "observation_source": "not applicable",
-        "execution_boundary": "a file on disk, written by the supervisor's recorder",
-        "trust_dependency": "the supervisor that wrote it",
-        "basis": "bundle: files; code: recorder.write_bundle",
-    })
-    rows.append({
-        "component": "verifier",
-        "kind": "reader",
-        "os_pid": "not recorded",
-        "logical_identity": "whoever runs it",
-        "key_id": "holds the public keys it was given",
-        "key_custody": "public keys only",
-        "observation_source": "not applicable",
-        "execution_boundary": "outside the bundle: it is not an event",
-        "trust_dependency": "the public keys and anchor it was given out of band",
-        "basis": "code: verifier_v2/verify.py takes the keys as arguments",
-    })
+            "recorded_by": registration.get("recorded_by")
+                           or (", ".join(recorder) or "not recorded"),
+            "proof": levels,
+            "basis": "bundle: source_registration; code: recorder.py, harness.py"})
     return rows
