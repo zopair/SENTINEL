@@ -4,7 +4,7 @@ Draft, on `p4/source-independence` only. `main` is `f7ab04f8edac31d46040651c859f
 identical to `origin/main`. No merge, no tag, no release. AEGIS and NEXVITA untouched, MIT
 unchanged, the A–F specification not reopened.
 
-**Every number below was measured at commit `fdae5cb5e9a284e942c3dc247dadef40ec32d10c`**, which
+**Every number below was measured at commit `0ff00ee6d7ecad0e24a35b128165329f87dfb5b6`**, which
 carries the code and the tests. The commit that carries this report sits directly on top of it and
 is the delivered head; PR #21 and the delivery message name that single SHA. Where a figure was
 not read from a command or a CI log, the text says so.
@@ -60,7 +60,7 @@ Printed from the model, not transcribed:
 | supervisor process | 7044 | supervisor | ed25519:ce1dc7f1943ef96e | broker, broker peer credentials + /proc of that pid, supervisor | its own OS process | not recorded | itself: it is the trust root, and nothing outside attests it |
 | authorization broker (thread) | 7044 | broker | ed25519:52fd54c817a3a61d | not recorded | inside the supervisor process | not recorded | the supervisor, which registered it and holds its key |
 | mediated tool service (thread) | 7044 | tool_service | ed25519:bfb3904b4b709ff6 | not recorded | inside the supervisor process | not recorded | the supervisor, which registered it and holds its key |
-| synthetic agent process | not present | agent_claim | not present | not present | not present | not present | not present |
+| synthetic agent process | 7071, 7124, 7178, 7231, 7284, 7443 | not registered as a source in this bundle | not recorded | broker peer credentials + /proc of that pid | a separate pid from the supervisor's 7044, observed by the kernel | not recorded | the supervisor, which recorded the observation |
 | kernel and /proc | not recorded | not a source: it emits no events | not recorded | the channel the supervisor reads (code) | outside the supervisor process | not applicable: it records nothing | none claimed: nothing in the bundle attests what it returned |
 | evidence bundle | not applicable | the files under the bundle directory | no key of its own: it carries signatures | not applicable | a file on disk | not recorded | the supervisor that wrote it |
 | verifier | not recorded | whoever runs it | holds the public keys it was given | not applicable | outside the bundle: it is not an event | not applicable | the public keys and anchor it was given out of band |
@@ -68,11 +68,25 @@ Printed from the model, not transcribed:
 Per-component proof levels are carried in the JSON the same script prints without `--markdown`,
 under `components[].proof`.
 
-Two cells are worth reading twice. The supervisor's trust dependency is **itself**: it is the root,
-and stating that is the point of the row. The synthetic agent is **not present** in this bundle
-rather than filled in from the diagram: the bubblewrap bundle registers two sources, and a row
-invented for the third would be exactly the kind of plausible cell this table exists to prevent.
-Schema 2.3 bundles do register it, and there the row carries its real pid.
+Three cells are worth reading twice.
+
+The supervisor's trust dependency is **itself**: it is the root, and stating that is the point of
+the row. Its key id `ed25519:ce1dc7f1943ef96e` comes from the envelope `key_id` of the
+supervisor-signed events, not from `keys.json`: that file carries the registered sources only
+(`broker`, `tool_service`), so there is no supervisor entry to read it from. Every other key in the
+table is a registration field.
+
+The agent's pid is **observed, not registered**. The bubblewrap bundle registers two sources and no
+agent, so the row cannot come from a registration. It comes from `namespace_observation`,
+`details.network_view.peer_pid`: the pid the kernel reported, through peer credentials, for the
+process that connected to the broker. There are six, one per process the harness launched, and none
+of them is the supervisor's 7044. That is the only real process boundary in the picture that the
+bundle shows rather than asserts, which is why its proof level reads `partial` rather than
+`not_established`: the pid is observed distinct, but the supervisor launched the process and wrote
+the observation down.
+
+The row says so in its own column: every row carries a `pid_basis` cell, printed in the JSON, that
+names the event type and field its pid came from or says why it has none.
 
 ## 3. Key lifecycle and where keys live
 
@@ -103,21 +117,21 @@ pid it was emitted at, so "who recorded this" is checkable instead of assumed.
 
 ## 5. Code and documentation changes
 
-`git diff --stat 9d644fc..fdae5cb`:
+`git diff --stat 9d644fc..0ff00ee`:
 
 ```
  docs/DOCUMENTATION_INDEX.md       |   1 +
- docs/audit/FOUR_PROPERTIES_B04.md | 180 +++++++++++++++++++
- scripts/component_table.py        |  55 ++++++
+ docs/audit/FOUR_PROPERTIES_B04.md | 226 +++++++++++++++++++++
+ scripts/component_table.py        |  55 +++++
  sentinel/containment/gen2.py      |  10 +-
  sentinel/containment/harness.py   |   6 +-
  sentinel/containment/recorder.py  |  18 +-
- sentinel/containment/schema.py    |  30 +++-
- tests/test_four_properties.py     | 195 ++++++++++++++++++++
- tests/test_schema_23.py           | 139 +++++++++++++++
- verifier_v2/properties.py         | 361 ++++++++++++++++++++++++++++++++++++++
- verifier_v2/verify.py             |  75 +++++++-
- 11 files changed, 1050 insertions, 20 deletions
+ sentinel/containment/schema.py    |  30 ++-
+ tests/test_four_properties.py     | 228 +++++++++++++++++++++
+ tests/test_schema_23.py           | 139 +++++++++++++
+ verifier_v2/properties.py         | 412 ++++++++++++++++++++++++++++++++++++++
+ verifier_v2/verify.py             |  75 ++++++-
+ 11 files changed, 1180 insertions(+), 20 deletions(-)
 ```
 
 That range covers the code commit, and it includes an earlier draft of this report which this
@@ -135,17 +149,17 @@ What changed, in words:
   envelope and `recorded_by` on a source registration. The schema stays closed: those fields are an
   error in a 2.2 event.
 - `sentinel/containment/recorder.py`, `gen2.py`, `harness.py`: new runs emit 2.3.
-- `tests/test_four_properties.py` (14 tests), `tests/test_schema_23.py` (6 tests).
+- `tests/test_four_properties.py` (17 tests), `tests/test_schema_23.py` (6 tests).
 - `scripts/component_table.py`: prints the table for a bundle, JSON or markdown.
 
 ## 6. Tests and their actual results
 
 ```
 pytest -o addopts="" -q
-467 passed in 98.59s (0:01:38)
+470 passed in 103.18s (0:01:43)
 ```
 
-467 = 447 at `9d644fc` + 14 four-property tests + 6 schema 2.3 tests.
+470 = 447 at `9d644fc` + 17 four-property tests + 6 schema 2.3 tests.
 
 The schema 2.3 tests on their own:
 
@@ -158,20 +172,20 @@ The four-property tests on their own:
 
 ```
 pytest tests/test_four_properties.py -o addopts="" -q
-14 passed in 0.44s
+17 passed in 0.41s
 ```
 
 The negative tests are the deliverable, so here is what they do when the model lies. The properties
 module was mutated to return `proven` for every property from the same evidence:
 
 ```
-8 failed, 6 passed in 0.45s
+8 failed, 9 passed in 0.44s
 ```
 
 Restored:
 
 ```
-14 passed in 0.42s
+17 passed in 0.41s
 ```
 
 The eight failures are: distinct pids do not establish independence; two sources sharing a key is
@@ -211,15 +225,15 @@ in from the code.
   question answerable, but the answer is the supervisor: a separate recorder process writing
   records the supervisor cannot produce is the minimum to change the level.
 - **Key separation stays `partial`** while one process holds every secret.
-- **The synthetic agent's row is absent in the 2.1 bundles** because those runs registered two
-  sources. New 2.3 runs register it; the historical bundles were not touched to make the table
-  look complete.
+- **The synthetic agent is observed but not registered in the 2.1 bundles.** Its pid comes from
+  peer credentials, not from a registration, so its key and recorder read "not recorded". New 2.3
+  runs register it and the row carries those fields too; the historical bundles were not touched.
 - **The agent's separate process is not independence.** It is launched by the supervisor, its pid is
   written by the supervisor, and its key is held by the supervisor.
 
 ## 9. Commit, PR, CI
 
-- Measurements at `fdae5cb5e9a284e942c3dc247dadef40ec32d10c`; this report is the commit directly
+- Measurements at `0ff00ee6d7ecad0e24a35b128165329f87dfb5b6`; this report is the commit directly
   on top of it, and that commit is the delivered head.
 - PR [#21](https://github.com/zopair/SENTINEL/pull/21), draft, base `p3/sensor-version`. The
   description names the head and the CI run for it.
