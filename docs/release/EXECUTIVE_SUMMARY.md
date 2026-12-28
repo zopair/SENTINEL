@@ -32,4 +32,4 @@ published bundles, and read the audit trail: `docs/audit/` holds the phase repor
 report and the security audit, each with the commands that produced its numbers.
 
 **Licence and ownership.** MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
-contributors. Unchanged by this work.
+contributors. The licence text is unchanged by this work.

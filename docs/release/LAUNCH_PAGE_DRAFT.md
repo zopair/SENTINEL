@@ -133,6 +133,6 @@ pinned in the tests.
 
 ## Licence and ownership
 
-MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL contributors. The licence text and
-the ownership notices are unchanged by this work; nothing in this page asserts a right the
-repository does not already state.
+MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL contributors. The licence
+text in [LICENSE](../../LICENSE) is unchanged. The ownership record is in [COPYRIGHT.md](../../COPYRIGHT.md)
+and LICENSE, and nothing in this page asserts a right those documents do not already state.
