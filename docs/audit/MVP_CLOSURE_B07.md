@@ -12,20 +12,19 @@ command that produced it. Where a figure was not read, the text says so.
 ## 1. The architecture, and where the trust boundary is
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph S["Supervisor process — the trust root"]
         H[harness]
         R["in-process recorder<br/>holds every source secret<br/>signs as every source"]
         M["independent_mirror<br/>optional, off by default<br/>no CI job enables it"]
     end
-    subgraph I[" "]
-        K["Independent Recorder Process<br/>Ed25519 key generated inside,<br/>never written to disk"]
-        Q["started by the supervisor (spawn)<br/>same user, same machine<br/>separation of control not proven"]
+    subgraph I["Independent Recorder Process"]
+        K["Ed25519 key<br/>generated inside,<br/>never written to disk"]
         L["append-only log<br/>signed digests,<br/>provenance per record"]
     end
     KRN["kernel and /proc<br/>outside both processes"]
     V["verifier<br/>public keys supplied out of band"]
-    H <-->|"observations"| KRN
+    KRN -->|"reads /proc and peer credentials"| H
     R -->|"events, signed per source"| B["evidence bundle<br/>events.jsonl, schema 2.3"]
     H ~~~ K
     H -->|"one digest per event<br/>over a Unix socket"| K
@@ -36,14 +35,19 @@ flowchart TB
     K -->|"public key only"| V
 ```
 
-The upper box is the supervisor's process; the lower box is the Independent Recorder Process. It is
-started by the supervisor with `spawn`, runs as the same user on the same machine, and holds its own
-key: separation of control is not proven, and the diagram says so inside the box. The
-`independent_mirror` that would feed it is optional and off by default, and no CI job produces a
-bundle through it. The boundary that matters is the dashed truth rather than the solid picture: the supervisor is the
-trust root. It starts the recorder, runs as the same user, and owns the directory the log is in. The
-independent recorder adds a second signature over the supervisor's account, which makes after-the-
-fact edits, deletions, reordering and invented events visible. It does not move the boundary.
+**Independent Recorder Process:** started by the supervisor with `spawn`, running as the same user
+on the same machine, holding its own key. Separation of control is not proven, and the optional
+`independent_mirror` that would feed it is off by default with no CI job producing a bundle through
+it.
+
+The left box is the supervisor's process; the box on its right is the **Independent Recorder
+Process**, started by the supervisor with `spawn`, running as the same user on the same machine and
+holding its own key. Separation of control is not proven. The optional `independent_mirror` that
+would feed it is off by default, and no CI job produces a bundle through it. The one channel that
+does not originate with the supervisor is the kernel and `/proc` on the far left, which the harness
+reads. The boundary that matters is the dashed truth rather than the solid picture: the supervisor is
+the trust root, and the recorder adds a second signature over the supervisor's account rather than
+moving that boundary. It does not move the boundary.
 
 ## 2. What is implemented and tested, and what is not
 
