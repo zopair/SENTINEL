@@ -26,6 +26,22 @@ SENTINEL is a bounded cybersecurity research laboratory with two related but dis
 
 The project is designed to make its claims inspectable: source code, test suites, backend-specific evidence bundles, hashes, provenance records, screenshots, decision records, and limitations are kept in the repository.
 
+What an organisation gets, and where it lives in this repository:
+
+| What an organisation gets | Where it lives |
+|---|---|
+| A verifier that rebuilds a verdict from events instead of trusting the report | `sentinel/containment/verifier.py`, `verifier_v2/` |
+| A second, independent verifier written from the specification text, so the two can disagree | `verifier_v2/`, [specs/EVIDENCE_SPEC_v1.3.md](specs/EVIDENCE_SPEC_v1.3.md) |
+| Evidence pinned byte for byte, so a published record cannot quietly change | [specs/reference_bundles.json](specs/reference_bundles.json) |
+| Anchoring outside the evidence bundle, so ordering is provable after the fact | `verifier_v2/anchor.py`, [ADR 0007](docs/adr/0007-merkle-anchoring-log.md) |
+| Claims with an explicit coverage gap, so silence is never read as absence of activity | [docs/CLAIMS_AND_REPORT.md](docs/CLAIMS_AND_REPORT.md) |
+| Delegation chains that can only narrow, so an agent cannot hand itself more authority | [docs/DELEGATION.md](docs/DELEGATION.md) |
+| A written statement of the trust boundary, in the same repository as the code | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/EVIDENCE_LIMITATIONS.md](docs/EVIDENCE_LIMITATIONS.md) |
+
+The value is not a claim that agents are safe. It is that the claim an organisation makes about an
+agent run becomes inspectable, bounded and falsifiable, which is what a review, an audit or a
+customer questionnaire actually needs.
+
 ## Evidence generations
 
 The repository publishes evidence in two generations, and they are not interchangeable.
@@ -36,12 +52,8 @@ session finalization, an expected-source list fixed by a RunSpec fingerprint, an
 policy whose decisions the verifier rebuilds. See
 [EVIDENCE_GENERATIONS.md](docs/EVIDENCE_GENERATIONS.md) for what each generation proves and
 what it does not, and [IMPLEMENTATION_FINDINGS.md](docs/IMPLEMENTATION_FINDINGS.md) for what
-is still open.
-
-What this does not prove: the supervisor is the trust anchor in both generations. The
-evidence shows what the supervisor recorded and that the record is whole and attributable;
-it does not prove that the supervisor was honest, and it is not a claim that everything an
-agent did is proven.
+is still open. What neither generation proves is stated once, in
+[Limits and the four properties](#limits-and-the-four-properties).
 
 ## At a glance
 
@@ -80,7 +92,11 @@ cannot be shown to be un-leaked; the five limits of a bundle are listed in
 [docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md). The independent recorder is
 optional, switched off by default, and no CI job produces evidence through it.
 
-The owner's own statement of these limits, with the direction each would take, is
+Three of the four properties are gated on research conditions rather than on code: moving them
+needs hardware this project does not have, an external party willing to hold a key or operate a
+witness, and engineering time to build and test the integration. That is a statement about what the
+property requires to be established, not a plan, a schedule or a request. The owner's own statement
+of these limits, with the direction each would take, is
 [Current Limitations and Research Roadmap](docs/LIMITATIONS_AND_ROADMAP.md).
 
 ## What SENTINEL investigates
@@ -121,7 +137,89 @@ The three boxes inside the boundary are one OS process: the broker and the tool 
 
 The verifier checks bundle integrity, event sequence and hash chain, required observations, scenario criteria, artifact hashes, and agreement between the reconstructed verdict and the stored report.
 
-What that does not prove is written down rather than implied. The evidence sources are not independent of the supervisor: it holds their keys, records their observations and writes the bundle. A separate recorder process and a signed witness make after-the-fact edits, deletions, reordering and invented events visible, and neither makes the account independent of the party it is evidence against. The separate recorder is optional and switched off by default: no run in this project's CI produces evidence through it. When it is on, it still runs on the same machine and is started by the same supervisor, so it makes tampering easier to spot rather than making the recording independent. The four properties, each answered on its own evidence, are in [docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md), with the limits and the external requirements still outstanding.
+What that does not prove is stated once, in [Limits and the four properties](#limits-and-the-four-properties): the supervisor holds the keys, records the observations and writes the bundle, so the evidence is not independent of the party it is evidence against.
+
+## Evidence lifecycle
+
+```mermaid
+sequenceDiagram
+  participant Agent
+  participant Supervisor
+  participant Broker
+  participant Recorder as Optional recorder (off by default)
+  participant Log as Anchoring log
+  participant Verifier as Independent verifier
+  participant Reader as Third-party reader
+  Agent->>Broker: request an action
+  Broker->>Recorder: signed authorization decision
+  Agent->>Broker: report of what it did
+  Note over Broker,Recorder: the agent's report is a claim, never evidence for itself
+  Supervisor->>Recorder: observation of the process, filesystem, namespaces
+  Recorder->>Recorder: per-source chain and signed checkpoint
+  Recorder-->>Log: bundle hash appended to a log outside the bundle
+  Log-->>Verifier: signed tree head and inclusion proof
+  Verifier->>Verifier: rebuild criteria, verdict and claims from events
+  Verifier-->>Reader: claims with evidence references and coverage gaps
+  Reader->>Reader: check the delegation chain that granted the authority
+```
+
+The five steps in words:
+
+1. **Recording.** Each source signs what it saw into its own chain: supervisor, broker, tool
+   service. The agent's own report is recorded as a claim and is never used as evidence for
+   the thing it claims. The separate recorder in the diagram is the optional one: it is switched
+   off by default, no CI job in this repository produces evidence through it, and when it is on it
+   still runs on the same machine under the same supervisor.
+2. **Verification.** The verifier rebuilds every criterion and the overall verdict from the
+   events, then compares the stored report with that rebuild instead of trusting it. The
+   second verifier does the same from the specification text, sharing no module with the
+   first.
+3. **Anchoring.** The bundle's manifest hash is appended to an RFC 9162 style Merkle log kept
+   outside the bundle, with signed tree heads, inclusion proofs, consistency proofs and a
+   monitor that detects a split view. This proves the fingerprint and the ordering of the
+   record after anchoring. It proves nothing about the truth of the content before it.
+4. **Claims.** The report is generated from claims, not written by hand. Each claim carries
+   its evidence references, its evidence generation, the schema and verifier versions, and
+   its coverage gaps, and comes out in one of five states: `proven`, `not_tested`,
+   `unanchored`, `not_proven`, `unverified`.
+5. **Delegation.** When authority is passed down, the chain is checked: a scope that widens,
+   a missing link, an unsigned link or an extended expiry is refused. A chain that widens is
+   not a delegation, it is a new authority.
+
+## Verification flow
+
+```mermaid
+flowchart TD
+  B["Published bundle"] --> I["Integrity: hashes, manifest, signatures"]
+  I --> R["Rebuild: criteria and verdict from events only"]
+  R --> A["Anchor: signed tree head and inclusion proof"]
+  A --> G["Coverage: gaps attached to every claim"]
+  G --> C["Claims in one of five states"]
+  C --> V{"Any claim not proven?"}
+  V -->|"yes"| N["Verdict is the worst state, and says which"]
+  V -->|"no"| P["Verdict is proven, for this bundle only"]
+```
+
+The agent's own report enters at the top as a claim to be checked. It is never used as
+evidence for the thing it claims, and a report that disagrees with the rebuild is a failure,
+not a difference of opinion.
+
+## Delegation chain
+
+```mermaid
+flowchart LR
+  R["Root grant<br/>signed by the authority"] --> G1["Grant 1<br/>narrower scope"]
+  G1 --> G2["Grant 2<br/>narrower still"]
+  G2 --> X["Action attempted"]
+  R -.->|"widened scope"| F1["Refused"]
+  G1 -.->|"missing link"| F2["Refused"]
+  G2 -.->|"unsigned link"| F3["Refused"]
+  G2 -.->|"extended expiry"| F4["Refused"]
+```
+
+Each grant names its delegator, its delegate, the scope, the hash of the grant before it and
+its expiry. A child may do less than its parent and never more; a chain that widens is not a
+delegation, it is a new authority.
 
 ## Containment results by configuration
 
@@ -157,6 +255,25 @@ The images below are **real captures of GitHub pages and CI job screens**. Their
 | Expected Docker limitation | Committed evidence bundles |
 |---|---|
 | ![Docker no-remap expected-failure check](docs/assets/job-docker-no-remap-expected-failure.png) | ![Evidence bundle directories in the repository](docs/assets/repo-artifacts-tree-committed-bundles.png) |
+
+## Two-minute verification
+
+No account, no service and no runtime dependency is needed for the core package. Three commands
+show what this is, and one document states what it is not:
+
+```bash
+python -m pip install -e ".[dev]" && pytest        # the suite, the way CI runs it
+python scripts/verify_gen2_bundle_v2.py \
+  --bundle-dir artifacts/gen2-observations/agent-process-containment-bubblewrap \
+  --allow-unanchored                                # rebuild a published bundle's verdict
+python scripts/claims_report.py \
+  --bundle-dir artifacts/gen2-observations/agent-process-containment-bubblewrap \
+  --out /tmp/report.md                              # claims, with their coverage gaps
+```
+
+The run these results come from is [52318909159](https://github.com/zopair/SENTINEL/actions/runs/52318909159)
+on commit **3f0fab**, and the closure verdict the limits are taken from is
+[docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md).
 
 ## Quick start
 
@@ -225,6 +342,20 @@ read that never passes the observation path is invisible, and a secret handed to
 cannot be shown to be un-leaked. Anchoring, when it is used, proves the fingerprint and the
 ordering after anchoring, never the truth of the content before it.
 
+Per claim, what is demonstrated here and what is not:
+
+| Claim an organisation might want to make | What is demonstrated here | What is not |
+|---|---|---|
+| "The agent could not act outside its grant" | The broker denied the out-of-baseline requests in the recorded scenarios, and the verifier rebuilt those denials from the events | That no unrecorded path exists. Reads outside the broker path are invisible to this evidence |
+| "The record was not altered afterwards" | Hash chains, per-source signatures, signed checkpoints and anchoring outside the bundle make alteration detectable and ordering provable after anchoring | That the record was complete or honest when it was written. Two defects in this claim were found and fixed in the security audit: the Ed25519 verifier accepted a small-order public key, so a signature under a key nobody holds verified for any message, and the verification script ignored its own `--allow-unanchored` flag and read the anchors out of the bundle it was checking. Both are fixed, both have tests, and neither is claimed to have been absent before |
+| "The sandbox isolated the process" | Namespace, uid and socket observations for the backend that ran, judged per backend | That a determined attacker could not escape. No escape-resistance claim is made |
+| "No secret was exposed" | A secret written into an event before signing is still a valid, verifiable bundle | That the leak is prevented. This limit is open and recorded |
+| "The verdict is not the agent's own word" | Two verifiers rebuild the verdict from events and share no module | That the two agree because the rules are complete. One author wrote both |
+| "Authority was delegated correctly" | A chain that widens, skips a link, leaves a link unsigned or extends an expiry is refused | That the delegate complied with its grant |
+
+The audit itself, with the four findings that were fixed and the two that were left open with the
+reason, is [docs/audit/SECURITY_AUDIT_B08.md](docs/audit/SECURITY_AUDIT_B08.md).
+
 Read [docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md) for the five things a
 bundle cannot prove, [docs/CLAIMS_AND_REPORT.md](docs/CLAIMS_AND_REPORT.md) for how a report is
 generated from claims rather than written, and
@@ -233,19 +364,45 @@ design.
 
 ## Security scope and limitations
 
-SENTINEL is a research prototype. The current evidence does **not** establish containment of a real autonomous or learning AI agent, resistance to kernel or container-runtime escape, protection against a hostile or compromised host or daemon, production deployment, multi-tenant operation, effectiveness against real attackers, certification, accreditation, or independent security attestation.
+SENTINEL is a research prototype. What it does not establish is stated once, with the four
+properties, in [Limits and the four properties](#limits-and-the-four-properties); this section is the
+operating boundary rather than a second list of the same limits.
 
-Do not connect this prototype to production networks, real credentials, customer data, or live endpoints. Do not expose it as a public honeypot.
+Do not connect this prototype to production networks, real credentials, customer data, or live
+endpoints. Do not expose it as a public honeypot.
 
 ## Proof of Concept & Enterprise Customization Readiness
 
-**PoC status:** The research engine, synthetic test harnesses, reproducibility workflow, backend-specific evidence bundles, and independent evidence verifier are available for inspection and controlled evaluation.
+**What exists today, working and tested:** the containment proof on four backend configurations,
+two independent verifiers, a frozen and versioned specification, anchoring outside the bundle, the
+claims model, delegation attenuation, and a pin on every published evidence file. It runs on one
+host, with a synthetic agent, and no runtime dependencies.
 
-**Customization readiness:** The MIT-licensed code can be adapted by an organization, but private backends, policy packs, telemetry sinks, control-plane integrations, production hardening, and operational support have not been implemented or validated here. This repository makes no delivery or production-readiness commitment.
+**What does not exist yet, stated as future work rather than capability:** sustained hard-quota
+validation on a dedicated host, an independent escape-oriented review, an independent review of the
+runtime profile, deception-evasion variants and held-out strategy tests, behaviour-intelligence
+datasets, and the work listed in the [limitations and roadmap](docs/LIMITATIONS_AND_ROADMAP.md).
+External agents remain disabled until independent review passes.
+
+**What a company would typically want added, by agreement and as custom work:** integration with its
+own identity provider and policy source instead of the signed demo policy; export of claims into its
+SIEM or GRC tooling; anchoring to a log it controls or to a transparency service; a verifier packaged
+for its own auditors; runtime coverage for the paths this evidence cannot see today; and a supported
+release process with a security-response commitment. None of that is claimed here as delivered.
+
+## Contributing and security
+
+Contributions are welcome under the licence in force. Security reports should follow
+[SECURITY.md](SECURITY.md). This project is a research prototype: it is not a production security
+boundary, and no real assets, networks or people belong inside the synthetic lab.
 
 ## Ownership, citation and license
 
 Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)**.
+
+For commercial licensing, partnership, or any use requiring separate authorisation, contact the
+rights holder: alyzopairaly@gmail.com. The repository is licensed under MIT, and every right that
+licence has already granted remains in force.
 
 - License: [MIT](LICENSE)
 - Citation metadata: [CITATION.cff](CITATION.cff)
