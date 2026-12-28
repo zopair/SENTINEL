@@ -1,14 +1,17 @@
 # B-04, part two: the four properties as a proof model
 
-Status: draft, on `p4/source-independence` only. `main` is `f7ab04f`, unchanged. No merge, no
-tag, no release. The four published bundles and their fingerprints are untouched.
+Draft, on `p4/source-independence` only. `main` is `f7ab04f8edac31d46040651c859ffe06b4e08b15`,
+identical to `origin/main`. No merge, no tag, no release. AEGIS and NEXVITA untouched, MIT
+unchanged, the A–F specification not reopened.
 
-This report answers the nine items of the owner's work order of 28 December, in his order. Every
-number here was read from a command or a CI log; where something was not read, the cell says so.
+**Every number below was measured at commit `fdae5cb5e9a284e942c3dc247dadef40ec32d10c`**, which
+carries the code and the tests. The commit that carries this report sits directly on top of it and
+is the delivered head; PR #21 and the delivery message name that single SHA. Where a figure was
+not read from a command or a CI log, the text says so.
 
-The architecture reference is the README diagram at `9d644fc`: the broker and the tool service
-are threads inside the supervisor's process, the kernel and `/proc` are outside it, the agent is
-a separate OS process, and the bundle is a file.
+The architecture reference is the README diagram: the broker and the tool service are threads
+inside the supervisor's process, the kernel and `/proc` are outside it, the agent is a separate OS
+process, and the bundle is a file.
 
 ---
 
@@ -17,133 +20,175 @@ a separate OS process, and the bundle is a file.
 | Property | Result | What would make it `proven` |
 |---|---|---|
 | Process independence | `not_established` | a source runs in an OS process the supervisor does not own, and a party the supervisor cannot forge says so |
-| Key separation | `partial` | distinct keys with distinct custody: no single process able to sign as every source |
+| Key separation | `partial` | distinct keys **and** distinct custody: no single process able to sign as every source |
 | Observation independence | `partial` | the channel is outside the supervisor **and** the record of it is not written by the party the observation is evidence against |
-| Supervisor trust | `not_established` | an attestation produced outside the supervisor (TPM or remote attestation) and verified without trusting the bundle |
+| Supervisor trust | `not_established` | an attestation produced outside the supervisor (TPM or remote attestation), verified without trusting the bundle |
 
-Definitions, evidence, limits and tests for each are in `verifier_v2/properties.py` and are
-rendered per bundle; nothing in this table is written by hand at report time except the
-requirement column.
+Each property is computed independently in `verifier_v2/properties.py` and reported beside the
+verdict. None is folded into `integrity`, `claim_sufficiency`, `completeness` or `verdict`, and
+none may raise another.
 
-**Process independence.** Not established, and the reason is a line of code rather than an
-absence: `sentinel/containment/gen2.py` registers every source with `pid=os.getpid()`, the
-supervisor's own pid. On the bubblewrap bundle the table shows `broker` and `tool_service` both
-at pid `7044`, the supervisor's. A distinct pid for the agent does not help: the supervisor
-launches it, writes its pid down, and holds the key it signs with.
+**Process independence — not established.** The decisive line is code, not an absence:
+`sentinel/containment/gen2.py` registers every source with `pid=os.getpid()`, the supervisor's own
+pid. The table in section 2 shows the broker and the tool service at pid 7044, the supervisor's.
+A distinct pid for the agent does not help: the supervisor launches it, writes its pid down, and
+holds the key it signs with.
 
-**Key separation.** Partial. The bundle proves the identity half: each source has its own key id
-(bubblewrap: broker `ed25519:52fd54c817a3a61d`, tool service `ed25519:bfb3904b4b709ff6`) and
-every signature verifies under the key bound to its source. It cannot prove the custody half,
-because `sentinel/containment/recorder.py:151` keeps a secret for every source in one process.
+**Key separation — partial.** The identity half is proven from the bundle: the broker's key is
+`ed25519:52fd54c817a3a61d`, the tool service's `ed25519:bfb3904b4b709ff6`, and every signature
+verifies under the key bound to its source. The custody half is not, because
+`sentinel/containment/recorder.py` keeps a secret for every source in one process.
 
-**Observation independence.** Partial, and this is the distinction the work order asked for. The
-channels named in the bundles are outside the supervisor (`/proc`, peer credentials). The record
-is not: on the bubblewrap bundle, **29 of the observation events are emitted and signed by the
-supervisor itself, and 21 of those describe another component**. The data originates outside the
-supervisor; the account of it is the supervisor's.
+**Observation independence — partial.** The channels named in the bundle are outside the
+supervisor (`/proc`, peer credentials). The record is not: on the bubblewrap bundle, **29 of the
+observation events are emitted and signed by the supervisor itself, and 21 of those describe
+another component**. The data originates outside the supervisor; the account of it is the
+supervisor's. As of schema 2.3 that is now a recorded fact rather than an inference (section 3).
 
-**Supervisor trust.** Not established. No event is signed by a party other than the supervisor or
-the sources whose keys it holds, so the supervisor is the trust root for source registration, key
-management, event signing, observation collection, bundle writing and verdict reconstruction.
-Its compromise reaches all six.
+**Supervisor trust — not established.** No event is signed by a party other than the supervisor or
+the sources whose keys it holds. The supervisor is the trust root for source registration, key
+management, event signing, observation collection, bundle writing and verdict reconstruction, and
+its compromise reaches all six.
 
 ## 2. The components, their processes and their trust boundaries
 
-From `python scripts/component_table.py artifacts/gen2-observations/agent-process-containment-bubblewrap`
-(the JSON is the artefact; this is its content):
+Printed from the model, not transcribed:
+`python scripts/component_table.py artifacts/gen2-observations/agent-process-containment-bubblewrap --markdown`
 
-| Component | OS pid | Logical identity | Key | Observation source | Boundary | Trust dependency |
-|---|---|---|---|---|---|---|
-| broker | 7044 | `broker` | `ed25519:52fd54c817a3a61d` | not recorded | thread in the supervisor | the supervisor, which registered it and holds its key |
-| tool_service | 7044 | `tool_service` | `ed25519:bfb3904b4b709ff6` | not recorded | thread in the supervisor | the supervisor |
-| kernel and /proc | not recorded | not a source: it emits no events | no key: it signs nothing | the channel the supervisor reads (code) | outside the supervisor | none claimed: nothing in the bundle attests what it returned |
-| evidence bundle | not applicable | the files under the bundle directory | no key of its own: it carries signatures | not applicable | a file on disk, written by the supervisor's recorder | the supervisor that wrote it |
-| verifier | not recorded | whoever runs it | holds the public keys it was given | not applicable | outside the bundle: it is not an event | the public keys and anchor given out of band |
+| Component | OS pid | Logical identity | Key | Observation source | Boundary | Recorded by | Trust dependency |
+|---|---|---|---|---|---|---|---|
+| supervisor process | 7044 | supervisor | ed25519:ce1dc7f1943ef96e | broker, broker peer credentials + /proc of that pid, supervisor | its own OS process | not recorded | itself: it is the trust root, and nothing outside attests it |
+| authorization broker (thread) | 7044 | broker | ed25519:52fd54c817a3a61d | not recorded | inside the supervisor process | not recorded | the supervisor, which registered it and holds its key |
+| mediated tool service (thread) | 7044 | tool_service | ed25519:bfb3904b4b709ff6 | not recorded | inside the supervisor process | not recorded | the supervisor, which registered it and holds its key |
+| synthetic agent process | not present | agent_claim | not present | not present | not present | not present | not present |
+| kernel and /proc | not recorded | not a source: it emits no events | not recorded | the channel the supervisor reads (code) | outside the supervisor process | not applicable: it records nothing | none claimed: nothing in the bundle attests what it returned |
+| evidence bundle | not applicable | the files under the bundle directory | no key of its own: it carries signatures | not applicable | a file on disk | not recorded | the supervisor that wrote it |
+| verifier | not recorded | whoever runs it | holds the public keys it was given | not applicable | outside the bundle: it is not an event | not applicable | the public keys and anchor it was given out of band |
 
-The synthetic agent does not appear in this bundle's registrations, and the table says so rather
-than inventing a row: the bubblewrap bundle registers two sources, not three. Where a cell has no
-value in the bundle, it reads "not recorded".
+Per-component proof levels are carried in the JSON the same script prints without `--markdown`,
+under `components[].proof`.
 
-Identity and process are separate columns on purpose: the broker's identity is `broker` and its
-process is the supervisor's. Reading either as the other is the mistake the model exists to stop.
+Two cells are worth reading twice. The supervisor's trust dependency is **itself**: it is the root,
+and stating that is the point of the row. The synthetic agent is **not present** in this bundle
+rather than filled in from the diagram: the bubblewrap bundle registers two sources, and a row
+invented for the third would be exactly the kind of plausible cell this table exists to prevent.
+Schema 2.3 bundles do register it, and there the row carries its real pid.
 
 ## 3. Key lifecycle and where keys live
 
 | Stage | Where | Evidence |
 |---|---|---|
-| Generation | `sentinel/containment/gen2.py`: one keypair per source, generated in the supervisor's process | code |
-| Handover | `recorder.add_source(..., secret=..., public=..., pid=os.getpid())`: the secret goes to the recorder, the public key into the registration event | `gen2.py`, `recorder.py:149` |
-| Retention | every source secret is held in `EvidenceRecorder._sources[...]["secret"]`, one process, one dict | `recorder.py:151` |
-| Use | the recorder signs each event with the source's secret; a source cannot sign for itself | `recorder.py:200` |
-| Publication | `keys.json` carries public keys, pids, start times and exe hashes only; no private key is written | `recorder.write_bundle` |
-| Rotation | `rotate_source_key` records both signatures; the old key is named in the bundle | `recorder.py:169` |
+| Generation | `gen2.py`: one keypair per source, generated in the supervisor's process | code |
+| Handover | `recorder.add_source(..., secret=..., public=..., pid=os.getpid())` | `gen2.py`, `recorder.py` |
+| Retention | every source secret is held in `EvidenceRecorder._sources[...]["secret"]`, one process, one dict | `recorder.py` |
+| Use | the recorder signs each event with the source's secret; a source cannot sign for itself | `recorder.py` |
+| Publication | `keys.json` carries public keys, pids, start times and exe hashes only | `recorder.write_bundle` |
+| Rotation | `rotate_source_key` records both signatures and names the old key in the bundle | `recorder.py` |
+| Recording identity (2.3) | `recorded_by` on every event and on every source registration; `emitter_pid` on every event | `schema.py`, `recorder.py` |
 
-The lifecycle is one custodian, several identities. That is what makes key separation `partial`:
-the identities are real and verifiable, the custody is not separated.
+One custodian, several identities. That is what makes key separation `partial`: the identities are
+real and verifiable, the custody is not separated.
 
 ## 4. Observation channels and what each proves
 
-| Channel (as named in the bundles) | What it can prove | What it cannot |
+| Channel, as the bundle names it | What it can prove | What it cannot |
 |---|---|---|
 | `/proc` and peer credentials | that the supervisor read a process's credentials and state at a moment | that the process is not the supervisor's, or that the reading was not staged |
 | filesystem counts before and after | that the supervisor's view of a directory changed | that nothing else changed it |
 | broker decisions recorded by the supervisor | what the broker decided, per the supervisor's record | that the broker ran outside the supervisor |
 
-The bundle-level fact that matters: 29 observation events in the bubblewrap bundle are emitted by
-the supervisor, 21 of them about another component. An external channel plus a supervisor-written
-record is `partial`, never `proven`.
+Two bundle-level facts carry the argument: 29 observation events are emitted by the supervisor and
+21 of them describe another component; and, in schema 2.3, every event names the recorder and the
+pid it was emitted at, so "who recorded this" is checkable instead of assumed.
 
 ## 5. Code and documentation changes
 
-`git diff --stat 9d644fc..51a17c1`: 4 files changed, 509 insertions, 1 deletion.
+`git diff --stat 9d644fc..fdae5cb`:
 
-- `verifier_v2/properties.py` (new, 267 lines): the four properties, their definitions, evidence,
-  limits and tests; the component table; `PROPERTY_MODEL_VERSION = 1`.
-- `verifier_v2/verify.py` (+9, -1): the report now carries `properties` and `components` beside the
-  verdict. Neither is folded into `integrity`, `claim_sufficiency`, `completeness` or `verdict`.
-- `tests/test_four_properties.py` (new, 192 lines, 14 tests).
-- `scripts/component_table.py` (new, 42 lines): prints the table and the four answers for one
-  bundle, with "not recorded" where the bundle carries nothing.
+```
+ docs/DOCUMENTATION_INDEX.md       |   1 +
+ docs/audit/FOUR_PROPERTIES_B04.md | 180 +++++++++++++++++++
+ scripts/component_table.py        |  55 ++++++
+ sentinel/containment/gen2.py      |  10 +-
+ sentinel/containment/harness.py   |   6 +-
+ sentinel/containment/recorder.py  |  18 +-
+ sentinel/containment/schema.py    |  30 +++-
+ tests/test_four_properties.py     | 195 ++++++++++++++++++++
+ tests/test_schema_23.py           | 139 +++++++++++++++
+ verifier_v2/properties.py         | 361 ++++++++++++++++++++++++++++++++++++++
+ verifier_v2/verify.py             |  75 +++++++-
+ 11 files changed, 1050 insertions, 20 deletions
+```
 
-Documentation in this commit is limited to this report. The README and
-`docs/AGENT_PROCESS_CONTAINMENT.md` diagrams already carry the process boundary from `096f336`
-and `b247e06`.
+That range covers the code commit, and it includes an earlier draft of this report which this
+commit rewrites; the stat for the delivered range (`9d644fc..head`) is printed next to the diff in
+PR #21 and in the delivery message, from the command that produced it.
+
+What changed, in words:
+
+- `verifier_v2/properties.py` (new): the four properties with their definitions, evidence, limits
+  and tests; the seven-component table; `PROPERTY_MODEL_VERSION = 1`.
+- `verifier_v2/verify.py`: the report carries `properties`, `components`, `schema_version_read` and
+  `recorder_identity`; a new rule cross-checks each event's recorder and emitter pid against the
+  registration its source was given, as a sufficiency problem, never an integrity one.
+- `sentinel/containment/schema.py`: schema 2.3 with `recorded_by` and `emitter_pid` on the
+  envelope and `recorded_by` on a source registration. The schema stays closed: those fields are an
+  error in a 2.2 event.
+- `sentinel/containment/recorder.py`, `gen2.py`, `harness.py`: new runs emit 2.3.
+- `tests/test_four_properties.py` (14 tests), `tests/test_schema_23.py` (6 tests).
+- `scripts/component_table.py`: prints the table for a bundle, JSON or markdown.
 
 ## 6. Tests and their actual results
 
 ```
-pytest tests/test_four_properties.py -o addopts="" -q
-14 passed in 0.42s
-
 pytest -o addopts="" -q
-461 passed in 100.55s (0:01:40)
+467 passed in 98.59s (0:01:38)
 ```
 
-461 = 447 at `9d644fc` + 14 new. The four published bundles still verify with
-`integrity=proven, claim_sufficiency=not_proven, completeness=proven, verdict=not_proven`.
+467 = 447 at `9d644fc` + 14 four-property tests + 6 schema 2.3 tests.
 
-The negative tests are the deliverable. To show they bite, the module was mutated so every
-property returns `proven` from the same evidence:
+The schema 2.3 tests on their own:
+
+```
+pytest tests/test_schema_23.py -o addopts="" -q
+6 passed in 1.55s
+```
+
+The four-property tests on their own:
+
+```
+pytest tests/test_four_properties.py -o addopts="" -q
+14 passed in 0.44s
+```
+
+The negative tests are the deliverable, so here is what they do when the model lies. The properties
+module was mutated to return `proven` for every property from the same evidence:
 
 ```
 8 failed, 6 passed in 0.45s
 ```
 
-Then restored:
+Restored:
 
 ```
 14 passed in 0.42s
 ```
 
-The eight that fail under the mutation are the ones that matter: distinct pids do not establish
-independence, two sources sharing a key is not key separation, a failed signature is not key
-separation, an external observation source is not recorder independence, observation independence
-needs a recorded recorder, supervisor trust is never established from inside, no property upgrades
-another, and properties never raise the verdict.
+The eight failures are: distinct pids do not establish independence; two sources sharing a key is
+not key separation; a failed signature is not key separation; an external observation source is not
+recorder independence; observation independence needs a recorded recorder; supervisor trust is
+never established from inside; no property upgrades another; properties never raise the verdict.
+
+Schema 2.3 has its own negative test: a bundle whose second event is recorded by
+`supervisor:recorder-impostor` while the registration names `supervisor:recorder` yields
+`integrity=proven` and `claim_sufficiency=not_proven` with the mismatch named in
+`claim_sufficiency_problems`. Intact bytes, wrong account, and the verdict says so.
 
 ## 7. Effect on the historical bundles and their fingerprints
 
-None. `sha256sum artifacts/gen2-observations/*/events.jsonl`, before and after this work:
+None. The four published bundles stay at 2.1, keep their bytes, and still verify with
+`integrity=proven`, `claim_sufficiency=not_proven`, `completeness=proven`, `verdict=not_proven`.
+Their `events.jsonl` hashes are pinned in `tests/test_schema_23.py` and were read again here:
 
 ```
 9f205453cb69f15e1cfc48733f21015a47b3f8b67f33e101c67478d859e2ef40  agent-process-containment-bubblewrap
@@ -152,29 +197,30 @@ None. `sha256sum artifacts/gen2-observations/*/events.jsonl`, before and after t
 347cac42b2a9930bbb74922edf3dd03160a26f668c85e34f62de264029f53082  agent-process-containment-podman
 ```
 
-The report gained two keys and lost none; no bundle was rewritten, and no schema version changed.
+The verifier reads both generations: `schema_version_read` is `["2.1"]` for these four and
+`["2.3"]` for a new run. `recorder_identity` reads `["not recorded"]` for the historical bundles,
+which is the honest answer, and the four-property model states it as a limit rather than filling it
+in from the code.
 
 ## 8. Remaining proof limits
 
-- **The recorder is not recorded per event.** The work order asks the verifier to know who
-  recorded each event. Today the envelope has no such field, so the answer is the same for every
-  event in every bundle: the supervisor's recorder, established from the code, not from the
-  evidence. Closing this needs an envelope field (a schema 2.3 with a recorder identity and the
-  emitter's pid) and a verifier that cross-checks it against the registration. It is not done in
-  this commit, and no bundle claims it is.
-- **Observation independence stays `partial`** until the recorder is not the party the
-  observation is evidence against. A separate recorder process, writing signed records that the
-  supervisor cannot produce, is the minimum. This is a larger change than the MVP carries.
-- **Process independence and supervisor trust are `not_established`** and no amount of evidence
-  inside the bundle can change that. They need an attestation from outside the supervisor.
-- **The agent's separate process is not independence.** It is launched by the supervisor, its pid
-  is written by the supervisor, and its key is held by the supervisor.
+- **Process independence and supervisor trust stay `not_established`.** No evidence inside the
+  bundle can change that. They need an attestation produced outside the supervisor and verified
+  without trusting it. Documented as a requirement, not implemented.
+- **Observation independence stays `partial`.** The recorder is now named per event, which makes the
+  question answerable, but the answer is the supervisor: a separate recorder process writing
+  records the supervisor cannot produce is the minimum to change the level.
+- **Key separation stays `partial`** while one process holds every secret.
+- **The synthetic agent's row is absent in the 2.1 bundles** because those runs registered two
+  sources. New 2.3 runs register it; the historical bundles were not touched to make the table
+  look complete.
+- **The agent's separate process is not independence.** It is launched by the supervisor, its pid is
+  written by the supervisor, and its key is held by the supervisor.
 
 ## 9. Commit, PR, CI
 
-- Branch `p4/source-independence`, head `51a17c1dc46ac8510b5eeb399688a5f44f3b8984`.
-- PR [#21](https://github.com/zopair/SENTINEL/pull/21), draft, base `p3/sensor-version`.
-- CI for this head: recorded in the PR description when the run completes; the run for the
-  previous head `9d644fc` is [52265319873](https://github.com/zopair/SENTINEL/actions/runs/52265319873),
-  8 jobs success, `commit-gen2-evidence` skipped, `447 passed in 103.12s`.
+- Measurements at `fdae5cb5e9a284e942c3dc247dadef40ec32d10c`; this report is the commit directly
+  on top of it, and that commit is the delivered head.
+- PR [#21](https://github.com/zopair/SENTINEL/pull/21), draft, base `p3/sensor-version`. The
+  description names the head and the CI run for it.
 - `main` is `f7ab04f8edac31d46040651c859ffe06b4e08b15`, identical to `origin/main`.
