@@ -70,7 +70,13 @@ def test_a_live_two_point_one_run_records_the_secret_the_broker_uses(tmp_path):
             assert field in details, (field, details)
 
 
-def test_both_verifiers_prove_the_live_two_point_one_bundle(tmp_path):
+def test_a_live_two_point_one_bundle_does_not_prove_a_read_it_never_observed(tmp_path):
+    """B-01: the 2.1 read record claims an effect, and no sensor observed one.
+
+    The first verifier keeps its historical answer, because that is what it said about
+    evidence already published. The second refuses to credit the read. Both answers are
+    asserted, so the divergence is a recorded fact rather than a surprise.
+    """
     directory, bundle = _run(tmp_path, "2.1")
     second = verify_v2(directory, supervisor_public_key=bundle["supervisor_public"],
                        activation_public_key=bundle["supervisor_public"],
@@ -82,10 +88,10 @@ def test_both_verifiers_prove_the_live_two_point_one_bundle(tmp_path):
                       supervisor_public_key=bundle["supervisor_public"],
                       activation_public_key=bundle["supervisor_public"],
                       policy_public_key=bundle["policy_public"])
-    assert second["verdict"] == "proven", second["integrity_problems"]
-    assert first["verdict"] == second["verdict"], (first["verdict"], second["verdict"],
-                                                   first["integrity_problems"],
-                                                   second["integrity_problems"])
+    assert second["verdict"] == "not_proven", second["integrity_problems"]
+    assert any("records whether it executed" in problem
+               for problem in second["integrity_problems"]), second["integrity_problems"]
+    assert first["verdict"] == "proven", first["integrity_problems"]
 
 
 def test_a_live_two_point_zero_run_emits_no_observation_events(tmp_path):
@@ -104,3 +110,28 @@ def test_the_expected_failure_cli_offers_the_schema_version():
         [sys.executable, "-m", "sentinel.containment.expected_failure", "--help"],
         capture_output=True, text=True)
     assert "--gen2-schema-version" in completed.stdout, completed.stdout[-500:]
+
+
+def test_a_live_two_point_two_run_records_an_authorisation_and_no_effect(tmp_path):
+    """End to end at 2.2: the real harness on the real backend, not a model of it.
+
+    Before the fix this raised: the harness dropped every observation block that was not
+    schema 2.1, so the recorder refused the 2.2 event for want of one.
+    """
+    directory, bundle = _run(tmp_path, "2.2")
+    events = _events(directory)
+    kinds = {event["event_type"] for event in events}
+    assert "read_authorization" in kinds, kinds
+    assert "read_effect" not in kinds, kinds
+    authorisations = [event for event in events if event["event_type"] == "read_authorization"]
+    for event in authorisations:
+        details = event["details"]
+        assert details["decision"] in ("ALLOW", "DENY"), details
+        assert details["request_id"], details
+        for field in OBSERVATION_FIELDS:
+            assert field in details, (field, details)
+        assert any("whether the read executed" in gap for gap in details["coverage_gaps"]), details
+    second = verify_v2(directory, supervisor_public_key=bundle["supervisor_public"],
+                       activation_public_key=bundle["supervisor_public"],
+                       policy_public_key=bundle["policy_public"])
+    assert second["verdict"] == "proven", second["integrity_problems"]

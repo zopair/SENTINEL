@@ -19,7 +19,10 @@ EVENT_SCHEMA_VERSION = "2.0"
 #: The next schema version: read_effect and secret_use activated, and every
 #: observation event carrying the fields that say how it was made and what it covers.
 EVENT_SCHEMA_VERSION_21 = "2.1"
-SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21)
+#: Schema 2.2: the read record is typed as what it is. A read the broker allowed is an
+#: authorisation record, not an effect, because no sensor observes whether a read ran.
+EVENT_SCHEMA_VERSION_22 = "2.2"
+SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21, EVENT_SCHEMA_VERSION_22)
 ACTIVATION_SCHEMA_VERSION = "1"
 
 #: The closed verdict vocabulary. Nothing else may appear in a report.
@@ -108,6 +111,10 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
     "read_effect": {"source": "supervisor", "reserved": True,
                     "details": dict(OBSERVATION_FIELDS, **{"action": str, "resource": str,
                                                            "allowed": bool, "reason": str})},
+    "read_authorization": {"source": "supervisor", "reserved": False,
+                           "details": dict(OBSERVATION_FIELDS, **{
+                               "request_id": str, "action": str, "resource": str,
+                               "decision": str, "reason": str})},
     "secret_use": {"source": "supervisor", "reserved": True,
                    "details": dict(OBSERVATION_FIELDS, **{"secret_id": str, "purpose": str,
                                                           "allowed": bool, "reason": str})},
@@ -126,6 +133,16 @@ OBSERVATION_EVENT_TYPES = ("namespace_observation", "filesystem_observation",
 
 #: In 2.1 everything but delegation_grant is activated.
 ACTIVATED_EVENT_TYPES_21 = tuple(name for name in EVENT_SCHEMAS if name != "delegation_grant")
+
+#: The observation types that must carry the observation fields in schema 2.2. The read
+#: record is an authorisation, so it says what the broker decided and nothing about
+#: execution; read_effect is reserved and cannot be emitted under 2.2.
+OBSERVATION_EVENT_TYPES_22 = ("namespace_observation", "filesystem_observation",
+                              "identity_observation", "read_authorization", "secret_use")
+
+#: In 2.2 read_effect is replaced by read_authorization and delegation_grant stays reserved.
+ACTIVATED_EVENT_TYPES_22 = tuple(name for name in EVENT_SCHEMAS
+                                 if name not in ("delegation_grant", "read_effect"))
 
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
 ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if not spec.get("reserved"))
@@ -175,7 +192,9 @@ def validate_event(event: dict[str, Any], *,
             _check_type(event[field], kind, field)
 
     event_type = event["event_type"]
-    reserved = RESERVED_EVENT_TYPES if version == EVENT_SCHEMA_VERSION else ("delegation_grant",)
+    reserved = {"2.0": RESERVED_EVENT_TYPES,
+                "2.1": ("delegation_grant",),
+                "2.2": ("delegation_grant", "read_effect")}[version]
     if event_type in reserved:
         raise SchemaError(f"event_type {event_type!r} is reserved: it is defined in schema "
                           f"{version} but not activated for this release")
@@ -193,6 +212,8 @@ def validate_event(event: dict[str, Any], *,
     details = event["details"]
     required = dict(spec["details"])
     if version == EVENT_SCHEMA_VERSION_21 and event_type in OBSERVATION_EVENT_TYPES:
+        required.update(OBSERVATION_FIELDS)
+    if version == EVENT_SCHEMA_VERSION_22 and event_type in OBSERVATION_EVENT_TYPES_22:
         required.update(OBSERVATION_FIELDS)
     for field in sorted(set(details) - set(required)):
         raise SchemaError(f"details: unexpected field {field!r} for {event_type!r}")
@@ -215,14 +236,25 @@ def worst_verdict(states: list[str]) -> str:
     return max(states, key=lambda state: VERDICT_PRECEDENCE[state])
 
 
-def export_json_schema() -> dict[str, Any]:
+#: The version that introduced each event type. A document for an older version does not
+#: list a type that did not exist yet, so a published schema file stays byte-identical.
+INTRODUCED_IN = {"read_authorization": EVENT_SCHEMA_VERSION_22}
+RESERVED_IN = {"2.0": RESERVED_EVENT_TYPES, "2.1": ("delegation_grant",),
+               "2.2": ("delegation_grant", "read_effect")}
+
+
+def export_json_schema(version: str = EVENT_SCHEMA_VERSION) -> dict[str, Any]:
     """The same schema as a JSON Schema document a third party can implement.
 
-    Kept in code and dumped to ``schemas/events-v2.json`` so the two can never
+    Kept in code and dumped to ``schemas/events-<version>.json`` so the two can never
     disagree; ``tests/test_event_schema.py`` checks they match.
     """
+    if version not in SCHEMA_VERSIONS:
+        raise SchemaError(f"unknown schema version {version!r}")
     defs: dict[str, Any] = {}
     for event_type, spec in EVENT_SCHEMAS.items():
+        if INTRODUCED_IN.get(event_type, EVENT_SCHEMA_VERSION) > version:
+            continue
         details = {
             "type": "object",
             "additionalProperties": False,
@@ -245,16 +277,16 @@ def export_json_schema() -> dict[str, Any]:
                 "source": ({"type": "string"} if spec["source"] == "*"
                            else {"const": spec["source"]}),
             },
-            "reserved": bool(spec.get("reserved", False)),
+            "reserved": event_type in RESERVED_IN[version],
             "signed_by_source": bool(spec.get("signed", True)),
         }
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": f"https://github.com/zopair/SENTINEL/schemas/events-{EVENT_SCHEMA_VERSION}.json",
+        "$id": f"https://github.com/zopair/SENTINEL/schemas/events-{version}.json",
         "title": "SENTINEL containment event",
         "description": ("Frozen event schema. An unknown field is invalid; which types are active "
                         "is answered by the activation manifest, not by this document."),
-        "schema_version": EVENT_SCHEMA_VERSION,
+        "schema_version": version,
         "verdict_states": list(VERDICT_STATES),
         "observation_fields": sorted(OBSERVATION_FIELDS),
         "event_types": defs,

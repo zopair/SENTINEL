@@ -50,13 +50,16 @@ def test_two_appends_make_a_log_a_head_and_an_anchor_each(tmp_path):
     assert anchor_two["inclusion"]["leaf_index"] == 1
     assert anchor_two["tree_head"]["tree_size"] == 2
 
-    for bundle, anchor in ((first, anchor_one), (second, anchor_two)):
+    # The first bundle is the 2.1 observation bundle, whose read claim is unobserved (B-01);
+    # the second is a 2.0 bundle, which makes no such claim.
+    for bundle, anchor, expected in ((first, anchor_one, "not_proven"),
+                                     (second, anchor_two, "proven")):
         supervisor, policy = _trust(bundle)
         report = verify_bundle(bundle, supervisor_public_key=supervisor,
                                activation_public_key=supervisor, policy_public_key=policy,
                                anchor_public_key=public, anchor=anchor)
         assert report["anchored"] is True, report.get("anchor_problems")
-        assert report["verdict"] == "proven", report
+        assert report["verdict"] == expected, report
 
 
 def test_the_same_bundle_is_recorded_once(tmp_path):

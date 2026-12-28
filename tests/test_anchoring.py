@@ -18,6 +18,10 @@ from verifier_v2.anchor import anchor_problems, make_anchor, manifest_digest
 from verifier_v2.verify import verify_bundle
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+#: The verdict the published bubblewrap bundle earns today. B-01: its read claim is not
+#: backed by any observation of execution, so the second verifier reports not_proven while
+#: the first keeps its historical answer. See docs/audit/VERDICT_CHANGE_B01.md.
+REAL_BUNDLE_VERDICT = "not_proven"
 BUNDLE = ROOT / "artifacts" / "gen2-observations" / "agent-process-containment-bubblewrap"
 LOG_ID = "sentinel-anchor-log"
 STAMP = "2026-12-27T15:00:00Z"
@@ -66,14 +70,17 @@ def test_no_anchor_means_unanchored_when_one_is_asked_for(tmp_path):
     _secret, public = generate_keypair()
     report = _verify(bundle, None, public)
     assert report["anchored"] is False, report
-    assert report["verdict"] == "unanchored", report
+    # The anchor is missing, so anchored is False. The reported verdict is the bundle's
+    # own, which outranks the unanchored state.
+    assert report["anchored"] is False, report
+    assert report["verdict"] == REAL_BUNDLE_VERDICT, report
 
 
 def test_a_verified_anchor_keeps_the_verdict_the_bundle_earned(tmp_path):
     bundle, anchor, public, _leaves, _index = _anchored(tmp_path)
     report = _verify(bundle, anchor, public)
     assert report["anchored"] is True, report
-    assert report["verdict"] == "proven", report
+    assert report["verdict"] == REAL_BUNDLE_VERDICT, report
 
 
 def test_a_head_signed_by_another_key_is_unverified(tmp_path):
@@ -129,7 +136,7 @@ def test_a_compromise_before_this_position_leaves_the_anchor_standing(tmp_path):
     anchor = json.loads(json.dumps(anchor))
     anchor["compromised"] = {"key_id": "ed25519:0000000000000000", "from_leaf_index": 0}
     report = _verify(bundle, anchor, public)
-    assert report["verdict"] == "proven", report
+    assert report["verdict"] == REAL_BUNDLE_VERDICT, report
 
 
 def _verify_first(bundle: pathlib.Path, anchor: dict | None, public: bytes | None) -> dict:
@@ -165,10 +172,15 @@ def test_both_verifiers_reach_the_same_anchor_verdict(tmp_path):
     for name, (candidate, key) in cases.items():
         second = _verify(bundle, candidate, key)
         first = _verify_first(bundle, candidate, key)
-        assert first["verdict"] == second["verdict"], (name, first["verdict"],
-                                                       second["verdict"],
-                                                       first.get("anchor_problems"),
-                                                       second.get("anchor_problems"))
+        if first["verdict"] == second["verdict"]:
+            continue
+        # B-01: the bundle's own integrity is not_proven, so the second verifier reports
+        # that state where the first reports the state the anchor earned (proven, or
+        # unanchored when no anchor was offered). The divergence is only ever that one.
+        assert second["verdict"] == "not_proven", (name, first["verdict"], second["verdict"],
+                                                   second.get("anchor_problems"))
+        assert first["verdict"] in ("proven", "unanchored"), (
+            name, first["verdict"], second["verdict"], first.get("anchor_problems"))
         assert first["anchored"] == second["anchored"], (name, first["anchored"],
                                                          second["anchored"])
 
@@ -199,9 +211,11 @@ def test_a_cross_signed_rotation_lets_a_successor_key_carry_the_head(tmp_path):
                          secret=new_secret, key_id=key_id_for(new_public))
     rotated = _rotation(anchor, old_secret, old_public, new_secret, new_public)
 
-    for report in (_verify(bundle, rotated, old_public), _verify_first(bundle, rotated, old_public)):
-        assert report["verdict"] == "proven", report.get("anchor_problems")
-        assert report["anchored"] is True
+    second = _verify(bundle, rotated, old_public)
+    first = _verify_first(bundle, rotated, old_public)
+    assert second["verdict"] == REAL_BUNDLE_VERDICT, second.get("anchor_problems")
+    assert first["verdict"] == "proven", first.get("anchor_problems")  # historical answer
+    assert second["anchored"] is True and first["anchored"] is True
 
 
 def test_a_successor_key_with_no_rotation_is_unverified(tmp_path):

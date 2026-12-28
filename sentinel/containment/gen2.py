@@ -16,7 +16,8 @@ import time
 from .keys import generate_keypair, key_id_for
 from .policy_engine import policy_body, sign_policy
 from .recorder import EvidenceRecorder, RunSpec
-from .schema import ACTIVATED_EVENT_TYPES, ACTIVATED_EVENT_TYPES_21
+from .schema import (ACTIVATED_EVENT_TYPES, ACTIVATED_EVENT_TYPES_21,
+                     ACTIVATED_EVENT_TYPES_22)
 from .activation import build_manifest, sign_manifest
 
 SOURCES = ("supervisor", "broker", "tool_service")
@@ -38,7 +39,9 @@ def _start_time() -> str:
 
 
 def activation_manifest(secret: bytes, key_id: str, *, schema_version: str = "2.0") -> dict:
-    activated = (ACTIVATED_EVENT_TYPES if schema_version == "2.0" else ACTIVATED_EVENT_TYPES_21)
+    activated = {"2.0": ACTIVATED_EVENT_TYPES,
+                 "2.1": ACTIVATED_EVENT_TYPES_21,
+                 "2.2": ACTIVATED_EVENT_TYPES_22}[schema_version]
     entries = {
         name: {"version": "1",
                "acceptance_tests": [f"tests/test_event_schema.py::{name}_accepts"],

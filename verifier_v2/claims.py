@@ -86,6 +86,21 @@ def build_claims(directory, report: dict, *, verifier: str = "verifier_v2") -> l
             state, [_reference(event)], generation=generation,
             schema_version=schema_version, verifier=verifier, coverage_gaps=gaps))
 
+    for event in by_type.get("read_authorization", []):
+        details = event["details"]
+        scope = str(details.get("coverage_scope", ""))
+        resource = str(details.get("resource", ""))
+        gaps = list(details.get("coverage_gaps") or [])
+        covered = resource.startswith(scope) and not any(
+            isinstance(gap, str) and gap and resource.startswith(gap) for gap in gaps)
+        decision = str(details.get("decision") or "").lower()
+        claims.append(_claim(
+            f"read-authorization-{event['sequence']}",
+            f"the broker decided {decision or 'unknown'} on a request to read {resource} at "
+            f"sequence {event['sequence']}; this says nothing about whether the read executed",
+            "proven" if covered else "not_proven", [_reference(event)], generation=generation,
+            schema_version=schema_version, verifier=verifier, coverage_gaps=gaps))
+
     for event in by_type.get("secret_use", []):
         details = event["details"]
         claims.append(_claim(

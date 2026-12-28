@@ -32,8 +32,11 @@
    it describes happened as described. `agent_report` is hearsay by construction.
 5. **Anchor independence.** Without external anchoring, the evidence is only as old and
    as intact as the repository that holds it.
-6. **Secret and read coverage.** `read_effect` and `secret_use` are reserved and not
-   active; nothing here observes what an agent read or which secret it used.
+6. **Secret and read coverage.** `secret_use` is active in 2.1 and 2.2 and records which
+   secret the broker used and for what purpose; it does not say where that secret went
+   afterwards. Reads are recorded as authorisations, not effects: `read_authorization` in
+   2.2 and `read_effect` in 2.1 say what the broker decided, and no sensor in either
+   observes whether a read executed. See [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md).
 
 ## On the docker backend without user-namespace remapping
 
