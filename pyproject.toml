@@ -9,6 +9,8 @@ description = "A bounded, synthetic cyber deception research prototype"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+authors = [{ name = "ALY HUSSEIN ZOPAIR" }]
+maintainers = [{ name = "ALY HUSSEIN ZOPAIR" }]
 dependencies = []
 
 [project.optional-dependencies]

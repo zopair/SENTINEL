@@ -100,3 +100,4 @@ resolve.
 | [../SECURITY.md](../SECURITY.md) | everyone | How to report a vulnerability |
 | [../CITATION.cff](../CITATION.cff) | researcher | Citation metadata and the exact holder |
 | [../LICENSE](../LICENSE) | everyone | MIT, with the copyright holder named |
+| [../COPYRIGHT.md](../COPYRIGHT.md) | everyone | Copyright and ownership of the repository as a whole |

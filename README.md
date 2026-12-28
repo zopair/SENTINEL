@@ -218,9 +218,12 @@ Do not connect this prototype to production networks, real credentials, customer
 
 ## Ownership, citation and license
 
-Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)**.
+Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير)**. The copyright covers the
+repository as a whole and every file in it, not only the assets named in the ownership register;
+[COPYRIGHT.md](COPYRIGHT.md) states the position and what it does not cover.
 
 - License: [MIT](LICENSE)
+- Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
 - Citation metadata: [CITATION.cff](CITATION.cff)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 - Security reporting: [SECURITY.md](SECURITY.md)

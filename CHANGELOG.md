@@ -77,6 +77,11 @@ this branch prepares.
   Docker-without-`userns-remap` finding, and a narrower statement of what the
   fixtures do not prove.
 - `LICENSE` and `CITATION.cff` name the copyright holder.
+- Ownership notices corrected: `LICENSE`, `CITATION.cff`, `README.md` and `docs/HISTORY_BOOK.md`
+  carried the holder's Latin name twice inside the parentheses meant for the Arabic name. They now
+  carry it once in each language, which is the form `docs/legal/` already used. A root
+  `COPYRIGHT.md` states that the copyright covers the repository as a whole, `pyproject.toml` names
+  the author and maintainer, and `tests/test_documentation.py` fails if the doubled form returns.
 
 ### Fixed
 - Resource-limit claims are split by backend instead of generalised: the cgroup ceilings
