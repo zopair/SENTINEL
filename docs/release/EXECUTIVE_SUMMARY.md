@@ -12,7 +12,7 @@ not as an effect. A bundle that claims an execution no sensor observed is refuse
 are read out of the commit the bundle names, with `git show`, not out of the JSON that asserts them.
 Tampering, truncation and forgery are tested, not assumed.
 
-**What is proven, and by what.** Nine phases of work (B-01 to B-08), each with a failing test first,
+**What is proven, and by what.** Eight phases of work (B-01 to B-08), each with a failing test first,
 a fix, a full suite and a CI run. The four properties — process independence, key separation,
 observation independence, supervisor trust — are answered separately and reported beside the verdict
 rather than folded into it. Two are `partial`, two are `not_established`, and the reports say which
@@ -31,5 +31,5 @@ above.
 published bundles, and read the audit trail: `docs/audit/` holds the phase reports, the closure
 report and the security audit, each with the commands that produced its numbers.
 
-**Licence and ownership.** MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN
-ZOPAIR). Unchanged by this work.
+**Licence and ownership.** MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
+contributors. Unchanged by this work.

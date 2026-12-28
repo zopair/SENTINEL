@@ -103,7 +103,7 @@ pinned in the tests.
 
 ## Licence and ownership
 
-MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR). The licence text and
+MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL contributors. The licence text and
 the ownership notices are unchanged by this work; nothing in this page asserts a right the
 repository does not already state.
 
