@@ -230,8 +230,8 @@ Not proven, and not claimed anywhere in this repository:
   or runtime bug, a hostile daemon or a privileged co-tenant is outside what these flags contain.
 - That the evidence is attributable to an independent party. One party holds the keys, which is
   why `A6` is INCONCLUSIVE and two of the four properties are `not_established`.
-- That the project is certified, audited, used, funded or academically published. None of those
-  is true as of 2026-12-29.
+- That the project has a certification, an audit, users, funding or an academic publication. None
+  of those exists as of 2026-12-29.
 - That the OpenTimestamps priority proof is Bitcoin-confirmed. It is: block 982056, with the merkle
   root above matching the block header. What that proof does not establish is legal title or a
   patent claim, and the manifest it covers is not committed in this repository.
