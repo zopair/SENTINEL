@@ -100,6 +100,13 @@ pytest -o addopts="" -q
 479 = 470 at `114ecb8` + 9 witness tests. The four published bundles are untouched by this branch
 and their hashes are pinned in `tests/test_schema_23.py`.
 
+One number needs explaining before someone finds it. The first CI run for this branch
+(52276292744) reported `480 passed`, one more than the 479 collected here. It was a
+`pull_request` run whose merge base was `p4/source-independence` as it stood when PR #22 was
+opened, so its checkout carried B-04's clarification commit `91d609a` as well: 470 + 9 + 1 = 480.
+The PR's base was moved to `p3/sensor-version` afterwards, for the reason given in section 7, and
+the run for the head after this note is measured against that base.
+
 ## 7. Commit, PR, CI
 
 - Branch `p5/independent-witness`, cut from `114ecb871cb9e56b4d62995b5d5231216c188d64`.
