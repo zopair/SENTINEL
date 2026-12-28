@@ -310,6 +310,11 @@ python scripts/check_reproducibility.py
 
 For containment commands, backend prerequisites, and evidence verification, follow [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md).
 
+SENTINEL is listed in the MCP registry as `io.github.zopair/sentinel`, at version
+1.0.0-rc.1 over stdio. An MCP client starts it with
+`docker run -i --rm ghcr.io/zopair/sentinel-mcp:1.0.0-rc.1`, and the tools it exposes run
+the same entry points as the commands above.
+
 ## Repository map
 
 | Path | Contents |
