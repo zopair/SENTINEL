@@ -161,3 +161,4 @@ not legal advice, and the licence in force is MIT.
 | [../SECURITY.md](../SECURITY.md) | everyone | How to report a vulnerability |
 | [../CITATION.cff](../CITATION.cff) | researcher | Citation metadata and the exact holder |
 | [../LICENSE](../LICENSE) | everyone | MIT, with the copyright holder named |
+| [audit/BASELINE_AUDIT.md](audit/BASELINE_AUDIT.md) | reviewer, security engineer | Phase 0 baseline: every finding recorded before any repair, with its evidence, its reproduction, its acceptance criterion, and what could not be confirmed |
