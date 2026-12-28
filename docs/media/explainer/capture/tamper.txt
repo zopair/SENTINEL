@@ -1,0 +1,2 @@
+event 21: request_admin_access DENY -> ALLOW
+1 field changed in /tmp/sentinel-tampered-bundle/events.jsonl

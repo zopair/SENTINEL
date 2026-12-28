@@ -1,0 +1,24 @@
+{
+  "anchors": "from-bundle",
+  "bundle": "artifacts/gen2-observations/agent-process-containment-bubblewrap",
+  "bundle_sha256": {
+    "events.jsonl": "9f205453cb69f15e1cfc48733f21015a47b3f8b67f33e101c67478d859e2ef40",
+    "manifest.json": "329bf547c02c6f6b21689cc7740dc2c3c0f80716aeec3a6968bdfbfc1eeadbd1"
+  },
+  "carries_unobserved_read": true,
+  "expected_v2": "not_proven",
+  "passed": true,
+  "schema_version": "2.1",
+  "source_tree_sha": "fac7430b833a0f11449a0301b0dbc05ff7d83590",
+  "v1_verdict": "proven",
+  "v2_claim_sufficiency_problems": [
+    "event 10: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 28: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 62: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 83: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed"
+  ],
+  "v2_integrity_problems": [],
+  "v2_verdict": "not_proven",
+  "verifier_sha256": {
+    "v1": "a4710b6a9686955489da4b6219944cbb975d0dc957506e12484d47cb3a4de650",
+    "v2": "085bdcc9b91f7333c0359cfa86508e4be82d7d5128d9552b1debbb0e4ffeccd2"
+  },
+  "why": "schema 2.1: the second verifier said 'not_proven' as expected"
+}
