@@ -77,12 +77,13 @@ flowchart TD
         S --- B
         S --- T
     end
+    K[Kernel and /proc<br/>outside the supervisor, read by it] -->|reads /proc| S
     S -->|launches and observes| A[Synthetic agent process<br/>separate OS process, own namespaces]
     A -->|request| B
     B -->|decision| A
     A -->|capability| T
-    T -->|Verified effect + hash| E[Evidence bundle]
-    S -->|Kernel observations + event records| E
+    T -->|verified effect + hash| E[Evidence bundle]
+    S -->|writes the observation records| E
     E --> V[Verifier]
     V --> R[Rebuilt verdict]
 ~~~
