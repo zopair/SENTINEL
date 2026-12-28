@@ -38,6 +38,20 @@ HASHED = ("verifier_v2/verify.py", "sentinel/containment/verifier.py",
           "scripts/verify_gen2_bundle_v2.py")
 
 
+def clear_input() -> str:
+    """Empty the drop area between runs.
+
+    The page calls this before it writes a new drop, so a second bundle in the same
+    page session is never verified against leftovers from the first. It lives here
+    rather than in JavaScript because the browser's filesystem shim does not expose
+    a recursive remove in every Pyodide version.
+    """
+    if INPUT.exists():
+        shutil.rmtree(INPUT)
+    INPUT.mkdir(parents=True, exist_ok=True)
+    return str(INPUT)
+
+
 def _prepare_imports() -> None:
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))

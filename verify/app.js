@@ -209,8 +209,7 @@ async function runCollected(collected, label) {
     setStatus("info", "Reading " + (label || (single ? collected[0].file.name : collected.length + " files")) +
       " and loading the verifier…");
     var py = await ensureRuntime();
-    if (py.FS.analyzePath("/input").exists) py.FS.rmtree("/input");
-    py.FS.mkdirTree("/input");
+    py.globals.get("clear_input")();
 
     var request;
     if (single) {
