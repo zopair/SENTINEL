@@ -71,6 +71,7 @@ resolve.
 | [TECHNICAL_WRITEUP.md](TECHNICAL_WRITEUP.md) | external reader | Standalone twelve-section write-up; every number with its source |
 | [PUBLICATION_QA.md](PUBLICATION_QA.md) | reviewer | The "where is the LLM?" answer and the seven short answers |
 | [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The real-model experiment, proposed and not run |
+| [PUBLISHING.md](PUBLISHING.md) | reviewer | Where the project is and is not published, with the platform documentation behind each line |
 
 ## History and decisions
 
