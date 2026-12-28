@@ -39,6 +39,7 @@ resolve.
 | [audit/FOUR_PROPERTIES_B04.md](audit/FOUR_PROPERTIES_B04.md) | reviewer, security engineer | B-04 part two: process independence, key separation, observation independence and supervisor trust as four separately answered properties, with the component table and the limits that remain |
 | [audit/INDEPENDENT_WITNESS_B05.md](audit/INDEPENDENT_WITNESS_B05.md) | reviewer, security engineer | B-05: what a witness can prove in a free configuration (edits, deletions, reordering, truncation) and what it cannot (truth, independence, completeness), with the alternatives and their limits |
 | [audit/INDEPENDENT_RECORDER_B06.md](audit/INDEPENDENT_RECORDER_B06.md) | reviewer, security engineer | B-06: a recorder in its own OS process with its own key, what that detects and what it does not, the attestation mechanisms a free environment allows, and the exact requirements for real separation |
+| [audit/MVP_CLOSURE_B07.md](audit/MVP_CLOSURE_B07.md) | reviewer, enterprise architect | B-07: final architecture and trust boundary, the four properties, the limits of each claim, integration status, deferred external requirements and the closure verdict |
 | [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |

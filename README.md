@@ -94,6 +94,8 @@ The three boxes inside the boundary are one OS process: the broker and the tool 
 
 The verifier checks bundle integrity, event sequence and hash chain, required observations, scenario criteria, artifact hashes, and agreement between the reconstructed verdict and the stored report.
 
+What that does not prove is written down rather than implied. The evidence sources are not independent of the supervisor: it holds their keys, records their observations and writes the bundle. A separate recorder process and a signed witness make after-the-fact edits, deletions, reordering and invented events visible, and neither makes the account independent of the party it is evidence against. The four properties, each answered on its own evidence, are in [docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md), with the limits and the external requirements still outstanding.
+
 ## Containment results by configuration
 
 These are four separate configurations, not one generalized claim.
