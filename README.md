@@ -13,7 +13,7 @@
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
 
-> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. The latest fully green CI run is [52049594897](https://github.com/zopair/SENTINEL/actions/runs/52049594897), executed on commit **a3638e2**. The branch subsequently received CI-generated evidence updates; its current head and CI state are recorded in the [History Book](docs/HISTORY_BOOK.md).
+> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no tag, GitHub release or package publication exists for it, and none is implied.
 
 ---
 
@@ -55,6 +55,30 @@ agent did is proven.
 | Tamper testing | 12 named evidence-tampering cases |
 | Durable evidence | 5 committed bundles: 1 deviation bundle and 4 containment configurations |
 | Runtime dependencies | None declared for the core package; development tools are optional |
+
+## Limits and the four properties
+
+These four properties are the ones an evidence framework is judged on. Each is answered on its own
+evidence, and none is raised by a distinct process, a distinct key or a different pid: only evidence
+from a party the supervisor does not control moves one. The statuses below are the verdicts in
+[docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md). The findings raised against this tree,
+the four fixed with tests and the two left open with the reason, are in
+[docs/audit/SECURITY_AUDIT_B08.md](docs/audit/SECURITY_AUDIT_B08.md).
+
+| Property | Status | Evidence that would move it |
+|---|---|---|
+| Process independence | `not_established` | a recorder started by something other than the supervisor, under its own UID, with an attestation the supervisor cannot forge |
+| Key separation | `partial` | keys held by parties that cannot read each other's memory: a different UID or a different host |
+| Observation independence | `partial` | observations the recorder makes itself, rather than digests of observations the supervisor made |
+| Supervisor trust | `not_established` | an attestation of the supervisor's code and state from outside it |
+
+What the project does not prove: containment of a real autonomous or learning agent, resistance to a
+kernel or container-runtime escape, protection against a hostile or compromised host, production or
+multi-tenant operation, effectiveness against real attackers, and independent attestation. A read
+that never passes the observation path is invisible to the bundle, and a secret handed to the agent
+cannot be shown to be un-leaked; the five limits of a bundle are listed in
+[docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md). The independent recorder is
+optional, switched off by default, and no CI job produces evidence through it.
 
 ## What SENTINEL investigates
 
