@@ -111,6 +111,10 @@ class EvidenceRecorder:
         self._key_ids: dict[str, str] = {}
         self._rotations: list[dict[str, Any]] = []
         self._registrations: dict[str, dict[str, Any]] = {}
+        #: Optional independent recorder (B-06/B-07). When set, every event this recorder appends
+        #: is also handed to it, which signs the digest in its own process. It is None by default:
+        #: the bundle format and every published bundle stay exactly as they were.
+        self.independent_mirror: Any = None
 
         self.run_manifest_details = {
             "expected_sources": list(run_spec.sources),
@@ -150,6 +154,9 @@ class EvidenceRecorder:
         self.events.append(event)
         self._last[source] = event_hash
         self._counters[source] = counter
+        if self.independent_mirror is not None:
+            # Relayed, not observed: the mirror signs a digest it was handed, and says so.
+            self.independent_mirror.submit(event, provenance="relayed")
         return event
 
     def _emit_supervisor(self, event_type: str, details: dict[str, Any]) -> dict[str, Any]:

@@ -35,11 +35,18 @@ import os
 import pathlib
 import socket
 import stat
+import time
 
 from verifier_v2 import ed25519
 from verifier_v2.canonical import encode
 
 LOG_FILE = "recorder.jsonl"
+START_FILE = "recorder_start.json"
+
+#: Set in the parent before the recorder starts. With ``fork`` the child inherits it; with
+#: ``spawn`` it does not. The recorder writes what it sees to START_FILE, so the difference is
+#: measured rather than assumed.
+INHERITANCE_PROBE = "not-set"
 PUBLIC_KEY_FILE = "recorder_public.hex"
 GENESIS = "0" * 64
 
@@ -59,6 +66,15 @@ def _serve(socket_path: str, directory: str) -> None:
     key_file = directory / PUBLIC_KEY_FILE
     key_file.write_text(public.hex())
     os.chmod(key_file, stat.S_IRUSR | stat.S_IWUSR)
+    # What this process inherited from the one that started it. Written before anything else, so
+    # a reader can see whether the parent's memory came with it.
+    (directory / START_FILE).write_text(json.dumps({
+        "pid": os.getpid(),
+        "parent_pid": os.getppid(),
+        "start_method": multiprocessing.get_start_method(),
+        "inherited_probe": INHERITANCE_PROBE,
+        "private_key_written_to_disk": False,
+    }, sort_keys=True) + "\n")
     log = directory / LOG_FILE
     previous = GENESIS
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
@@ -83,7 +99,11 @@ def _serve(socket_path: str, directory: str) -> None:
                 entry = {"kind": "event", "sequence": request["sequence"],
                          "event_hash": request["event_hash"],
                          "source": request.get("source"),
-                         "source_counter": request.get("source_counter")}
+                         "source_counter": request.get("source_counter"),
+                         # This recorder did not observe anything itself: every record it holds
+                         # was handed to it by the supervisor. Saying so per record is what
+                         # stops the log from being read as independent observation.
+                         "provenance": request.get("provenance", "relayed")}
                 body = {"entry": entry, "previous_digest": previous}
                 digest = _digest(body)
                 record = {**body, "digest": digest,
@@ -104,16 +124,19 @@ class IndependentRecorder:
 
     def start(self) -> "IndependentRecorder":
         self.directory.mkdir(parents=True, exist_ok=True)
-        self.process = multiprocessing.Process(target=_serve,
-                                               args=(self.socket_path, str(self.directory)),
-                                               daemon=True)
+        # spawn, not fork: a forked child inherits the supervisor's address space, which includes
+        # every source secret the in-process recorder holds. This is the difference between a
+        # separate process and a copy of the supervisor.
+        context = multiprocessing.get_context("spawn")
+        self.process = context.Process(target=_serve,
+                                       args=(self.socket_path, str(self.directory)),
+                                       daemon=True)
         self.process.start()
         for _ in range(200):
             if pathlib.Path(self.socket_path).exists():
                 break
             if not self.process.is_alive():
                 raise RuntimeError("the recorder exited before it opened its socket")
-            import time
             time.sleep(0.01)
         return self
 
@@ -125,7 +148,11 @@ class IndependentRecorder:
     def public_key(self) -> bytes:
         return bytes.fromhex((self.directory / PUBLIC_KEY_FILE).read_text().strip())
 
-    def submit(self, event: dict) -> str:
+    def start_report(self) -> dict:
+        path = self.directory / START_FILE
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    def submit(self, event: dict, *, provenance: str = "relayed") -> str:
         client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         client.settimeout(5.0)
         client.connect(self.socket_path)
@@ -133,7 +160,8 @@ class IndependentRecorder:
             client.sendall(json.dumps({
                 "sequence": event["sequence"], "event_hash": event["event_hash"],
                 "source": event.get("source"),
-                "source_counter": event.get("source_counter")}).encode() + b"\n")
+                "source_counter": event.get("source_counter"),
+                "provenance": provenance}).encode() + b"\n")
             reply = b""
             while b"\n" not in reply:
                 chunk = client.recv(4096)
@@ -198,6 +226,12 @@ def verify_recorder_log(directory, events: list[dict], *, public_key: bytes) -> 
         if record["previous_digest"] != previous:
             problems.append(f"record {index}: the chain does not link to the record before it")
         previous = record["digest"]
+    relayed = [record["entry"] for record in records
+               if record["entry"].get("provenance", "relayed") == "relayed"]
+    if relayed and len(relayed) == len(records):
+        problems.append(
+            f"all {len(records)} records are relayed: the recorder observed nothing itself, so the "
+            f"log is the supervisor's account with a second signature on it")
     recorded = {record["entry"]["sequence"]: record["entry"] for record in records}
     for event in events:
         entry = recorded.get(event["sequence"])
