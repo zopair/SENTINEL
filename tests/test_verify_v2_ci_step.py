@@ -63,3 +63,23 @@ def test_a_two_point_one_bundle_must_name_the_gap():
 def test_an_unknown_schema_version_is_refused():
     with pytest.raises(SystemExit):
         expected_verdict("2.3")
+
+
+def test_the_step_passes_on_a_real_published_two_point_one_bundle():
+    """Catches the rule reading only one of the two problem lists.
+
+    The unobserved read is a claim-sufficiency finding after B-04. A step that looks for it only
+    in integrity_problems fails every containment job, which is exactly what happened on run
+    52259867436.
+    """
+    import pathlib
+    import subprocess
+    import sys
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    bundle = root / "artifacts" / "gen2-observations" / "agent-process-containment-bubblewrap"
+    completed = subprocess.run(
+        [sys.executable, str(root / "scripts" / "verify_gen2_bundle_v2.py"),
+         "--bundle-dir", str(bundle), "--allow-unanchored"],
+        capture_output=True, text=True, check=False, cwd=root)
+    assert completed.returncode == 0, completed.stdout[-1500:] + completed.stderr[-500:]

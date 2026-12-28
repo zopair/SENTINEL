@@ -123,15 +123,35 @@ differs, or if the recorded provenance is invalid. The bubblewrap bundle is hand
 is `recorded`, it names no commit, and the test refuses to invent one for it. The tests job checks
 out with `fetch-depth: 0` so the history is present in CI.
 
+## 7a. The containment step that the field separation broke, and the test it was missing
+
+The first CI run on this branch (52259867436) failed all four containment jobs while the test suite
+passed. The step `scripts/verify_gen2_bundle_v2.py` requires that, on a 2.1 bundle, the second
+verifier *names* the unobserved read, and it looked for that name only in `integrity_problems`.
+After the separation the name is in `claim_sufficiency_problems`, so the step refused a bundle the
+verifier had answered correctly:
+
+    "v2_verdict": "not_proven",
+    "v2_integrity_problems": [],
+    "why": "schema 2.1 must name the unobserved read; the second verifier did not"
+
+The step now reads both lists, and prints them both. The gap that let this through was in the tests:
+`tests/test_verify_v2_ci_step.py` pinned the decision function with a list it built itself, so it
+never noticed which list the real verifier writes to. It now also runs the script against a
+published 2.1 bundle and requires exit 0, which is the check that would have failed in CI before.
+
 ## 8. Tests and CI
 
     $ pytest tests/test_source_independence.py -o addopts="" -q
     17 passed in 2.53s
 
-    $ pytest -o addopts="" -q
-    446 passed in 97.85s (0:01:37)
+    $ pytest tests/test_verify_v2_ci_step.py -o addopts="" -q
+    7 passed in 2.75s
 
-429 before this branch, 17 new. Numbers are locally measured; the CI run for the branch head is
+    $ pytest -o addopts="" -q
+    447 passed in 100.47s (0:01:40)
+
+429 before this branch: 17 new tests and one added to the CI-step file. Numbers are locally measured; the CI run for the branch head is
 linked from the pull request.
 
 The four published bundles' `events.jsonl` hashes, before and after this branch, are the pinned ones

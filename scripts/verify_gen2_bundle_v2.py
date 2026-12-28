@@ -121,11 +121,15 @@ def main(argv: list[str] | None = None) -> int:
         "v1_verdict": first["verdict"],
         "v2_verdict": second["verdict"],
         "v2_integrity_problems": second.get("integrity_problems", [])[:5],
+        # The unobserved read is a claim-sufficiency finding, not an integrity one; the step
+        # reads both lists because the rule is that the verifier names it somewhere.
+        "v2_claim_sufficiency_problems": second.get("claim_sufficiency_problems", [])[:5],
         "carries_unobserved_read": carries_unobserved_read(rows),
         "expected_v2": expected_verdict(schema_version),
     }
     passed, why = decide(schema_version, second["verdict"],
-                         second.get("integrity_problems", []),
+                         list(second.get("integrity_problems", []))
+                         + list(second.get("claim_sufficiency_problems", [])),
                          record["carries_unobserved_read"])
     record["passed"] = passed
     record["why"] = why
