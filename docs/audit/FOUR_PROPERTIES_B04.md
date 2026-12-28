@@ -26,7 +26,13 @@ process, and the bundle is a file.
 
 Each property is computed independently in `verifier_v2/properties.py` and reported beside the
 verdict. None is folded into `integrity`, `claim_sufficiency`, `completeness` or `verdict`, and
-none may raise another.
+none may raise another. Every property carries a `scope` field saying what it is not about.
+
+**What `not_established` means here.** It is about the processes of the evidence sources, measured
+against the supervisor's process. It is not a claim that the agent is uncontained: the agent runs
+in its own OS process, the bundle records that, and containment is a different question answered
+elsewhere. The agent is not an evidence source, and its separation says nothing about whether the
+records the sources produced are independent of the supervisor.
 
 **Process independence — not established.** The decisive line is code, not an absence:
 `sentinel/containment/gen2.py` registers every source with `pid=os.getpid()`, the supervisor's own
@@ -122,6 +128,13 @@ Two bundle-level facts carry the argument: 29 observation events are emitted by 
 21 of them describe another component; and, in schema 2.3, every event names the recorder and the
 pid it was emitted at, so "who recorded this" is checkable instead of assumed.
 
+**What `recorded_by` and `emitter_pid` are, and are not.** They are provenance data, signed by the
+supervisor, about the supervisor's own work. They make the recorder question answerable and the
+answer checkable against the registration; they are not an attestation from outside, and they do
+not raise observation independence or any other property on their own. A supervisor that lied would
+sign the lie as readily as the truth. The value they add is that the claim is now explicit and
+falsifiable by a party that can check the bundle against something else.
+
 ## 5. Code and documentation changes
 
 `git diff --stat 9d644fc..0ff00ee`:
@@ -158,6 +171,26 @@ What changed, in words:
 - `sentinel/containment/recorder.py`, `gen2.py`, `harness.py`: new runs emit 2.3.
 - `tests/test_four_properties.py` (17 tests), `tests/test_schema_23.py` (6 tests).
 - `scripts/component_table.py`: prints the table for a bundle, JSON or markdown.
+
+### Scope of each change set
+
+Two numbers are in circulation and they measure different things. Both are read, not estimated:
+
+| Range | Files | What it is |
+|---|---|---|
+| `p3/sensor-version..p4/source-independence` | 32 files, 1823 insertions, 63 deletions | the whole B-04 branch, from the base the PR was opened against |
+| `a4af522..9d644fc` | 24 files, 622 insertions, 43 deletions | B-04 before the four-property extension |
+| `9d644fc..114ecb8` | 11 files, 1201 insertions, 20 deletions | the four-property extension alone |
+
+`git merge-base p3/sensor-version p4/source-independence` is `a4af522`, the B-03 head, so PR #21's
+base branch is `p3/sensor-version` and its diff carries every B-04 commit: 15 commits from
+`e38be2b` to `114ecb8`. Three files appear in both B-04 ranges, which is why 24 + 11 - 3 = 32.
+The 32 files are not B-02 and B-03 work: those are in the base branch, and the B-03 files that do
+appear here appear because B-04 edited them, for example six added lines in
+`docs/audit/SENSOR_VERSION_B03.md` from the documentation sweep.
+
+So the review of the four-property model is the 11-file range, and the review of B-04 as a whole is
+the 32-file range from the PR's base.
 
 ## 6. Tests and their actual results
 

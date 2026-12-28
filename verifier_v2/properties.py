@@ -99,11 +99,11 @@ def _recorder_fact(events: list[dict]) -> dict:
 
 
 def _property(property_id: str, state: str, definition: str, evidence: list[dict],
-              limits: list[str], *, affects: str) -> dict:
+              limits: list[str], *, affects: str, scope: str) -> dict:
     if state not in PROOF_LEVELS:
         raise ValueError(f"{property_id}: {state!r} is not a proof level")
     return {"id": property_id, "state": state, "definition": definition,
-            "evidence": evidence, "limits": list(limits),
+            "scope": scope, "evidence": evidence, "limits": list(limits),
             "tests": list(TESTS.get(property_id, [])),
             "affects_claim_sufficiency": affects}
 
@@ -141,7 +141,11 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
         "process_independence", "not_established",
         "each source runs in an OS process the supervisor does not own, and something the "
         "supervisor cannot forge says so",
-        evidence, limits, affects="the independence claim")
+        evidence, limits, affects="the independence claim",
+        scope="the processes of the evidence sources, measured against the supervisor's process. "
+              "It is not a claim about whether the agent is contained: the agent runs in its own "
+              "OS process and that is recorded, but the agent is not an evidence source and its "
+              "separation says nothing about the independence of the records.")
 
     # -- key separation ------------------------------------------------------
     key_evidence = [
@@ -169,7 +173,10 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
         "key_separation", key_state,
         "each source signs with a key of its own, the signatures verify, and no other party "
         "can sign as it",
-        key_evidence, key_limits, affects="no claim of independence")
+        key_evidence, key_limits, affects="no claim of independence",
+        scope="the signing identities of the sources and who can use them. It is not a claim about "
+              "process separation, and it is not a claim that a distinct key is held by a distinct "
+              "party.")
 
     # -- observation independence -------------------------------------------
     channel_facts = [{"fact": f"{source} observed through {sorted(found)}",
@@ -199,9 +206,14 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
         ],
         ["an external channel is not an independent recorder: the kernel does not write the "
          "bundle, the supervisor does",
+         "recorded_by and emitter_pid are provenance the supervisor signs about its own work. "
+         "They make the question answerable and the answer checkable; they are not an attestation "
+         "from outside, and they do not raise this property on their own",
          "the half that is proven is that the data originates outside the supervisor; the "
          "half that is not is that its recording is independent of it"],
-        affects="the independence claim")
+        affects="the independence claim",
+        scope="where an observation came from, and who wrote it down. The two halves are graded "
+              "separately: the channel can be outside the supervisor while the record is not.")
 
     # -- supervisor trust ----------------------------------------------------
     supervisor = _property(
@@ -220,7 +232,9 @@ def evaluate(events: list[dict], *, supervisor_pid: int | None, signature_ok: bo
         ["this is a limit of the MVP, not a defect: the requirement for closing it is an "
          "attestation produced outside the supervisor (a TPM or remote attestation) and "
          "verified without trusting the bundle"],
-        affects="every claim in the bundle, so no claim is stronger than this")
+        affects="every claim in the bundle, so no claim is stronger than this",
+        scope="the supervisor itself, as the root every other answer depends on. Nothing in the "
+              "bundle is about this, so nothing in the bundle can raise it.")
 
     return {"model_version": PROPERTY_MODEL_VERSION, "properties": {
         "process_independence": process_independence,

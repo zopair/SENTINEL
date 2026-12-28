@@ -60,6 +60,17 @@ def _published() -> list[pathlib.Path]:
     return sorted(path for path in OBSERVED.iterdir() if (path / "events.jsonl").is_file())
 
 
+def test_each_property_says_what_it_is_not_about():
+    """not_established is about the sources' processes, not about the agent's containment."""
+    answers = _evaluate(_bundle(distinct_pids=True, distinct_keys=True))["properties"]
+    for name, answer in answers.items():
+        assert answer["scope"], name
+    assert "not a claim about whether the agent is contained" in \
+        answers["process_independence"]["scope"]
+    assert any("not an attestation from outside" in limit
+               for limit in answers["observation_independence"]["limits"])
+
+
 # -- the model itself ------------------------------------------------------
 
 def test_the_model_answers_all_four_properties_at_a_proof_level():
