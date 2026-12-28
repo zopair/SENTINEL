@@ -12,6 +12,7 @@ resolve.
 | [OVERVIEW_NON_TECHNICAL.md](OVERVIEW_NON_TECHNICAL.md) | non-specialist | The project in plain language, including what it cannot claim |
 | [ENTERPRISE_TECHNICAL.md](ENTERPRISE_TECHNICAL.md) | reviewer, architect | Six-level technical document: summary, architecture, controls, backends, evidence, reproducibility |
 | [WHAT_IT_PROVES.md](WHAT_IT_PROVES.md) | reviewer | What the evidence supports and what it does not |
+| [LIMITATIONS_AND_ROADMAP.md](LIMITATIONS_AND_ROADMAP.md) | reviewer, partner | The owner's statement of the five current limits, the direction each would take, and that the roadmap commits to nothing |
 | [PROJECT_TIMELINE.md](PROJECT_TIMELINE.md) | reviewer | Every phase with its commits, pull requests and CI runs |
 | [HISTORY_BOOK.md](HISTORY_BOOK.md) | reviewer, partner, executive | Narrative history, incidents, decisions and evidence provenance |
 | [PROJECT_INVENTORY.md](PROJECT_INVENTORY.md) | reviewer, engineer | Source lines, tests, environments, stages and evidence inventory |

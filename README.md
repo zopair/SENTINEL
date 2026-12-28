@@ -80,6 +80,9 @@ cannot be shown to be un-leaked; the five limits of a bundle are listed in
 [docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md). The independent recorder is
 optional, switched off by default, and no CI job produces evidence through it.
 
+The owner's own statement of these limits, with the direction each would take, is
+[Current Limitations and Research Roadmap](docs/LIMITATIONS_AND_ROADMAP.md).
+
 ## What SENTINEL investigates
 
 ### Track A — Synthetic cyber deception
