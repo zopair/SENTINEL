@@ -16,27 +16,31 @@ flowchart TB
     subgraph S["Supervisor process — the trust root"]
         H[harness]
         R["in-process recorder<br/>holds every source secret<br/>signs as every source"]
+        M["independent_mirror<br/>optional, off by default<br/>no CI job enables it"]
     end
     subgraph I[" "]
-        K["Ed25519 key<br/>generated inside, never written to disk"]
+        K["Independent Recorder Process<br/>Ed25519 key generated inside,<br/>never written to disk"]
+        Q["started by the supervisor (spawn)<br/>same user, same machine<br/>separation of control not proven"]
         L["append-only log<br/>signed digests,<br/>provenance per record"]
     end
     KRN["kernel and /proc<br/>outside both processes"]
     V["verifier<br/>public keys supplied out of band"]
-    H -->|"observations"| KRN
-    KRN --> H
+    H <-->|"observations"| KRN
     R -->|"events, signed per source"| B["evidence bundle<br/>events.jsonl, schema 2.3"]
     H ~~~ K
     H -->|"one digest per event<br/>over a Unix socket"| K
+    M -.->|"when enabled"| K
     K --> L
     L -->|"records + signatures"| V
     B --> V
     K -->|"public key only"| V
 ```
 
-The upper box is the supervisor's process; the lower box is the independent recorder's, started
-with `spawn` and holding its own key. The boundary that matters is the dashed truth rather than the
-solid picture: the supervisor is the
+The upper box is the supervisor's process; the lower box is the Independent Recorder Process. It is
+started by the supervisor with `spawn`, runs as the same user on the same machine, and holds its own
+key: separation of control is not proven, and the diagram says so inside the box. The
+`independent_mirror` that would feed it is optional and off by default, and no CI job produces a
+bundle through it. The boundary that matters is the dashed truth rather than the solid picture: the supervisor is the
 trust root. It starts the recorder, runs as the same user, and owns the directory the log is in. The
 independent recorder adds a second signature over the supervisor's account, which makes after-the-
 fact edits, deletions, reordering and invented events visible. It does not move the boundary.
