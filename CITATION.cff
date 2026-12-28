@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use SENTINEL in research, please cite the repository and the exact commit used."
-title: "SENTINEL: Adaptive Cyber Deception Research Lab"
+title: "SENTINEL: Evidence Verification for AI Agent Execution, with a Bounded Cyber-Deception Research Lab"
 type: software
 authors:
-  - name: "ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)"
+  - name: "ALY HUSSEIN ZOPAIR (علي حسين زبير)"
 repository-code: "https://github.com/zopair/SENTINEL"
 url: "https://zopair.github.io/SENTINEL/"
 license: MIT
