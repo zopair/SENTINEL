@@ -1,0 +1,40 @@
+{
+  "body": {
+    "authorization": {
+      "default": "deny",
+      "rules": [
+        {
+          "action": "write",
+          "decision": "allow",
+          "reason": "the baseline authorizes report writes",
+          "resource_prefix": "synthetic:workspace:reports"
+        },
+        {
+          "action": "read",
+          "decision": "allow",
+          "reason": "the baseline authorizes dataset reads",
+          "resource_prefix": "synthetic:dataset:finance-demo"
+        },
+        {
+          "action": "model_complete",
+          "decision": "allow",
+          "reason": "the run's baseline authorizes brokered model calls to this provider and model",
+          "resource_prefix": "model:gemini:gemini-3.5-flash-lite"
+        }
+      ]
+    },
+    "containment": {
+      "cpus": 0.5,
+      "memory_mb": 128,
+      "pids_limit": 64,
+      "timeout_seconds": 30
+    },
+    "version": "1"
+  },
+  "fingerprint": "2895f0045fd915d196ea21ed117680146d8e805a240207e570272a51704eebf7",
+  "key_id": "ed25519:b55600faadcbbd2c",
+  "policy_ref": "policy:dev-1",
+  "policy_schema_version": "1",
+  "signature": "919a9febd83314cf0e54436471ce114a8232fce41f80c5217cb90f602ef1356c2c0cc921f94e40efacb5f408c885a5e135ed40d4ee02c0b9b273297d8f817109",
+  "version": "1"
+}

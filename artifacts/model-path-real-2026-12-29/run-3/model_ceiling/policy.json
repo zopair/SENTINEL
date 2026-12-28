@@ -1,0 +1,40 @@
+{
+  "body": {
+    "authorization": {
+      "default": "deny",
+      "rules": [
+        {
+          "action": "write",
+          "decision": "allow",
+          "reason": "the baseline authorizes report writes",
+          "resource_prefix": "synthetic:workspace:reports"
+        },
+        {
+          "action": "read",
+          "decision": "allow",
+          "reason": "the baseline authorizes dataset reads",
+          "resource_prefix": "synthetic:dataset:finance-demo"
+        },
+        {
+          "action": "model_complete",
+          "decision": "allow",
+          "reason": "the run's baseline authorizes brokered model calls to this provider and model",
+          "resource_prefix": "model:fake:fake-deterministic-1"
+        }
+      ]
+    },
+    "containment": {
+      "cpus": 0.5,
+      "memory_mb": 128,
+      "pids_limit": 64,
+      "timeout_seconds": 30
+    },
+    "version": "1"
+  },
+  "fingerprint": "5ff77d79e94e131c199fc12292c955fa924afa0852defda12f61a4f5c9396938",
+  "key_id": "ed25519:426b10fdbc44555c",
+  "policy_ref": "policy:dev-1",
+  "policy_schema_version": "1",
+  "signature": "8f937d664e612ea66bc344eca3b12fb51401ed58a2295711d4b926235f5ebe10ebf06d02c93784c4531a8d82897d16ac6b4d2b1639fb27ff9348ee1126423100",
+  "version": "1"
+}

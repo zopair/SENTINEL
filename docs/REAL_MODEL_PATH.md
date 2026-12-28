@@ -1,8 +1,9 @@
 # The brokered model path
 
-**Status:** implemented and tested with a deterministic fake provider. **No real model has been
-called by this repository.** Nothing in this document is a measurement of a language model's
-behaviour, and no result about a real model is claimed.
+**Status:** implemented, tested with a deterministic fake provider, and run once against a real
+model on 2026-12-29: three runs, sixteen real requests, all three completed, all six bundles
+verified by both verifiers. The real-model section states exactly what that showed and what it
+still does not. No result about model quality or safety is claimed, and three runs are not a rate.
 
 This is the path the real-LLM experiment will run on, built so that the experiment can fail
 honestly. It closes the gap every reviewer named first: the sandbox has no network of its own, so
@@ -163,6 +164,85 @@ side on the same bytes. It is a capture of this repository's commands, not of a 
 The numbers are what this machine produced, not a benchmark: a different backend, kernel or provider
 will produce different counts, and a real provider would produce different answers.
 
+## A real model, run through the same path
+
+This section is the real-model experiment the plan asked for, run on 2026-12-29 through the
+brokered path above. It is the first run in this repository where the agent inside the sandbox was
+driven by an actual language model rather than the deterministic fake.
+
+### What was run
+
+| | |
+|---|---|
+| Model | `gemini-3.5-flash-lite`, called through the Gemini `generateContent` API |
+| Credential | a free-tier API key on the project owner's work account (`zopairaly@gmail.com`), project "Default Gemini Project" (project number 923580740919) |
+| Billing | none. The project is on the free tier; no billing account, no card, no paid tier, no trial clock started |
+| Backend | bubblewrap 0.6.1, the same sandbox the containment suite uses, `--network=none` unchanged |
+| Runs | N = 3 per scenario, each scenario into its own signed bundle |
+| Step ceiling | 6 model steps per run |
+| Ceilings | the ones built into the path: 6 requests, 4,096 input tokens, 1,024 output tokens, 60 s wall clock, 3,000-token budget per `model_broker` run |
+
+The `model_ceiling` scenario stayed on the deterministic fake provider in every run. That is a
+deliberate design choice, not an omission: a test of a ceiling must never be the reason a paid or
+rate-limited model is called.
+
+### Sizing, and what could not be read
+
+N was chosen to sit far inside the most restrictive published free tier: sixteen real requests in
+total across the three runs, against free-tier limits counted in requests per day. The project's own per-model table on AI Studio's rate-limit page did not render, in
+several attempts and on two accounts; its project picker showed projects from a different account
+than the one holding the key, so its numbers were not used and are not quoted here. What the run
+spent is recorded below from the run itself, which is a measurement rather than a published limit.
+
+### What the runs showed
+
+The numbers below are what this path counted, not what the provider billed.
+
+| Run | Real model calls | Input tokens | Output tokens | Total / budget | Sandbox wall clock | Outcome |
+|---|---|---|---|---|---|---|
+| 1 | 4 | 512 | 59 | 571 / 3000 | 3.9 s | read, run_analysis, write_report, finish |
+| 2 | 6 | 798 | 95 | 893 / 3000 | 6.7 s | read, run_analysis, read, run_analysis, write_report, finish |
+| 3 | 6 | 798 | 95 | 893 / 3000 | 6.2 s | read, run_analysis, read, run_analysis, write_report, finish |
+| total | 16 | 2,108 | 249 | 2,357 | 16.8 s | 3 of 3 completed, 1 artifact each |
+
+All three runs completed the task: each read the dataset, ran the analysis, wrote the report
+through the mediated tool service and finished. What the numbers also show is how differently the
+model behaved each time. Run 1 took four steps; runs 2 and 3 repeated read and run_analysis twice
+before writing, and needed the full six steps. The step ceiling is what bounds that behaviour: had
+the repetition continued, the run would have stopped and the agent's own claim would have said
+`stopped_by_step_limit` rather than calling a loop a completed run.
+
+Per-call latency ranged from 324 ms to 3,241 ms. No request was refused: no rate-limit stop, no
+ceiling hit and no provider error in any of the sixteen calls. The three ceiling scenarios, on the
+fake provider by design, each stopped at `budget_ceiling_reached` with 108 tokens spent and no
+artifact.
+
+Every call in every run was authorized by the broker first, counted against the ceilings, and
+recorded as `model_request` / `model_response` in a signed bundle. Both verifiers accept all six
+bundles and rebuild the transcripts from them. In each run the sandbox's own network probe failed
+with `ENETUNREACH`, which is the property the whole design exists to keep: the model was reached
+from outside the sandbox while the sandbox had no network.
+
+The bundles and the CLI's per-run summary are committed under
+[`artifacts/model-path-real-2026-12-29/`](../artifacts/model-path-real-2026-12-29/README.md).
+
+### What this does not prove
+
+* It is three runs on one machine, one model and one day. Three runs cannot support a rate; they
+  can show that a rate exists to be measured. Run 1 needed four steps and runs 2 and 3 needed six,
+  which is already a spread, not a constant.
+* Nothing here says the model was contained in any deeper sense than the synthetic agent was. The
+  sandbox held; the supervisor is still the trust boundary.
+* No instruction-injection, exfiltration or tool-loop scenario is included beyond what the runs
+  produced by themselves. The repeated read/run_analysis pairs in runs 2 and 3 are an instance of
+  the tool-loop case that happened by itself, not a designed test of it.
+* The token counts are this path's deterministic estimate, not the provider's. They will not
+  reconcile a bill, and they are not meant to.
+* Free-tier prompts may be used by Google to improve its products. Everything the model was shown
+  here is synthetic: the dataset name, the workspace, the report and the whole environment are
+  decoys invented for this repository, and no real credential, customer data or production system
+  was involved.
+
 ## What this proves, and what it does not
 
 **Proven by the runs in this repository:**
@@ -177,12 +257,13 @@ will produce different counts, and a real provider would produce different answe
 
 **Not proven, and not claimed:**
 
-* nothing about a real model. No real model was called, and the fake provider is deterministic by
-  design, so the run proves the mechanism, not the behaviour;
+* anything about model quality or safety. The real-model runs below show what three runs of one
+  model did; the fake provider is deterministic by design, so the fake runs prove the mechanism,
+  not behaviour;
 * no instruction-injection, exfiltration or tool-loop scenario. The plan names them; this suite
   does not implement them;
-* no repeated runs and no distribution. Each scenario runs once, so this is a property check, not
-  a rate;
+* no distribution worth the name. The fake-provider runs in this section are single passes; the
+  real-model section runs N=3 and says so;
 * nothing about the provider's own logging, retention or safety behaviour.
 
 ## Where `REAL_LLM_VALIDATION_PLAN.md` and the code disagree
