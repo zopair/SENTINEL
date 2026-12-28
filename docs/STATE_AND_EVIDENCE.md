@@ -10,8 +10,8 @@ any part of this project is production software. It is a proof of concept. The s
 evidence can support is in [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) and
 [LIMITATIONS_AND_ROADMAP.md](LIMITATIONS_AND_ROADMAP.md).
 
-Measured at: `main` = `e9905dabe52e38eda9dbfc3d3c73b2bbee016af4`
-("Merge pull request #34 from zopair/docs/publishing-arch-fix-2026-12-28").
+Measured at: `main` = `89c919eb0021614d78c4f5bc5f439594e4e02a21`
+("Merge pull request #37 from zopair/state-and-evidence-2026-12-29").
 
 ---
 
@@ -28,21 +28,27 @@ Measured at: `main` = `e9905dabe52e38eda9dbfc3d3c73b2bbee016af4`
 
 | Fact | Value |
 |---|---|
-| Tests passed | **561** |
+| Tests passed | **608** |
 | Tests failed | 0 |
 | Command | `python3 -m pytest -q` |
 | Environment | Python 3.10.12, pytest 9.2.0, hypothesis installed, no network |
-| Clone | `git clone https://github.com/zopair/SENTINEL.git`, full history (534 commits), checked out at `e9905da` |
+| Clone | fresh `git clone https://github.com/zopair/SENTINEL.git`, full history (553 commits), checked out at `89c919eb` |
 | Measured on | 2026-12-29 |
 
-The suite was run in four file groups and the totals summed (153 + 146 + 121 + 141 = 561), because
+The suite was run in four file groups and the totals summed (158 + 156 + 152 + 142 = 608), because
 one uninterrupted run exceeded the 120 second limit of the shell it was started from. No test was
 skipped by the runner and no failure was ignored.
+
+The same command on `e9905da` on the same day gave 561 (153 + 146 + 121 + 141). The two numbers
+differ because tests were added between those commits: #36 (the brokered model path) and #40 (the
+real-model run) added `tests/test_model_broker.py` and `tests/test_model_path.py` and extended
+`tests/test_event_schema.py`, 769 lines of test code in total. 608 is also the number the README
+states.
 
 One environment note, recorded because it changes the number: in a **shallow** clone
 (`--depth 50`) two tests in `tests/test_source_independence.py` fail, because they read git
 history that a shallow clone does not contain. With full history the same file passes 17 of 17.
-The 561 figure is the full-history run.
+Both counts above are full-history runs.
 
 ## 3. CI on `main`
 
@@ -214,7 +220,8 @@ The four properties, as computed in `verifier_v2/properties.py` and reported in
 Proven, with the source above:
 
 - The licence and copyright holder.
-- 561 tests pass on `main` at `e9905da` from a clean clone, and CI is green on the same commit.
+- 608 tests pass on `main` at `89c919eb` from a clean clone (561 at `e9905da`, see section 2), and
+  CI is green on the same commit.
 - 13 evidence bundles verify, and a second independent verifier rebuilds the verdict from the
   event log.
 - The ACS audit-record suite runs and produces 100 PASS, 32 FAIL, 24 INCONCLUSIVE over 156
@@ -290,9 +297,9 @@ captured 2026-12-29 00:27 EET. Shows the record itself: name, version, the OCI p
 
 ```bash
 git clone https://github.com/zopair/SENTINEL.git && cd SENTINEL
-git checkout e9905dabe52e38eda9dbfc3d3c73b2bbee016af4
+git checkout 89c919eb0021614d78c4f5bc5f439594e4e02a21
 python3 -m pip install -e ".[dev]"
-python3 -m pytest -q                     # 561 passed
+python3 -m pytest -q                     # 608 passed
 
 git fetch origin conformance/acs-audit-record-suite-20261228
 git checkout conformance/acs-audit-record-suite-20261228
