@@ -173,6 +173,39 @@ def test_component_table_keeps_identity_and_process_apart():
     assert broker["key_id"] != "not recorded"
 
 
+def _bundle_without_agent(*, peer_pid: int | None = None) -> list[dict]:
+    """What the published bundles look like: two registered sources, no agent registration."""
+    events = [_registration("broker", SUPERVISOR_PID, "aa" * 32),
+              _registration("tool_service", SUPERVISOR_PID, "bb" * 32)]
+    if peer_pid is not None:
+        events.append({"event_type": "namespace_observation", "source": "supervisor",
+                       "details": {"network_view": {"peer_pid": peer_pid}}})
+    return events
+
+
+def test_the_agent_row_uses_the_pid_the_kernel_reported():
+    """The agent is not registered, but the broker's peer credentials carry its real pid."""
+    events = _bundle_without_agent(peer_pid=5555)
+    rows = {row["component"]: row for row in properties.component_table(
+        events, supervisor_pid=SUPERVISOR_PID)}
+    agent = rows["synthetic agent process"]
+    assert agent["os_pid"] == "5555"
+    assert "peer_pid" in agent["pid_basis"]
+    assert agent["kind"].startswith("OS process (observed")
+
+
+def test_the_agent_row_says_not_present_when_nothing_observed_it():
+    rows = {row["component"]: row for row in properties.component_table(
+        _bundle_without_agent(), supervisor_pid=SUPERVISOR_PID)}
+    assert rows["synthetic agent process"]["os_pid"] == "not present"
+
+
+def test_every_row_says_where_its_pid_came_from():
+    for row in properties.component_table(_bundle(distinct_pids=True, distinct_keys=True),
+                                          supervisor_pid=SUPERVISOR_PID):
+        assert row["pid_basis"], row["component"]
+
+
 def test_component_table_invents_no_values():
     rows = properties.component_table(_bundle(distinct_pids=True, distinct_keys=True),
                                       supervisor_pid=SUPERVISOR_PID)

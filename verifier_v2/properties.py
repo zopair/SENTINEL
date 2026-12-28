@@ -66,6 +66,25 @@ def _observation_sources(events: list[dict]) -> dict[str, set[str]]:
     return found
 
 
+def _observed_peer_pids(events: list[dict]) -> list[int]:
+    """The pids the broker saw on the other side of the socket, from kernel peer credentials.
+
+    This is the only process boundary in the MVP that the bundle observes rather than asserts:
+    the supervisor's registration says every source shares its pid, but the broker's request log
+    carries the pid the kernel reported for the peer that connected.
+    """
+    seen: list[int] = []
+    for event in events:
+        if event.get("event_type") != "namespace_observation":
+            continue
+        details = event.get("details") or {}
+        view = details.get("network_view") or {}
+        pid = view.get("peer_pid")
+        if isinstance(pid, int) and pid not in seen:
+            seen.append(pid)
+    return sorted(seen)
+
+
 def _recorder_fact(events: list[dict]) -> dict:
     """Who recorded the events, from the bundle when it says so and from the code when it does not."""
     named = sorted({str(event.get("recorded_by")) for event in events
@@ -280,7 +299,8 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
         if component == "kernel and /proc":
             rows.append({
                 "component": component, "kind": "observation channel",
-                "os_pid": "not recorded", "logical_identity": "not a source: it emits no events",
+                "os_pid": "not recorded", "pid_basis": "it emits no events",
+                "logical_identity": "not a source: it emits no events",
                 "key_id": "not recorded", "key_custody": "no key: it signs nothing",
                 "observation_source": "the channel the supervisor reads (code)",
                 "execution_boundary": "outside the supervisor process",
@@ -292,6 +312,7 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
         if component == "evidence bundle":
             rows.append({
                 "component": component, "kind": "artifact", "os_pid": "not applicable",
+                "pid_basis": "a file has no pid",
                 "logical_identity": "the files under the bundle directory",
                 "key_id": "no key of its own: it carries signatures",
                 "key_custody": "not applicable",
@@ -305,6 +326,7 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
         if component == "verifier":
             rows.append({
                 "component": component, "kind": "reader", "os_pid": "not recorded",
+                "pid_basis": "the verifier is not part of the bundle",
                 "logical_identity": "whoever runs it",
                 "key_id": "holds the public keys it was given",
                 "key_custody": "public keys only", "observation_source": "not applicable",
@@ -318,6 +340,8 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
             rows.append({
                 "component": component, "kind": "OS process",
                 "os_pid": supervisor_pid if supervisor_pid is not None else "not recorded",
+                "pid_basis": "bundle: source_registration details.pid (every source registers "
+                             "with it)",
                 "logical_identity": "supervisor",
                 "key_id": supervisor_key or "not recorded",
                 "key_custody": "it generates every key and keeps every source secret (code)",
@@ -331,9 +355,35 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
             continue
         registration = by_source.get(source or "")
         if registration is None:
+            peer_pids = _observed_peer_pids(events)
+            if component == "synthetic agent process" and peer_pids:
+                # The bundle registers no agent source, but the broker's request log carries the
+                # pid the kernel reported for the peer that connected. That is an observation of
+                # the boundary, not a registration of the source, and the cell says which.
+                rows.append({
+                    "component": component, "kind": "OS process (observed, not registered)",
+                    "os_pid": ", ".join(str(pid) for pid in peer_pids),
+                    "pid_basis": "bundle: namespace_observation details.network_view.peer_pid",
+                    "logical_identity": "not registered as a source in this bundle",
+                    "key_id": "not recorded", "key_custody": "not recorded",
+                    "observation_source": "broker peer credentials + /proc of that pid",
+                    "execution_boundary": f"a separate pid from the supervisor's "
+                                          f"{supervisor_pid}, observed by the kernel",
+                    "trust_dependency": "the supervisor, which recorded the observation",
+                    "recorded_by": ", ".join(recorder) or "not recorded",
+                    "proof": {"process_independence": "partial: the pid is observed distinct, "
+                                                      "but the supervisor launched it and "
+                                                      "recorded the observation",
+                              "key_separation": "not_established: it signs nothing of its own",
+                              "observation_independence": "partial",
+                              "supervisor_trust": "not_established"},
+                    "basis": "bundle: namespace_observation details.network_view.peer_pid; no "
+                             "source_registration for the agent"})
+                continue
             rows.append({
                 "component": component, "kind": "not present in this bundle",
-                "os_pid": "not present", "logical_identity": source or "not recorded",
+                "os_pid": "not present", "pid_basis": "not present",
+                "logical_identity": source or "not recorded",
                 "key_id": "not present", "key_custody": "not present",
                 "observation_source": "not present",
                 "execution_boundary": "not present",
@@ -346,6 +396,7 @@ def component_table(events: list[dict], *, supervisor_pid: int | None) -> list[d
             "component": component,
             "kind": "thread in the supervisor" if pid == supervisor_pid else "OS process",
             "os_pid": pid if pid is not None else "not recorded",
+            "pid_basis": "bundle: source_registration details.pid",
             "logical_identity": registration.get("source"),
             "key_id": registration.get("key_id") or "not recorded",
             "key_custody": "the supervisor's recorder holds the secret (code)",
