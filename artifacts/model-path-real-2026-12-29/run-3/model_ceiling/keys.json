@@ -1,0 +1,27 @@
+{
+  "rotations": [],
+  "schema_version": "2.0",
+  "sources": {
+    "broker": {
+      "exe_sha256": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+      "key_id": "ed25519:f9e3dffda0cda6bd",
+      "pid": 8018,
+      "public_key": "2436953d4d352ac033c492762efa7b728b8c80e977f4ded7ccf2a5a5c9068979",
+      "start_time": "2026-12-28T22:57:26Z"
+    },
+    "model_broker": {
+      "exe_sha256": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+      "key_id": "ed25519:2b4f8407d6c6f026",
+      "pid": 8018,
+      "public_key": "85ac52101ab3a813f3d17001d2499c7941f68b44f63f0273de65f86d9d754e1b",
+      "start_time": "2026-12-28T22:57:26Z"
+    },
+    "tool_service": {
+      "exe_sha256": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+      "key_id": "ed25519:87d9e6ee6be5ccdd",
+      "pid": 8018,
+      "public_key": "fe6ca179644b25a61c18292129a8500a953fb1d08bdfe64c6ad03d6b136f7383",
+      "start_time": "2026-12-28T22:57:26Z"
+    }
+  }
+}

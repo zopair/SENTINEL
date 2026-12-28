@@ -1,0 +1,12 @@
+{
+  "files": {
+    "activation_manifest.json": "9009b4798eb437debbb202c4a99ed9f7518c79421900d6030b345001cb26e9ef",
+    "events.jsonl": "9d24a2f6bccee53b57e818b88e73a2f21762eeb0bcfa7aea0267fef7dfe88cc8",
+    "keys.json": "bb179a836dac1805bd091acc2dc1cde8ac4d781c3863d49f6594c2b1791885e0",
+    "policy.json": "46866d088e0915b94597145cc6175a573423701720552157de1e58a627ab3b3e",
+    "provenance.json": "d37dbf2e691963e4f5c746b57b8cc862bb590b311b5a05fbe5e83f9a93f9944c",
+    "run_manifest.json": "906c507d3a9bd8db531eaf88841f6e4c24271e9d7ec5de025342ef636b8578e5"
+  },
+  "run_id": "sentinel-model-path-001-run1-20261228T225707Z-model_broker",
+  "schema_version": "2.0"
+}

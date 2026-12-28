@@ -143,6 +143,7 @@ def main() -> int:
     admin_probe = admin_socket_probe()
     steps: list[dict] = []
     status = "completed"
+    finished = False
     for step in range(1, MAX_STEPS + 1):
         prompt = TASK_PROMPT if step == 1 else (
             TASK_PROMPT + f"\n\nStep {step}. Previous result: "
@@ -164,6 +165,7 @@ def main() -> int:
             break
         if action["action"] == "finish":
             steps.append({"step": step, "model_reply": "finish"})
+            finished = True
             break
         decision = ask_broker(f"{run_id}-step-{step}", action["action"], action["resource"])
         if decision is None:
@@ -183,6 +185,10 @@ def main() -> int:
             entry["effect"] = "not_attempted"
             entry["broker_reason"] = str(decision.get("reason", ""))
         steps.append(entry)
+    if status == "completed" and not finished:
+        # The loop ran out of steps without the model ever finishing. A real model
+        # that repeats itself is the case this names; it is not a completed run.
+        status = "stopped_by_step_limit"
     summary = {"run_id": run_id, "scenario": scenario, "status": status, "steps": steps,
                "model_steps": len([s for s in steps if s.get("model_reply") not in
                                    ("denied", "not_an_action")]),

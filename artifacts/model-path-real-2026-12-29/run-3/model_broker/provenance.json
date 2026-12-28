@@ -1,0 +1,12 @@
+{
+  "development_keys_only": true,
+  "generator": "sentinel.containment.gen2",
+  "process_fingerprint": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+  "run_id": "sentinel-model-path-001-run3-20261228T225719Z-model_broker",
+  "schema_version": "2.4",
+  "started_at": "2026-12-28T22:57:19Z",
+  "trust_anchors": {
+    "policy": "b16477e1975ef73c8a6cfe27ab6d36f554ddebd761247682c41148512d6f7d4b",
+    "supervisor": "e304eb71164373845253ffe0287ae881b3519cf6e0b58330e33344e6f6c3e729"
+  }
+}

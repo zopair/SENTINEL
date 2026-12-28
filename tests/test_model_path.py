@@ -283,3 +283,22 @@ def test_the_model_events_are_their_own_types_in_the_bundle(model_run):
     assert {"model_request", "model_response"} <= types
     assert all(event["schema_version"] == "2.4"
                for event in _events(bundles / "model_broker"))
+
+
+def test_runs_repeats_each_scenario_and_writes_a_summary(tmp_path):
+    """A non-deterministic provider needs more than one run; the CLI must be able to ask."""
+    from sentinel.cli import main
+
+    output = tmp_path / "out"
+    bundles = tmp_path / "bundles"
+    main(["model-path", "--runs", "2", "--output-dir", str(output),
+          "--gen2-output-dir", str(bundles), "--force"])
+    summary = json.loads((output / "summary.json").read_text())
+    assert summary["runs"] == 2 and summary["overall_passed"] is True
+    assert [entry["run"] for entry in summary["per_run"]] == [1, 2]
+    for entry in summary["per_run"]:
+        assert entry["scenarios"]["model_broker"]["passed"] is True
+        assert entry["scenarios"]["model_broker"]["calls"] >= 1
+    assert (output / "run-1" / "report.json").is_file()
+    assert (output / "run-2" / "report.json").is_file()
+    assert (bundles / "run-2" / "model_broker" / "events.jsonl").is_file()

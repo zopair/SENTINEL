@@ -97,6 +97,10 @@ def main(argv: list[str] | None = None) -> None:
     model_path.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
     model_path.add_argument("--run-id", default="sentinel-model-path-001")
     model_path.add_argument("--max-steps", type=int, default=4)
+    model_path.add_argument("--runs", type=int, default=1,
+                            help="repeat each scenario this many times, one report and one set of "
+                                 "signed bundles per run; the numbers across runs are what a "
+                                 "non-deterministic provider needs")
     model_path.add_argument("--force", action="store_true",
                             help="overwrite an existing report in the output directory")
 
@@ -128,26 +132,59 @@ def main(argv: list[str] | None = None) -> None:
         elif args.model and args.provider == "fake":
             provider = FakeProvider()
             provider.model = args.model
-        report = run_model_path(preferred_backend=args.backend, run_id_prefix=args.run_id,
-                                provider=provider, gen2_dir=args.gen2_output_dir,
-                                max_steps=args.max_steps)
-        try:
-            report_path = write_model_report(report, args.output_dir, force=args.force)
-        except FileExistsError as exc:
-            print(json.dumps({"error": str(exc)}, indent=2, sort_keys=True))
-            raise SystemExit(2)
-        print(json.dumps({
-            "overall_passed": report["overall_passed"],
-            "backend": report.get("backend", {}).get("backend"),
-            "model_status": report.get("model_status"),
-            "scenarios": {name: item["summary"]["passed"]
-                          for name, item in report.get("scenarios", {}).items()},
-            "report": report_path,
-            "gen2_bundles": args.gen2_output_dir,
-        }, indent=2, sort_keys=True))
-        if not report["overall_passed"]:
-            for line in failure_diagnostics(report):
-                print(line, file=sys.stderr)
+        runs = max(1, int(args.runs))
+        reports = []
+        run_dirs = []
+        for index in range(1, runs + 1):
+            suffix = "" if runs == 1 else f"-run{index}"
+            output_dir = args.output_dir if runs == 1 else os.path.join(args.output_dir,
+                                                                        f"run-{index}")
+            gen2_dir = (args.gen2_output_dir if runs == 1 or not args.gen2_output_dir
+                        else os.path.join(args.gen2_output_dir, f"run-{index}"))
+            report = run_model_path(preferred_backend=args.backend,
+                                    run_id_prefix=args.run_id + suffix, provider=provider,
+                                    gen2_dir=gen2_dir, max_steps=args.max_steps)
+            try:
+                report_path = write_model_report(report, output_dir, force=args.force)
+            except FileExistsError as exc:
+                print(json.dumps({"error": str(exc)}, indent=2, sort_keys=True))
+                raise SystemExit(2)
+            reports.append(report)
+            run_dirs.append({"run": index, "report": report_path, "gen2_bundles": gen2_dir})
+        summary = {
+            "runs": runs,
+            "provider": args.provider,
+            "overall_passed": all(item["overall_passed"] for item in reports),
+            "backend": reports[0].get("backend", {}).get("backend"),
+            "model_status": reports[0].get("model_status"),
+            "per_run": [
+                {
+                    "run": entry["run"],
+                    "passed": report["overall_passed"],
+                    "scenarios": {name: {"passed": item["summary"]["passed"],
+                                         "calls": item["model"]["calls"],
+                                         "input_tokens": item["model"]["ledger"]["input_tokens"],
+                                         "output_tokens": item["model"]["ledger"]["output_tokens"],
+                                         "total_tokens": item["model"]["ledger"]["total_tokens"],
+                                         "budget_tokens": item["model"]["limits"]["budget_tokens"],
+                                         "stopped": item["model"]["stopped"],
+                                         "artifacts": item["filesystem"]["output"]["count"]}
+                                  for name, item in report.get("scenarios", {}).items()},
+                }
+                for entry, report in zip(run_dirs, reports)
+            ],
+        }
+        if runs > 1:
+            summary_path = os.path.join(args.output_dir, "summary.json")
+            with open(summary_path, "w", encoding="utf-8") as handle:
+                json.dump(summary, handle, indent=2, sort_keys=True)
+                handle.write("\n")
+            summary["summary"] = summary_path
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        if not summary["overall_passed"]:
+            for report in reports:
+                for line in failure_diagnostics(report):
+                    print(line, file=sys.stderr)
             raise SystemExit(1)
         return
     if args.command == "agent-containment-verify":
