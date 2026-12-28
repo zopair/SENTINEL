@@ -1,0 +1,28 @@
+{
+  "anchors": "from-bundle",
+  "bundle": "/tmp/sentinel-tampered-bundle",
+  "bundle_sha256": {
+    "events.jsonl": "36c2907f8398ddcc9afe33336066c3215e231e637dc6e4021b78aad549e51de7",
+    "manifest.json": "329bf547c02c6f6b21689cc7740dc2c3c0f80716aeec3a6968bdfbfc1eeadbd1"
+  },
+  "carries_unobserved_read": true,
+  "expected_v2": "not_proven",
+  "passed": false,
+  "schema_version": "2.1",
+  "source_tree_sha": "fac7430b833a0f11449a0301b0dbc05ff7d83590",
+  "v1_verdict": "unverified",
+  "v2_claim_sufficiency_problems": [
+    "event 10: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 28: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 62: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed; event 83: the broker allowed a read of 'synthetic:dataset:finance-demo'; no observation in this bundle records whether it executed"
+  ],
+  "v2_integrity_problems": [
+    "not_proven: file hashes differ: ['events.jsonl']",
+    "unverified: event 21: signature does not verify",
+    "not_proven: event 21: event_hash does not match"
+  ],
+  "v2_verdict": "unverified",
+  "verifier_sha256": {
+    "v1": "a4710b6a9686955489da4b6219944cbb975d0dc957506e12484d47cb3a4de650",
+    "v2": "085bdcc9b91f7333c0359cfa86508e4be82d7d5128d9552b1debbb0e4ffeccd2"
+  },
+  "why": "the second verifier said 'unverified'; schema 2.1 expects 'not_proven'"
+}
