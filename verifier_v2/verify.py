@@ -11,7 +11,7 @@ import json
 import pathlib
 import re
 
-from . import ed25519
+from . import ed25519, properties
 from .canonical import CanonicalError, encode
 
 SCHEMA_VERSIONS = ("2.0", "2.1", "2.2")
@@ -687,6 +687,13 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     # Reading it into claim_sufficiency would re-grade bundles that make no independence claim.
     independence = source_independence(registrations, supervisor_pid=supervisor_pid)
     result = out.verdict()
+    # The four properties, answered one at a time from their own evidence. They are reported
+    # beside the verdict, never folded into it: a proven property is not an attestation, and
+    # no property may raise another's answer.
+    signature_ok = not any(entry.startswith("signature") for entry in out.integrity)
+    result["properties"] = properties.evaluate(
+        events, supervisor_pid=supervisor_pid, signature_ok=signature_ok)
+    result["components"] = properties.component_table(events, supervisor_pid=supervisor_pid)
     result["source_independence"] = independence
     result["sensor_version_gaps"] = sensor_version_gaps
     result["events"] = len(events)
