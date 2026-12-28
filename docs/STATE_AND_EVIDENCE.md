@@ -127,24 +127,47 @@ The registry entry says the package exists and passes the registry's own checks.
 about whether the software works, is secure, or is used by anyone. As of this date it has no
 known users.
 
-## 7. OpenTimestamps priority proof
+## 7. OpenTimestamps priority proof, Bitcoin-confirmed
+
+The priority-date manifest is stamped and the stamp is confirmed in a Bitcoin block.
 
 | Fact | Value |
 |---|---|
-| Proof file | [`docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots`](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots), 945 bytes |
-| Document it covers | [`docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md`](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md), SHA-256 `f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957` |
-| Attestations inside the file | 4, all of them **pending calendar** attestations: `alice.btc.calendar.opentimestamps.org`, `bob.btc.calendar.opentimestamps.org`, `btc.calendar.catallaxy.com`, `finney.calendar.eternitywall.com` |
-| Bitcoin block attestation | **None in the committed file** |
+| Document stamped | SENTINEL priority-date manifest, 3,439 bytes, SHA-256 `df79521aba8b10fd45a9593ec53adbb7c4a9ca58848fc235c797c9022ec63d2e` |
+| Proof file | [`docs/evidence/sentinel-priority-manifest.txt.ots`](evidence/sentinel-priority-manifest.txt.ots), 1,842 bytes |
+| Bitcoin attestation | block **982056** |
+| Block hash | `000000000000000000021da5af977b6c9fdf045032d5a6b909854c156aff238e` |
+| Block time | 2026-12-28T19:57:08Z |
+| Merkle root inside the proof | `37e2b1ec24794847c2372fd9cea1634c6a99760e9a4a38c042ebc44c673628e8` |
+| Merkle root of block 982056 | the same value, read from the block's own 80-byte header |
+| Checked | 2026-12-29, by reading the attestation out of the proof and the header out of a public block explorer |
 
-What this proves today: the file records that the document's hash was submitted to four public
-OpenTimestamps calendars. It does **not** prove inclusion in a Bitcoin block, and there is no
-block height to cite. A pending proof becomes a Bitcoin proof when a calendar's aggregation lands
-in a block and the proof is upgraded (`ots upgrade`). Until the upgraded proof is committed, the
-strongest honest statement is "submitted to four calendars on 2026-12-27, Bitcoin confirmation
-pending".
+What it proves: the manifest's exact bytes existed no later than 2026-12-28T19:57:08Z, without
+having to trust GitHub or the owner. The manifest lists, and each line was re-read from the GitHub
+API on 2026-12-29 and matches:
 
-This is a gap in the repository, not a hidden one: [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)
-already describes the proof as pending.
+- the repository, `https://github.com/zopair/SENTINEL`;
+- the first commit, `4d85bd215ec53886501805b79e0fd33370adb30f`, 2026-11-04T01:58:48Z;
+- the head of `main` when the manifest was written, `a9febece5402842d68a6468a432b7c8b3082f950`,
+  2026-12-28T15:48:44Z;
+- the five conformance commits: `c05e62f` 17:06:50Z, `9d2dd9b` 17:12:27Z, `d2a1f2c` 17:15:26Z,
+  `2c867f8` 17:15:56Z, `4c95318` 17:24:17Z, all on 2026-12-28;
+- the public comment on issue #311 in `GenAI-Security-Project/agent-control-standard`,
+  https://github.com/GenAI-Security-Project/agent-control-standard/issues/311#issuecomment-8158275985,
+  posted by `zopair` at 2026-12-28T17:18:47Z.
+
+What it does not prove: not legal title, not a patent claim, not that the facts listed are true
+beyond what each line's own source says, and not that the manifest is part of this repository. The
+manifest file itself is not committed here; its SHA-256 above is what a reader needs to re-verify
+the proof end to end with `ots verify` once they have the file.
+
+A separate, older stamp covers
+[`docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md`](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md)
+(`.ots`, 945 bytes, SHA-256 of the document
+`f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957`). That one holds four
+**pending** calendar attestations and no Bitcoin attestation, and
+[DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) describes it as pending. The two proofs cover
+different documents and should not be confused.
 
 ## 8. The published research result
 
@@ -206,7 +229,9 @@ Not proven, and not claimed anywhere in this repository:
   why `A6` is INCONCLUSIVE and two of the four properties are `not_established`.
 - That the project is certified, audited, used, funded or academically published. None of those
   is true as of 2026-12-29.
-- That the OpenTimestamps proof is Bitcoin-confirmed. It is not, yet.
+- That the OpenTimestamps priority proof is Bitcoin-confirmed. It is: block 982056, with the merkle
+  root above matching the block header. What that proof does not establish is legal title or a
+  patent claim, and the manifest it covers is not committed in this repository.
 
 ## 11. Evidence images
 
@@ -237,6 +262,18 @@ unmerged branch where the report lives.
 `https://github.com/zopair/SENTINEL/pkgs/container/sentinel`, captured 2026-12-29 00:27 EET.
 Shows the package, the tag `sha-b822968` carrying `1.0.0-rc.1`, and the expanded digest
 `sha256:456e576a...c580fe25` that matches section 5.
+
+### Bitcoin block 982056, the block the priority proof commits to
+
+![Block explorer page for Bitcoin block 982056 showing its height, confirmed status and time](evidence/bitcoin-block-982056.png)
+
+![The same block page showing the block hash and the merkle root the proof attests](evidence/bitcoin-block-982056-merkle-root.png)
+
+`https://blockstream.info/block/000000000000000000021da5af977b6c9fdf045032d5a6b909854c156aff238e`,
+captured 2026-12-29 00:32 EET. The first image shows the height (982,056), the confirmed status and
+the block time. The second, the same page scrolled, shows the block hash and the merkle root
+`37e2b1ec24794847c2372fd9cea1634c6a99760e9a4a38c042ebc44c673628e8`, which is the value the proof's
+Bitcoin attestation points at.
 
 ### The MCP registry record
 
