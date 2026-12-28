@@ -78,9 +78,9 @@ flowchart TD
         S --- T
     end
     S -->|launches and observes| A[Synthetic agent process<br/>separate OS process, own namespaces]
-    A -->|Action request| B
-    B -->|ALLOW / DENY| A
-    A -->|Single-use capability| T
+    A -->|request| B
+    B -->|decision| A
+    A -->|capability| T
     T -->|Verified effect + hash| E[Evidence bundle]
     S -->|Kernel observations + event records| E
     E --> V[Verifier]

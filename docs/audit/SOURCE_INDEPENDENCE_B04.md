@@ -171,8 +171,11 @@ meant when the sentence could be read either way.
     $ pytest tests/test_verify_v2_ci_step.py -o addopts="" -q
     7 passed in 2.75s
 
-    $ pytest -o addopts="" -q
+    $ pytest -o addopts="" -q                                  # at 0a5b913
     447 passed in 100.47s (0:01:40)
+
+    $ pytest -o addopts="" -q                                  # at 096f336, docs only
+    447 passed in 99.26s (0:01:39)
 
 429 before this branch: 17 new tests and one added to the CI-step file. Numbers are locally measured; the CI run for the branch head is
 linked from the pull request.
@@ -184,7 +187,8 @@ The four published bundles' `events.jsonl` hashes, before and after this branch,
 ## 9. What is proven, what is inferred, what is not tested
 
 - **Proven by a run:** the four bundles' four dimensions above; the independence state and its
-  reasons; the 446-test suite; the version check against git.
+  reasons; the 447-test suite at `0a5b913`, re-run at `096f336` after the documentation
+  commit with the same result; the version check against git.
 - **Inference, stated as such:** that the broker and tool service share the supervisor's address
   space is read from the code (`threading.Thread` in `_LineServer.start`) and from their registrations
   carrying one pid. It is not proven by an external observer of a live process.

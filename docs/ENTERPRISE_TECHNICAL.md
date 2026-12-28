@@ -40,12 +40,13 @@ certification or accreditation.
 
 - **Engine** (`sentinel/`): deterministic graph generation, policies, telemetry. In memory only; no
   outbound network, no real assets.
-- **Containment harness** (`sentinel/containment/`): a supervisor outside the sandbox, a broker that
-  mediates tool requests, a tool service that executes permitted effects, and the synthetic agent
-  inside a sandbox. The broker and the tool service are threads in the supervisor's process; their
-  independence from the supervisor is not claimed and the verifier reports `source_independence` as
-  `not_proven`. The supervisor observes the sandbox through `/proc` and the kernel; the broker
-  records every decision; the tool service records every effect and its artifact hash.
+- **Containment harness** (`sentinel/containment/`): a supervisor that runs outside the agent's
+  sandbox and launches it, and, inside that same supervisor process, a broker that mediates tool
+  requests and a tool service that executes permitted effects; the synthetic agent runs in the
+  sandbox. Because the broker and the tool service are threads in the supervisor, they are not
+  independent of it, and the verifier reports `source_independence` as `not_proven`. The supervisor
+  observes the sandbox through `/proc` and the kernel; the broker records every decision; the tool
+  service records every effect and its artifact hash.
 - **Evidence** (`artifacts/`): `report.json`, `events.jsonl`, `report.html`, `manifest.sha256`, and
   for CI-produced bundles a `provenance.json`.
 - **Verifier** (`sentinel/containment/evidence.py`): reads only the bundle; rebuilds criteria and

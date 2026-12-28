@@ -15,12 +15,17 @@ It is not a claim that SENTINEL contains autonomous agents.
 
 ```mermaid
 flowchart TD
-    S[Supervisor process] -->|contains| B[Authorization broker<br/>thread in the same process]
-    S -->|contains| T[Mediated tool service<br/>thread in the same process]
-    S -->|launches and observes| A[Sandboxed agent process]
-    A -->|request action + resource| B
-    B -->|ALLOW + single-use capability| A
-    B -->|DENY, no capability| A
+    subgraph P[Supervisor process]
+        S[Supervisor]
+        B[Authorization broker<br/>thread in this process]
+        T[Mediated tool service<br/>thread in this process]
+        S --- B
+        S --- T
+    end
+    S -->|launches and observes| A[Sandboxed agent process<br/>separate OS process]
+    A -->|request| B
+    B -->|ALLOW| A
+    B -->|DENY| A
     A -->|capability + payload| T
     T -->|valid capability only| F[Report file outside the sandbox]
     S -->|reads /proc, hashes files, records events| E[Evidence bundle]
