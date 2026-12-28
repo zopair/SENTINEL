@@ -90,7 +90,7 @@ def test_a_live_two_point_one_bundle_does_not_prove_a_read_it_never_observed(tmp
                       policy_public_key=bundle["policy_public"])
     assert second["verdict"] == "not_proven", second["integrity_problems"]
     assert any("records whether it executed" in problem
-               for problem in second["integrity_problems"]), second["integrity_problems"]
+               for problem in second["claim_sufficiency_problems"]), second["claim_sufficiency_problems"]
     assert first["verdict"] == "proven", first["integrity_problems"]
 
 

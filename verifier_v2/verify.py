@@ -96,6 +96,10 @@ class Result:
     def __init__(self) -> None:
         self.checks: list[dict] = []
         self.integrity: list[str] = []
+        #: Whether the observations support the claim. Separate from integrity on purpose:
+        #: intact bytes with insufficient observations is not corruption, and a reader of a
+        #: field named integrity must not be told that the bytes failed when they did not.
+        self.claim: list[str] = []
         self.completeness: list[str] = []
 
     def rule(self, name: str, ok: bool, detail: str = "") -> bool:
@@ -104,6 +108,9 @@ class Result:
 
     def broken(self, kind: str, detail: str) -> None:
         self.integrity.append(f"{kind}: {detail}")
+
+    def insufficient(self, detail: str) -> None:
+        self.claim.append(detail)
 
     def incomplete(self, detail: str) -> None:
         self.completeness.append(detail)
@@ -115,11 +122,53 @@ class Result:
             integrity = "not_proven"
         else:
             integrity = "proven"
+        sufficiency = "not_proven" if self.claim else "proven"
         completeness = "not_proven" if self.completeness else "proven"
-        return {"integrity": integrity, "completeness": completeness,
-                "verdict": max([integrity, completeness], key=lambda s: PRECEDENCE[s]),
+        return {"report_version": 2,
+                "integrity": integrity, "claim_sufficiency": sufficiency,
+                "completeness": completeness,
+                "verdict": max([integrity, sufficiency, completeness],
+                               key=lambda s: PRECEDENCE[s]),
                 "checks": self.checks, "integrity_problems": self.integrity,
+                "claim_sufficiency_problems": self.claim,
                 "completeness_problems": self.completeness}
+
+
+def source_independence(registrations: list[dict], *, supervisor_pid: int | None) -> dict:
+    """Whether a bundle shows its sources running outside the supervisor's process.
+
+    Nothing in a bundle the supervisor wrote can establish this. The registration events are
+    signed by the supervisor, the source keys are generated in its process and handed to its
+    recorder, and the pid is a number it wrote down. So the answer is `not_proven` with the
+    requirement that is missing, and it is never read as an attestation. A distinct pid, a
+    distinct key or a distinct exe_sha256 does not change that: those are claims by the same
+    party that would have to be independent.
+    """
+    sources: dict[str, dict] = {}
+    reasons: list[str] = []
+    if not registrations:
+        reasons.append("no source registered, so nothing is shown about independence")
+    for registration in registrations:
+        name = str(registration.get("source"))
+        sources[name] = {"pid": registration.get("pid"),
+                         "own_key": bool(registration.get("public_key")),
+                         "registered_by": registration.get("registered_by")}
+    pids = {registration.get("pid") for registration in registrations}
+    keys = {registration.get("public_key") for registration in registrations}
+    if supervisor_pid is not None and any(
+            registration.get("pid") == supervisor_pid for registration in registrations):
+        reasons.append(
+            f"every source is registered with the supervisor's own pid ({supervisor_pid}); a "
+            f"source inside the supervisor's process cannot be independent of it")
+    if registrations and len(pids) < 2:
+        reasons.append("the sources share one process id")
+    if registrations and len(keys) != len(registrations):
+        reasons.append("two sources share one public key")
+    if registrations:
+        reasons.append(
+            "no process attestation the supervisor could not produce: the registration is signed "
+            "by the supervisor and the source keys are held by its recorder")
+    return {"state": "not_proven", "sources": sources, "reasons": reasons}
 
 
 def _apply_anchor(directory, anchor, anchor_public_key, result: dict) -> dict:
@@ -291,7 +340,10 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     out.rule("observation_limits", not limit_problems,
              "; ".join(limit_problems[:5]) or "every observation says what it covered")
     if limit_problems:
-        out.broken("not_proven", "; ".join(limit_problems[:5]))
+        # The bytes are intact and the signatures verify; what fails is whether the observations
+        # support the claim. This used to be recorded through broken(), which made a field named
+        # integrity read not_proven for a bundle whose bytes were fine.
+        out.insufficient("; ".join(limit_problems[:5]))
 
     # -- activation --------------------------------------------------------
     activation_problems = []
@@ -627,7 +679,15 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     if unregistered:
         out.incomplete(f"expected sources never registered: {unregistered}")
 
+    registrations = [event.get("details") or {} for event in events
+                     if event.get("event_type") == "source_registration"]
+    supervisor_pid = registrations[0].get("pid") if registrations else None
+    # Independence is reported as its own dimension and never folded into the verdict: a bundle
+    # can prove what it observed while proving nothing about whether its sources are independent.
+    # Reading it into claim_sufficiency would re-grade bundles that make no independence claim.
+    independence = source_independence(registrations, supervisor_pid=supervisor_pid)
     result = out.verdict()
+    result["source_independence"] = independence
     result["sensor_version_gaps"] = sensor_version_gaps
     result["events"] = len(events)
     result["run_id"] = events[0].get("run_id", "") if events else ""

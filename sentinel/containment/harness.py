@@ -470,7 +470,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                 recorder.add("supervisor", "secret_use", observation=_observation(
                     sensor_id="broker-token-signer", source="broker", fidelity="mediated",
                     scope="the broker's token signing path for this request",
-                    gaps=["the broker's key material is never visible to the supervisor",
+                    gaps=["whether the broker's key material is isolated from the supervisor: it is created in the supervisor's own process and its recorder holds it, so isolation is not proven",
                           "what the agent does with an issued token afterwards"]),
                     secret_id=BROKER_SIGNING_ID,
                     purpose=f"sign the authorization token for {request['action']} "
