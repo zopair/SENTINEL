@@ -64,9 +64,9 @@ are wrong.
 
 ## Omitted, because the report does not support it
 
-- A per-test count for CI run `52329802617`. The run's own metadata reports
-  nine jobs, eight `success` and one `skipped`, and no test total, and
-  `REPORT.md` does not carry one either. The comment therefore cites the run and
-  its job outcomes, not a test number.
+- The per-test count for CI run `52329802617` was verified from the tests job
+  log, archive member `8_tests.txt`, line 395, which reports
+  "531 passed in 228.38s". The run metadata alone does not carry it, which is
+  why it was left out until the log was read.
 - Any claim of ACS conformance, production readiness or certification. The suite
   reports none and the report says so in its second paragraph.
