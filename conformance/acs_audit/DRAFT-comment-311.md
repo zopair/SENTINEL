@@ -23,7 +23,7 @@ not an ACS implementation, so a pass says a property holds in that record set
 and nothing about ACS conformance.
 
 Report: https://github.com/zopair/SENTINEL/blob/conformance/acs-audit-record-suite-20261228/conformance/acs_audit/REPORT.md
-Base commit `a9febece5402842d68a6468a432b7c8b3082f950`; CI run `52329802617`.
+Base commit a9febece5402842d68a6468a432b7c8b3082f950; CI run 52329802617: 531 tests passed, 8 of 9 jobs passed, the ninth skipped by design.
 
 What it found in my format, unchanged:
 
