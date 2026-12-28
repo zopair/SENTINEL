@@ -77,7 +77,9 @@ flowchart TD
         S --- B
         S --- T
     end
-    K[Kernel and /proc<br/>outside the supervisor, read by it] -->|reads /proc| S
+    K[Kernel and /proc<br/>outside the supervisor, read by it]
+    K ~~~ S
+    K -->|reads /proc| S
     S -->|launches and observes| A[Synthetic agent process<br/>separate OS process, own namespaces]
     A -->|request| B
     B -->|decision| A
