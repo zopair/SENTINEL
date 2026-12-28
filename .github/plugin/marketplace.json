@@ -1,0 +1,26 @@
+{
+  "name": "sentinel",
+  "owner": {
+    "name": "ALY HUSSEIN ZOPAIR"
+  },
+  "metadata": {
+    "description": "SENTINEL: a bounded synthetic cyber-deception research lab and evidence verification for AI agent execution.",
+    "version": "1.0.0-rc.1"
+  },
+  "plugins": [
+    {
+      "name": "sentinel",
+      "description": "Run and verify SENTINEL experiments: the synthetic deception lab, matched-seed policy comparison, scripted agent profiles, the sandboxed agent containment proof, and independent evidence verification.",
+      "version": "1.0.0-rc.1",
+      "source": ".",
+      "license": "MIT",
+      "repository": "https://github.com/zopair/SENTINEL",
+      "keywords": [
+        "cyber-deception",
+        "agent-containment",
+        "evidence-verification",
+        "research"
+      ]
+    }
+  ]
+}
