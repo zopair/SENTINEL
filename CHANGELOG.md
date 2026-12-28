@@ -10,6 +10,18 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### MCP server and registry entry
+- A stdio Model Context Protocol server in `mcp_server/` that runs the project's own entry
+  points (`run`, `compare`, `profiles`, `labyrinth`, `agent-verify`,
+  `agent-containment-verify`) and returns the JSON they print. It adds no runtime dependency,
+  changes no research code, and refuses an argument the entry point does not define.
+- `server.json` carries the MCP registry metadata for `io.github.zopair/sentinel`, naming the
+  OCI image `ghcr.io/zopair/sentinel-mcp` as the package the registry verifies.
+- The `mcp-image` workflow builds that image, checks its ownership label against `server.json`
+  and pushes it with the run's own token; no repository secret is used.
+- `tests/test_mcp_server.py` holds the protocol surface and checks each tool against the entry
+  point it wraps.
+
 ### Repository presentation and enterprise readiness (documentation only)
 - The README rebuilt for companies, researchers and cybersecurity reviewers: real badges tied
   to the project's actual state, the problem and the practical value, an architecture overview
