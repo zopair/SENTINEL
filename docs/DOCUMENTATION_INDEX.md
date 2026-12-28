@@ -41,6 +41,8 @@ resolve.
 | [audit/INDEPENDENT_RECORDER_B06.md](audit/INDEPENDENT_RECORDER_B06.md) | reviewer, security engineer | B-06: a recorder in its own OS process with its own key, what that detects and what it does not, the attestation mechanisms a free environment allows, and the exact requirements for real separation |
 | [audit/MVP_CLOSURE_B07.md](audit/MVP_CLOSURE_B07.md) | reviewer, enterprise architect | B-07: final architecture and trust boundary, the four properties, the limits of each claim, integration status, deferred external requirements and the closure verdict |
 | [audit/SECURITY_AUDIT_B08.md](audit/SECURITY_AUDIT_B08.md) | reviewer, security engineer | Security audit at the B-07 head: four findings with evidence, fix and test (degenerate signing key, self-chosen trust anchors, world-readable bundles, an unhardened recorder socket), the two that remain open, and the residual risk |
+| [release/LAUNCH_PAGE_DRAFT.md](release/LAUNCH_PAGE_DRAFT.md) | owner, reviewer | Draft launch page: problem, architecture, what the tests prove, the four properties, known limits, how to run it, licence and ownership |
+| [release/EXECUTIVE_SUMMARY.md](release/EXECUTIVE_SUMMARY.md) | owner | One-page summary of what SENTINEL is, what is proven, what is not, and what it is not |
 | [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
