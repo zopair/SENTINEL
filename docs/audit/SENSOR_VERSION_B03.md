@@ -86,6 +86,12 @@ All four share the same three states, and all four are `not_proven` for the reas
 broker decision on a read that no sensor observed executing. The sensor version is a separate
 question, reported separately, and it changes none of these values.
 
+**After B-04 (2026-12-28).** The owner separated the fields, so the `integrity` column above is the
+state as it stood when this report was written. In report version 2 the same four bundles read
+`integrity=proven`, `claim_sufficiency=not_proven`, `completeness=proven`, `verdict=not_proven`:
+the bytes were always intact, and what was missing was the observation that would carry the claim.
+The verdict did not change. See `docs/audit/SOURCE_INDEPENDENCE_B04.md`.
+
 ### What the three fields mean, because one of them is misleading
 
 `integrity` reading `not_proven` does not mean the bytes failed. The second verifier's output for

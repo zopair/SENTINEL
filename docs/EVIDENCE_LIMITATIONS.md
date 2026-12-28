@@ -21,6 +21,13 @@
 
 ## What it does not prove
 
+0. **The verifier's fields answer three different questions.** `integrity` is the bytes, the
+   signatures, the hash chain and the counters; `claim_sufficiency` is whether the observations
+   support the claim; `completeness` is whether the expected sources are present; `verdict` is the
+   worst of the three. A bundle can have intact bytes and an unsupported claim, and the four
+   published bundles do: `integrity=proven`, `claim_sufficiency=not_proven`,
+   `completeness=proven`, `verdict=not_proven`. Report version 2 marks the separation; before it,
+   one overloaded `integrity` field carried both meanings.
 1. **The supervisor is the trust anchor.** Everything above is a statement about what
    the supervisor recorded. A compromised supervisor can register a key it controls,
    sign a consistent log, and finalize it. This phase does not detect that.
@@ -42,6 +49,20 @@
    afterwards. Reads are recorded as authorisations, not effects: `read_authorization` in
    2.2 and `read_effect` in 2.1 say what the broker decided, and no sensor in either
    observes whether a read executed. See [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md).
+
+## On source independence
+
+The sources are logical identities in the supervisor's process. Each has its own key, and the
+recorder that writes the events holds every one of those private keys; the broker and the tool
+service are threads in the supervisor, not separate processes, and the broker's token key is created
+in the same process. A compromised supervisor can therefore sign as any source.
+
+The verifier reports `source_independence` as `not_proven`, with the reasons, and the claim
+`source-independence` says the same in words. It never reads a distinct pid or a distinct key as
+proof, because both are written by the party whose independence would have to be proven. Proving it
+would need each source in its own process with a key it never hands over, a registration it signs
+itself, and an attestation the supervisor cannot forge. See
+[audit/SOURCE_INDEPENDENCE_B04.md](audit/SOURCE_INDEPENDENCE_B04.md).
 
 ## On output limits and process cleanup
 

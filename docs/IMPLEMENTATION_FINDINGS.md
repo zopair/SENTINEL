@@ -92,3 +92,14 @@ being smoothed over. Each one names its slice and what it means for the claims.
     `3c089842`, whose `pyproject.toml` declares `1.0.0-rc.1`; that derivation is recorded in
     `specs/sensor_version_resolution.json`, and the bundles are not edited. Report:
     `docs/audit/SENSOR_VERSION_B03.md`.
+
+14. **Source independence was presented as a property of the keys.** *Closed as a reporting
+    finding; the operational gap stays open.* Every source key is generated in the supervisor's
+    process and handed to its recorder, the broker and tool service are threads in that process
+    (`broker.py:268`), and every registration carries the supervisor's own pid. The evidence could
+    not show independence, and nothing said so. The verifier now returns `source_independence` as
+    `not_proven` with the reasons, the claim `source-independence` states it in words, and the
+    `secret_use` gap that called the broker's key "never visible to the supervisor" now says that
+    isolation is unproven. Operational independence needs process separation, keys the supervisor
+    never holds, and an attestation it cannot forge; that is recorded as future work, not claimed.
+    Report: `docs/audit/SOURCE_INDEPENDENCE_B04.md`.
