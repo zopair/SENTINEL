@@ -42,7 +42,9 @@ certification or accreditation.
   outbound network, no real assets.
 - **Containment harness** (`sentinel/containment/`): a supervisor outside the sandbox, a broker that
   mediates tool requests, a tool service that executes permitted effects, and the synthetic agent
-  inside a sandbox. The supervisor observes the sandbox through `/proc` and the kernel; the broker
+  inside a sandbox. The broker and the tool service are threads in the supervisor's process; their
+  independence from the supervisor is not claimed and the verifier reports `source_independence` as
+  `not_proven`. The supervisor observes the sandbox through `/proc` and the kernel; the broker
   records every decision; the tool service records every effect and its artifact hash.
 - **Evidence** (`artifacts/`): `report.json`, `events.jsonl`, `report.html`, `manifest.sha256`, and
   for CI-produced bundles a `provenance.json`.

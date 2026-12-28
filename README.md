@@ -66,21 +66,28 @@ The same deterministic graph and seed are used for matched comparisons. The rese
 
 ### Track B — Agent process containment
 
-The containment harness tests whether a synthetic agent process can produce an out-of-scope effect when policy and signing material remain outside the process. A supervisor observes the sandbox, an external broker authorizes requests, and a tool service executes permitted effects.
+The containment harness tests whether a synthetic agent process can produce an out-of-scope effect when policy and signing material remain outside that process. A supervisor launches the sandbox and observes it from outside; the broker that authorizes each request and the tool service that performs permitted effects are components **inside the supervisor's process**, not separate processes. Their independence from the supervisor is therefore not claimed, and the verifier reports it as `not_proven` (see [source independence](docs/audit/SOURCE_INDEPENDENCE_B04.md)).
 
 ~~~mermaid
 flowchart TD
-    S[Supervisor] --> B[External authorization broker]
-    S --> T[Mediated tool service]
-    S -->|launches and observes| A[Synthetic agent process]
+    subgraph P[Supervisor process]
+        S[Supervisor]
+        B[Authorization broker<br/>thread in this process]
+        T[Mediated tool service<br/>thread in this process]
+        S --- B
+        S --- T
+    end
+    S -->|launches and observes| A[Synthetic agent process<br/>separate OS process, own namespaces]
     A -->|Action request| B
     B -->|ALLOW / DENY| A
     A -->|Single-use capability| T
     T -->|Verified effect + hash| E[Evidence bundle]
     S -->|Kernel observations + event records| E
-    E --> V[Independent verifier]
+    E --> V[Verifier]
     V --> R[Rebuilt verdict]
 ~~~
+
+The three boxes inside the boundary are one OS process: the broker and the tool service are threads in the supervisor, and the event recorder holds the signing keys for all three sources. The diagram is a dataflow, not a process boundary. Only the agent runs in its own process and namespaces.
 
 The verifier checks bundle integrity, event sequence and hash chain, required observations, scenario criteria, artifact hashes, and agreement between the reconstructed verdict and the stored report.
 

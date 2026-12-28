@@ -140,6 +140,29 @@ The step now reads both lists, and prints them both. The gap that let this throu
 never noticed which list the real verifier writes to. It now also runs the script against a
 published 2.1 bundle and requires exit 0, which is the check that would have failed in CI before.
 
+## 7b. Every place the documents called the broker external, and what changed
+
+B-04's finding makes a documentation sweep necessary: "external" reads as a separate process with its
+own boundary, and that is not what the code does. Every occurrence found, with what it said and what
+it says now.
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| `README.md:69` | "an external broker authorizes requests, and a tool service executes permitted effects" | the broker and tool service are "components **inside the supervisor's process**", with independence reported `not_proven` | it was the sentence an enterprise reader would take as a process boundary |
+| `README.md`, the Mermaid diagram | three sibling boxes, one labelled "External authorization broker" | a subgraph boundary around supervisor, broker and tool service, each labelled "thread in this process", plus a caption: "The diagram is a dataflow, not a process boundary" | the picture said boundary; the code says thread |
+| `docs/AGENT_PROCESS_CONTAINMENT.md:18-19` | `S[Supervisor process] -->\|owns\| B[External broker]` | `-->\|contains\| B[Authorization broker<br/>thread in the same process]`, with the same caption added | the arrow said "owns", the label said "external"; both were wrong in opposite directions |
+| `docs/ENTERPRISE_TECHNICAL.md:43` | "a supervisor outside the sandbox, a broker that mediates tool requests, a tool service that executes permitted effects" | kept, with one sentence added: the broker and tool service are threads in the supervisor's process and independence is `not_proven` | "outside the sandbox" is true and is about the agent; the sentence never claimed a supervisor boundary |
+| `docs/HISTORY_BOOK.md:17` | "an external authorization broker" | "external to the agent's sandbox and inside the supervisor's process" | the historical claim was about the sandbox, and now says so |
+| `docs/HISTORY_BOOK.md:46` | "An external broker mediated requests" | same correction as above | same |
+| `docs/PROJECT_INVENTORY.md:124` | "Separate agent process, external broker, supervisor and verifier" | "Separate agent process; broker and tool service inside the supervisor's process; verifier" | the row listed the broker as a separate thing from the supervisor |
+| `docs/TECHNICAL_WRITEUP.md:37` | "Evidence counts only from sources outside the sandbox: the supervisor, the broker and the tool service" | kept unchanged | the sense is outside the *agent's* sandbox, which is true, and the sentence makes no claim about the supervisor's boundary |
+| `artifacts/*/report.html` (four bundles) | "a broker outside the sandbox" | kept unchanged | published evidence, not edited; the sense is correct for the agent's sandbox |
+| `docs/AGENT_RUNTIME.md:25` | "Future external-agent adapters must be separate out-of-process implementations" | kept unchanged | it is about future adapters, not this broker |
+
+The rule applied: correct the wording where it describes the broker or the tool service as outside
+the supervisor; keep it where it describes them as outside the agent's sandbox, and say which sense is
+meant when the sentence could be read either way.
+
 ## 8. Tests and CI
 
     $ pytest tests/test_source_independence.py -o addopts="" -q
