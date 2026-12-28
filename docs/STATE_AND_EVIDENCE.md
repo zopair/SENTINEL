@@ -156,10 +156,13 @@ API on 2026-12-29 and matches:
   https://github.com/GenAI-Security-Project/agent-control-standard/issues/311#issuecomment-8158275985,
   posted by `zopair` at 2026-12-28T17:18:47Z.
 
-What it does not prove: not legal title, not a patent claim, not that the facts listed are true
-beyond what each line's own source says, and not that the manifest is part of this repository. The
-manifest file itself is not committed here; its SHA-256 above is what a reader needs to re-verify
-the proof end to end with `ots verify` once they have the file.
+The manifest is committed beside the proof, at
+[`docs/evidence/sentinel-priority-manifest.txt`](evidence/sentinel-priority-manifest.txt), exactly as
+it was stamped and unedited, so its SHA-256 still matches and the proof can be re-verified end to
+end from this repository alone (`ots verify docs/evidence/sentinel-priority-manifest.txt.ots`).
+
+What it does not prove: not legal title, not a patent claim, and not that the facts listed are true
+beyond what each line's own source says.
 
 A separate, older stamp covers
 [`docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md`](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md)
