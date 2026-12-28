@@ -15,7 +15,8 @@ and [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) for the scope of th
 
 The image is built by [`.github/workflows/container.yml`](../.github/workflows/container.yml) from the
 commit that triggers the run, and pushed with the run's own `GITHUB_TOKEN`; no repository secret and no
-paid plan is involved. It is a multi-architecture index.
+paid plan is involved. The index carries a linux/amd64 image and the build provenance attestation
+that buildx attaches to it, so a puller can verify which workflow, commit and base image produced it.
 
 Run it:
 
