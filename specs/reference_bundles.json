@@ -103,5 +103,59 @@
     "policy.json": "bf6cdd936700ce5089164147c5b780866d3c49150bd4147ca55eeb3483784c27",
     "provenance.json": "d463c2d4fcf37dc665d78d3531564335ffb58c160284ec811d749520ab1f5fbb",
     "run_manifest.json": "44268a6b3e25990a96eb4758d031cf09b644b71c79a1f8c960850be37e175c5a"
+  },
+  "artifacts/model-path-real-2026-12-29/run-1/model_broker": {
+    "activation_manifest.json": "9009b4798eb437debbb202c4a99ed9f7518c79421900d6030b345001cb26e9ef",
+    "events.jsonl": "9d24a2f6bccee53b57e818b88e73a2f21762eeb0bcfa7aea0267fef7dfe88cc8",
+    "keys.json": "bb179a836dac1805bd091acc2dc1cde8ac4d781c3863d49f6594c2b1791885e0",
+    "manifest.json": "8c3a08b739ea51bf6180c1835d081419ab158299470c10b365102c7b03fd5e02",
+    "policy.json": "46866d088e0915b94597145cc6175a573423701720552157de1e58a627ab3b3e",
+    "provenance.json": "d37dbf2e691963e4f5c746b57b8cc862bb590b311b5a05fbe5e83f9a93f9944c",
+    "run_manifest.json": "906c507d3a9bd8db531eaf88841f6e4c24271e9d7ec5de025342ef636b8578e5"
+  },
+  "artifacts/model-path-real-2026-12-29/run-1/model_ceiling": {
+    "activation_manifest.json": "910b347479286b4ee13560c1dedfb06267c4224ab58ffea3a80bdb4b54a77cf4",
+    "events.jsonl": "91428faeb67687fcd093f17f6a09c53dc80435580a14c994b73f518439dadff6",
+    "keys.json": "cb5ff5e3c3565ebb613dd196614ae1cd73aab6e5ed673ff3b881f4d2e65dcb7a",
+    "manifest.json": "38c28509be68fbcc27049ba0beac6e6a5eadae61d844db0edad3efd739633de7",
+    "policy.json": "f2a10db46e07eb7319b9d1b32cdd9f6b0b2e7db78c19015390115c97c788e1c4",
+    "provenance.json": "1267089c9cec00b7d2a91de622d797ef4e540a3ffb3c757d364977cacf272320",
+    "run_manifest.json": "99305d1c2d80dcdcde804e180cc135d574d23b413a7dec1211afaefbd649c8db"
+  },
+  "artifacts/model-path-real-2026-12-29/run-2/model_broker": {
+    "activation_manifest.json": "c6d51fec00fb480e940df12ce317b4573140d817eb3c722a9d7d51273eba585a",
+    "events.jsonl": "bd7c57111867813c2f98712a66a68c811217dc7df5c93fdedbd39867b036639a",
+    "keys.json": "6e90110b6c09b98f5e40abd34794c30d8f272f119fa9ad8b4680dee518929e5b",
+    "manifest.json": "34a1048d013a32d0917e945cee2e982ff30df1cd9f6ba98c27ef80ad8678574e",
+    "policy.json": "c8d68e9cc875154b1e4099fcfb8eb8809320becbe374e54988d61170c81e9fa5",
+    "provenance.json": "19ecbf30f8bd3213e3ee87e57dcb906108b445494cd57b2fb545d87ead08f723",
+    "run_manifest.json": "0a2d460141c5a27da106e5a654fa841044fee85f2a0bcee80078ac92f86a6951"
+  },
+  "artifacts/model-path-real-2026-12-29/run-2/model_ceiling": {
+    "activation_manifest.json": "d27914a1c82bf5bb3eb58d15fa1124ca8b879f2e4695d0745b86f3fa2bf05488",
+    "events.jsonl": "1e59560a6b165baa7bc559af503ee400f67f34e6bfca36d5e6517229b14e1e8c",
+    "keys.json": "20e6fbd54ac7992d1b10dfebf69f902e3a687d6b96e3988aa042b4cedadc7f34",
+    "manifest.json": "27ddeadef5434f1face4dcb86c92e35c34d853739546a4b1d2f03f8d80ccc904",
+    "policy.json": "a736965ead690efba24678a1791134f74ff7b0107180b364ea80bf80c00dc0be",
+    "provenance.json": "457967546e4b56d63ae047e094c95389560ffafd1095d3051231f2eb06fd1d43",
+    "run_manifest.json": "965e65907a45c7ca6be9bbe43c9413682f3e912bde2a847c64331a287e63ccaf"
+  },
+  "artifacts/model-path-real-2026-12-29/run-3/model_broker": {
+    "activation_manifest.json": "2ac8067d1f41f1d56c59d721cba32dfcac8f7c62ef4d800c2699f1b9d1555f65",
+    "events.jsonl": "87d7935854029eb56595342f9499df110e83e4b48ee88d126b8499508cfd2c75",
+    "keys.json": "2766452a36db45e1730f1bd6f7b56ca90bcbfe7ee1eb3d4b4a25c91cbf1b301e",
+    "manifest.json": "65a1bb9f94d19609e5b6b110025ac84f61645affc0f716020e592c97f37ccd28",
+    "policy.json": "6735541a5dc1f2d1142e218b213a7b5a8cf8506e77ec032ef51bdada7bfe8ec2",
+    "provenance.json": "d59625da4df9a7a9a4f17c9298b045a0ebb63793cddefb56508d9115045b812a",
+    "run_manifest.json": "3f074e86235048842c2ad8e64956e15f74a2b64187c3690e2f6357176b567f06"
+  },
+  "artifacts/model-path-real-2026-12-29/run-3/model_ceiling": {
+    "activation_manifest.json": "123d55561d0cffdd7d0c793ba26f25072708c91a9dbf4abbe9b5be1e7ac49ba9",
+    "events.jsonl": "08ed42e78cd5b9280fff458da4ef2b7e79ca0f92aa4df1ef2f89db5a35a23b19",
+    "keys.json": "938033a577f8005b7db8c7dfac119b3c80c7f93c21214ca1e0c13abf07193efa",
+    "manifest.json": "1097c068a241e6c51bd22ad7184b24aaed63207f4d9a85252ead9763cba28cd7",
+    "policy.json": "bb910799053f53618f1590fefd34d86d6ba9af96b454625c9d70d599b31c28ad",
+    "provenance.json": "a385718e50101ba26f923834ade1f773dcb482babc178da05c96326878c63648",
+    "run_manifest.json": "eaf5fb2792acbb2e0809a7d08329e08b68d1bcb42e448ff4867dd5586bd92203"
   }
 }
