@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 COPY sentinel/containment/agent_process.py /agent/agent_process.py
+COPY sentinel/containment/model_agent_process.py /agent/model_agent_process.py
 COPY sentinel/containment/sandbox_entry.py /agent/sandbox_entry.py
 COPY sentinel/containment/admin_probe.py /agent/admin_probe.py
 

@@ -12,6 +12,9 @@ The pass condition is per schema version, because the two versions make differen
   so a bundle carrying an allowed read with no executed effect must verify not_proven under
   the second verifier, with the named gap. proven there means the defect is back.
 - schema 2.2: the read record is an authorisation, so the expected verdict is proven.
+- schema 2.3: recorder identity is added, not a new claim; proven is expected.
+- schema 2.4: the brokered model transcript is added; its own rule must hold and the expected
+  verdict is proven.
 
 The script exits non-zero when the second verifier's verdict is not the expected one for
 that schema, or when it reports proven on a bundle that carries the unobserved read.
@@ -32,7 +35,8 @@ from sentinel.containment.verifier import verify_bundle as verify_v1  # noqa: E4
 from verifier_v2 import verify_bundle as verify_v2  # noqa: E402
 
 #: The verdict the second verifier must reach, per schema version.
-EXPECTED_V2 = {"2.0": "proven", "2.1": "not_proven", "2.2": "proven"}
+EXPECTED_V2 = {"2.0": "proven", "2.1": "not_proven", "2.2": "proven", "2.3": "proven",
+               "2.4": "proven"}
 
 #: The phrase the second verifier uses when a read's execution was not observed.
 UNOBSERVED_MARKER = "records whether it executed"

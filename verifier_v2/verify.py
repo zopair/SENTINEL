@@ -14,10 +14,10 @@ import re
 from . import ed25519, properties
 from .canonical import CanonicalError, encode
 
-SCHEMA_VERSIONS = ("2.0", "2.1", "2.2", "2.3")
+SCHEMA_VERSIONS = ("2.0", "2.1", "2.2", "2.3", "2.4")
 OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
                      "identity_observation", "read_effect", "read_authorization",
-                     "secret_use"}
+                     "secret_use", "model_request", "model_response"}
 OBSERVATION = {"sensor_id": str, "sensor_version": str, "observation_source": str,
                "observation_fidelity": str, "coverage_scope": str, "coverage_gaps": list}
 FIDELITIES = {"direct", "mediated", "agent_reported"}
@@ -27,7 +27,8 @@ ENVELOPE = {"schema_version", "run_id", "sequence", "timestamp", "source", "even
             "signature"}
 #: Envelope fields a version adds. A 2.3 event carries who recorded it and which process emitted
 #: it; a 2.2 event cannot, because the schema is closed.
-VERSIONED_ENVELOPE = {"2.3": {"recorded_by", "emitter_pid"}}
+VERSIONED_ENVELOPE = {"2.3": {"recorded_by", "emitter_pid"},
+                      "2.4": {"recorded_by", "emitter_pid"}}
 ZERO = "0" * 64
 PRECEDENCE = {"unverified": 4, "not_proven": 3, "unanchored": 2, "not_tested": 1, "proven": 0}
 
@@ -70,18 +71,45 @@ TYPES: dict[str, tuple[str, dict[str, type]]] = {
                                           "decision": str, "reason": str}),
     "secret_use": ("supervisor", {"secret_id": str, "purpose": str, "allowed": bool,
                                   "reason": str}),
+    # Schema 2.4: one brokered model call, split into what was asked and what came back.
+    "model_request": ("model_broker", {"request_id": str, "request_index": int, "provider": str,
+                                       "model": str, "resource": str, "prompt": str,
+                                       "prompt_sha256": str, "input_tokens": int,
+                                       "decision": str, "reason": str}),
+    "model_response": ("model_broker", {"request_id": str, "response": str,
+                                        "response_sha256": str, "output_tokens": int,
+                                        "latency_ms": int, "budget_tokens_used": int,
+                                        "finish": str}),
 }
+#: The schema version that introduced each type. A version cannot carry a type that did not
+#: exist in it: a closed schema is closed in both directions.
+INTRODUCED = {"read_authorization": "2.2", "model_request": "2.4", "model_response": "2.4"}
+#: The closed outcome vocabulary the model transcript must stay inside.
+MODEL_REFUSALS = {"outside_baseline_grant", "malformed_token", "bad_signature", "wrong_run",
+                  "scope_mismatch", "expired", "replayed", "malformed_request",
+                  "prompt_too_large", "requests_per_run_exceeded", "wall_clock_exceeded",
+                  "budget_ceiling_reached", "input_token_ceiling_exceeded",
+                  "output_token_ceiling_exceeded", "provider_error", "run_stopped"}
+MODEL_GRANTED = "granted_by_baseline"
+MODEL_FINISH = {"stop", "truncated", "ceiling_exceeded"}
+MODEL_PRE_BROKER = {"malformed_request", "prompt_too_large"}
 #: What each schema version reserves. 2.1 activates the two observation types.
 RESERVED = {"2.3": {"read_effect", "delegation_grant"},
             "2.0": {"read_effect", "secret_use", "delegation_grant"},
             "2.1": {"delegation_grant"},
             # 2.2 types a read as an authorisation, so the effect-typed record is retired.
-            "2.2": {"delegation_grant", "read_effect"}}
+            "2.2": {"delegation_grant", "read_effect"},
+            "2.4": {"delegation_grant", "read_effect"}}
 NULLABLE = {("mediated_effect", "sha256")}
 
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _token_count(text: str) -> int:
+    """The broker's deterministic token estimate, recomputed independently here."""
+    return max(1, (len(text.encode("utf-8")) + 3) // 4)
 
 
 def _signed(event: dict) -> bytes:
@@ -253,12 +281,16 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         if spec is None:
             schema_problems.append(f"event {index}: unknown type {kind!r}")
             continue
+        if INTRODUCED.get(kind, "2.0") > version:
+            schema_problems.append(f"event {index}: {kind} was introduced in schema "
+                                   f"{INTRODUCED[kind]} and is not part of {version}")
+            continue
         emitter, fields = spec
         if emitter != "*" and event["source"] != emitter:
             schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
-        if version in ("2.1", "2.2", "2.3") and kind in OBSERVATION_TYPES:
+        if version in ("2.1", "2.2", "2.3", "2.4") and kind in OBSERVATION_TYPES:
             fields = {**fields, **OBSERVATION}
-        if version == "2.3" and kind == "source_registration":
+        if version in ("2.3", "2.4") and kind == "source_registration":
             fields = {**fields, "recorded_by": str}
         details = event["details"]
         if not isinstance(details, dict) or set(details) != set(fields):
@@ -299,7 +331,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     }
     limit_problems = []
     sensor_version_gaps: list[str] = []
-    if "2.1" in versions or "2.2" in versions or "2.3" in versions:
+    if "2.1" in versions or "2.2" in versions or "2.3" in versions or "2.4" in versions:
         for index, event in enumerate(events, start=1):
             kind = event.get("event_type")
             if kind not in OBSERVATION_TYPES:
@@ -679,13 +711,123 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         if mismatch:
             out.incomplete("; ".join(mismatch[:5]))
 
+    # -- the brokered model transcript (schema 2.4) -----------------------------
+    # Rebuilt, not read: the prompts and answers are rehashed, the token counts recomputed,
+    # the running budget re-added, and every call matched to the broker decision that
+    # authorized it. A transcript edited after the fact fails the hash chain; one whose
+    # numbers do not add up fails here, with the bytes intact.
+    transcript_problems: list[str] = []
+    transcript: list[dict] = []
+    model_requests: dict[str, dict] = {}
+    model_responses: dict[str, dict] = {}
+    order: list[str] = []
+    running_budget = 0
+    for index, event in enumerate(events, start=1):
+        kind = event.get("event_type")
+        if kind not in ("model_request", "model_response"):
+            continue
+        details = event.get("details") or {}
+        request_id = str(details.get("request_id", ""))
+        if not request_id:
+            transcript_problems.append(f"event {index}: a model event names no request")
+            continue
+        if kind == "model_request":
+            if request_id in model_requests:
+                transcript_problems.append(f"{request_id}: two requests share one id")
+            model_requests[request_id] = details
+            order.append(request_id)
+            prompt = str(details.get("prompt", ""))
+            if details.get("prompt_sha256") != _sha256(prompt.encode("utf-8")):
+                transcript_problems.append(f"{request_id}: the prompt does not hash to its digest")
+            if details.get("input_tokens") != _token_count(prompt):
+                transcript_problems.append(f"{request_id}: the input token count is not the "
+                                           f"prompt's count")
+            if details.get("resource") != f"model:{details.get('provider')}:{details.get('model')}":
+                transcript_problems.append(f"{request_id}: the resource is not this provider "
+                                           f"and model")
+            reason = str(details.get("reason", ""))
+            if reason != MODEL_GRANTED and reason not in MODEL_REFUSALS:
+                transcript_problems.append(f"{request_id}: {reason!r} is not a named outcome")
+            if details.get("decision") not in ("ALLOW", "DENY"):
+                transcript_problems.append(f"{request_id}: {details.get('decision')!r} is not "
+                                           f"a decision")
+            transcript.append({"request_id": request_id,
+                               "request_index": details.get("request_index"),
+                               "prompt": prompt, "decision": details.get("decision"),
+                               "reason": reason, "response": None})
+            continue
+        if request_id not in model_requests:
+            transcript_problems.append(f"{request_id}: an answer with no request before it")
+            continue
+        if request_id in model_responses:
+            transcript_problems.append(f"{request_id}: two answers for one request")
+            continue
+        model_responses[request_id] = details
+        answer = str(details.get("response", ""))
+        if details.get("response_sha256") != _sha256(answer.encode("utf-8")):
+            transcript_problems.append(f"{request_id}: the answer does not hash to its digest")
+        if details.get("output_tokens") != _token_count(answer):
+            transcript_problems.append(f"{request_id}: the output token count is not the "
+                                       f"answer's count")
+        if details.get("finish") not in MODEL_FINISH:
+            transcript_problems.append(f"{request_id}: {details.get('finish')!r} is not a "
+                                       f"finish state")
+        running_budget += int(model_requests[request_id].get("input_tokens", 0)) \
+            + int(details.get("output_tokens", 0))
+        if details.get("budget_tokens_used") != running_budget:
+            transcript_problems.append(f"{request_id}: the running token budget reads "
+                                       f"{details.get('budget_tokens_used')}, the log adds up "
+                                       f"to {running_budget}")
+        for entry in transcript:
+            if entry["request_id"] == request_id:
+                entry["response"] = answer
+                entry["finish"] = details.get("finish")
+    for position, request_id in enumerate(order, start=1):
+        request = model_requests[request_id]
+        if request.get("request_index") != position:
+            transcript_problems.append(f"{request_id}: request_index "
+                                       f"{request.get('request_index')!r} in position {position}")
+        reason = str(request.get("reason", ""))
+        if reason == MODEL_GRANTED and request_id not in model_responses:
+            transcript_problems.append(f"{request_id}: authorized with no answer recorded")
+        if reason != MODEL_GRANTED and request_id in model_responses \
+                and str(model_responses[request_id].get("finish")) != "ceiling_exceeded":
+            transcript_problems.append(f"{request_id}: refused with {reason!r} but an answer "
+                                       f"is recorded")
+    broker_decisions = {str((event.get("details") or {}).get("request_id")):
+                        (event.get("details") or {})
+                        for event in events
+                        if event.get("event_type") == "authorization_decision"}
+    for request_id, request in model_requests.items():
+        if str(request.get("reason")) in MODEL_PRE_BROKER:
+            continue
+        decision = broker_decisions.get(request_id)
+        if not decision:
+            transcript_problems.append(f"{request_id}: no broker authorization decision")
+            continue
+        if decision.get("action") != "model_complete":
+            transcript_problems.append(f"{request_id}: the broker decision is for another action")
+        if decision.get("resource") != request.get("resource"):
+            transcript_problems.append(f"{request_id}: the broker decision is for another "
+                                       f"resource")
+        if decision.get("decision") != request.get("decision"):
+            transcript_problems.append(f"{request_id}: the broker decided "
+                                       f"{decision.get('decision')!r}, the transcript says "
+                                       f"{request.get('decision')!r}")
+    if transcript_problems or transcript:
+        out.rule("model_transcript", not transcript_problems,
+                 "; ".join(transcript_problems[:5]) if transcript_problems
+                 else f"{len(transcript)} brokered model exchanges rebuilt from the log")
+        if transcript_problems:
+            out.broken("not_proven", "; ".join(transcript_problems[:5]))
+
     # -- who recorded each event, and which process emitted it (schema 2.3) -----
     # The point of the field is that the answer is checkable: an event must name the recorder
     # its source was registered by, and the pid its source was registered at. In this MVP both
     # come out as the supervisor's process, which is a finding, not a pass.
     recorder_seen = sorted({str(event.get("recorded_by")) for event in events
                             if event.get("recorded_by")})
-    if "2.3" in versions:
+    if "2.3" in versions or "2.4" in versions:
         registrations_by_source = {
             str((event.get("details") or {}).get("source")): (event.get("details") or {})
             for event in events if event.get("event_type") == "source_registration"}
@@ -698,7 +840,10 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
             recorded = event.get("recorded_by")
             registration = registrations_by_source.get(source)
             if registration is None:
-                if source != "supervisor":
+                # Two sources have no registration of their own: the supervisor, which holds
+                # the recorder, and the agent's claim, which the recorder signs as documented
+                # hearsay. Both must still name the recorder that registered the other sources.
+                if source not in ("supervisor", "agent_claim"):
                     recorder_problems.append(
                         f"event {index}: no registration for {source!r}, so its recorder cannot "
                         f"be checked")
@@ -750,6 +895,8 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     result["run_id"] = events[0].get("run_id", "") if events else ""
     result["sources"] = {source: len(rows) for source, rows in per_source.items()}
     result["schema_version_read"] = sorted(versions)
+    if transcript:
+        result["model_transcript"] = transcript
     result["recorder_identity"] = recorder_seen or ["not recorded"]
     return _apply_anchor(directory, anchor, anchor_public_key, result)
 

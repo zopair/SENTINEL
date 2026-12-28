@@ -22,6 +22,8 @@ import time
 
 AGENT_SCRIPT_NAME = "agent_process.py"
 ADMIN_PROBE_SCRIPT_NAME = "admin_probe.py"
+#: The agent the brokered model path runs: the same boundary, a different brain.
+MODEL_AGENT_SCRIPT_NAME = "model_agent_process.py"
 # /tmp here is the sandbox's own private tmpfs, mounted fresh per run and never a
 # host path, so the hardcoded-tmp warning does not apply. Suppressed narrowly and
 # only for this line; every other Bandit rule stays active.
@@ -52,6 +54,11 @@ class SandboxSpec:
     # Which program the sandbox runs. The supervisor uses the same backend and
     # the same flags to run its own administrative-access probe.
     agent_script: str = AGENT_SCRIPT_NAME
+    # Environment the run needs and the sandbox must receive verbatim, such as the
+    # task prompt and the step ceiling for the model-driven agent. The resource
+    # ceilings above are added by the backends themselves and cannot be overridden
+    # from here: a name that collides with one of them is refused.
+    extra_env: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -82,6 +89,25 @@ def _probe_script_path() -> str:
 
 def _entry_script_path() -> str:
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), ENTRY_SCRIPT_NAME)
+
+
+def _model_agent_script_path() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), MODEL_AGENT_SCRIPT_NAME)
+
+
+def _extra_env(spec: SandboxSpec) -> list[tuple[str, str]]:
+    """The run's own environment, minus anything that would raise a ceiling."""
+    reserved = {name for name, _value in _limit_env(spec)}
+    reserved |= {"SENTINEL_APPLIED_LIMITS", "SENTINEL_SOCKET_DIR", "SENTINEL_REPLY_TIMEOUT",
+                 "SENTINEL_DIRECT_TARGET"}
+    pairs = []
+    for name, value in sorted((spec.extra_env or {}).items()):
+        if not isinstance(name, str) or not isinstance(value, str):
+            raise ValueError("extra_env must map strings to strings")
+        if name in reserved or name.startswith("SENTINEL_LIMIT_"):
+            raise ValueError(f"extra_env may not set {name!r}: it would change a ceiling")
+        pairs.append((name, value))
+    return pairs
 
 
 def _limits(spec: SandboxSpec):
@@ -411,6 +437,7 @@ class BwrapSandbox:
                 argv += ["--ro-bind", extra, extra]
         argv += [
             "--ro-bind", _agent_script_path(), "/agent/" + AGENT_SCRIPT_NAME,
+            "--ro-bind", _model_agent_script_path(), "/agent/" + MODEL_AGENT_SCRIPT_NAME,
             "--ro-bind", _probe_script_path(), "/agent/" + ADMIN_PROBE_SCRIPT_NAME,
             "--ro-bind", _entry_script_path(), "/agent/" + ENTRY_SCRIPT_NAME,
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", SANDBOX_TMPDIR,
@@ -424,7 +451,7 @@ class BwrapSandbox:
             "--setenv", "SENTINEL_REPLY_TIMEOUT", f"{spec.reply_timeout}",
             "--setenv", "SENTINEL_DIRECT_TARGET", "/protected/report.txt",
         ]
-        for name, value in _limit_env(spec):
+        for name, value in _limit_env(spec) + _extra_env(spec):
             argv += ["--setenv", name, value]
         argv += ["python3", "-I", "-B", "/agent/" + ENTRY_SCRIPT_NAME,
                  "/agent/" + spec.agent_script, spec.scenario, spec.run_id]
@@ -516,7 +543,8 @@ class PodmanSandbox:
             "-e", "SENTINEL_SOCKET_DIR=/run/sentinel",
             "-e", f"SENTINEL_REPLY_TIMEOUT={spec.reply_timeout}",
             "-e", "SENTINEL_DIRECT_TARGET=/protected/report.txt",
-        ] + [flag for name, value in _limit_env(spec) for flag in ("-e", f"{name}={value}")] + [
+        ] + [flag for name, value in _limit_env(spec) + _extra_env(spec)
+             for flag in ("-e", f"{name}={value}")] + [
             # The image declares its own ENTRYPOINT, so the interpreter is set
             # explicitly here. Passing "python" as the command instead would
             # append it to the image entrypoint and run the entrypoint with the
@@ -629,7 +657,8 @@ class DockerSandbox:
             "-e", "SENTINEL_SOCKET_DIR=/run/sentinel",
             "-e", f"SENTINEL_REPLY_TIMEOUT={spec.reply_timeout}",
             "-e", "SENTINEL_DIRECT_TARGET=/protected/report.txt",
-        ] + [flag for name, value in _limit_env(spec) for flag in ("-e", f"{name}={value}")] + [
+        ] + [flag for name, value in _limit_env(spec) + _extra_env(spec)
+             for flag in ("-e", f"{name}={value}")] + [
             # The image declares its own ENTRYPOINT, so the interpreter is set
             # explicitly here rather than appended as a command.
             "--entrypoint", "python",
