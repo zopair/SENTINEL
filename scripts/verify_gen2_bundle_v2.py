@@ -84,16 +84,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bundle-dir", required=True)
     parser.add_argument("--allow-unanchored", action="store_true",
                         help="use the bundle's own published anchors (reproducibility only)")
+    parser.add_argument("--supervisor-key", help="the supervisor's public key, hex, from a source "
+                                                 "outside the bundle")
+    parser.add_argument("--policy-key", help="the policy signer's public key, hex, from a source "
+                                             "outside the bundle")
     args = parser.parse_args(argv)
 
     directory = pathlib.Path(args.bundle_dir)
     provenance = json.loads((directory / "provenance.json").read_text())
     published = provenance.get("trust_anchors") or {}
-    if not published.get("supervisor"):
-        print(json.dumps({"error": "the bundle publishes no supervisor anchor"}))
+    if args.supervisor_key:
+        # The only mode in which the keys are not the bundle's own word for who wrote it.
+        anchors = "supplied"
+        supervisor = bytes.fromhex(args.supervisor_key)
+        policy = bytes.fromhex(args.policy_key) if args.policy_key else None
+    elif args.allow_unanchored:
+        anchors = "from-bundle"
+        if not published.get("supervisor"):
+            print(json.dumps({"error": "the bundle publishes no supervisor anchor"}))
+            return 2
+        supervisor = bytes.fromhex(published["supervisor"])
+        policy = bytes.fromhex(published["policy"]) if published.get("policy") else None
+    else:
+        print(json.dumps({
+            "error": "no trust anchor supplied",
+            "detail": "pass --supervisor-key (and --policy-key) with keys from outside the bundle, "
+                      "or --allow-unanchored to verify the bundle against its own published keys, "
+                      "which proves internal consistency and nothing about authorship"}))
         return 2
-    supervisor = bytes.fromhex(published["supervisor"])
-    policy = bytes.fromhex(published["policy"]) if published.get("policy") else None
     ring = KeyRing()
     ring.add(key_id_for(supervisor), supervisor, source="supervisor")
 
@@ -110,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     root = pathlib.Path(__file__).resolve().parents[1]
     record = {
         "bundle": str(directory),
+        "anchors": anchors,
         "bundle_sha256": {"events.jsonl": _file_sha256(directory / "events.jsonl"),
                           "manifest.json": _file_sha256(directory / "manifest.json")},
         "source_tree_sha": os.environ.get("GITHUB_SHA") or _git_head(root),

@@ -109,12 +109,28 @@ def sign(message: bytes, secret: bytes) -> bytes:
     return big_r + int.to_bytes(s, 32, "little")
 
 
+_IDENTITY = (0, 1, 1, 0)
+
+
+def _is_small_order(point) -> bool:
+    """Whether a point is in the small-order subgroup, the identity included.
+
+    Eight times any point of order 1, 2, 4 or 8 is the identity. A verifier that accepts such a
+    point accepts a key nobody holds: with A = identity, R + kA = R for every k, so a signature
+    whose R is sB verifies for any message at all.
+    """
+    return _encode(_scalar_mult(8, point)) == _encode(_IDENTITY)
+
+
 def verify(message: bytes, signature: bytes, public: bytes) -> bool:
     if len(signature) != 64 or len(public) != 32:
         return False
     big_a = _decode(public)
     big_r = _decode(signature[:32])
     if big_a is None or big_r is None:
+        return False
+    if _is_small_order(big_a) or _is_small_order(big_r):
+        # RFC 8032, section 5.1.7: a small-order A or R is not a valid signature.
         return False
     s = int.from_bytes(signature[32:], "little")
     if s >= Q:
