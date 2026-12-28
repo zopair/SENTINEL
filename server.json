@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zopair/sentinel",
+  "title": "SENTINEL",
+  "description": "Run and verify SENTINEL synthetic cyber-deception experiments and evidence bundles.",
+  "version": "1.0.0-rc.1",
+  "repository": {
+    "url": "https://github.com/zopair/SENTINEL",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/zopair/sentinel-mcp:1.0.0-rc.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

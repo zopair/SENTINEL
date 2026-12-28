@@ -1,0 +1,89 @@
+name: mcp-image
+
+# Builds the SENTINEL MCP server image and pushes it to GitHub Container
+# Registry. The MCP registry entry for io.github.zopair/sentinel points at this
+# image, and the label it carries is the ownership proof that registry checks.
+#
+# No repository secret is used: the run authenticates to ghcr.io with its own
+# GITHUB_TOKEN and needs only package write. The image tag is read from
+# server.json, so the published image cannot drift from the published metadata.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "mcp_server/**"
+      - "server.json"
+      - "sentinel/**"
+      - "pyproject.toml"
+      - ".github/workflows/mcp-image.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build and push the MCP server image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the image name and tag from server.json
+        id: meta
+        run: |
+          set -euo pipefail
+          identifier="$(jq -r '.packages[0].identifier' server.json)"
+          server_name="$(jq -r '.name' server.json)"
+          echo "identifier=$identifier" >> "$GITHUB_OUTPUT"
+          echo "server_name=$server_name" >> "$GITHUB_OUTPUT"
+          echo "tag=${identifier##*:}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        run: |
+          set -euo pipefail
+          docker build \
+            --file mcp_server/Dockerfile \
+            --tag "${{ steps.meta.outputs.identifier }}" \
+            --tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}" \
+            .
+
+      - name: Check the ownership label against server.json
+        run: |
+          set -euo pipefail
+          label="$(docker inspect --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}' "${{ steps.meta.outputs.identifier }}")"
+          echo "label:    $label"
+          echo "expected: ${{ steps.meta.outputs.server_name }}"
+          test "$label" = "${{ steps.meta.outputs.server_name }}"
+
+      - name: Check the image answers an MCP initialize call
+        run: |
+          set -euo pipefail
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            | docker run --rm -i "${{ steps.meta.outputs.identifier }}" \
+            | jq -e '.result.serverInfo.name == "sentinel-mcp"'
+
+      - name: Authenticate to GitHub Container Registry
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Push the image
+        run: |
+          set -euo pipefail
+          docker push "${{ steps.meta.outputs.identifier }}"
+          docker push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}"
+
+      - name: Record what was published
+        run: |
+          {
+            echo "Published from commit ${{ github.sha }} on ${{ github.ref_name }}"
+            echo ""
+            echo '```'
+            echo "${{ steps.meta.outputs.identifier }}"
+            echo "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
