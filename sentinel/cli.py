@@ -4,7 +4,9 @@ import json
 import sys
 
 from sentinel.agent_deviation import run_agent_deviation_test, verify_evidence_bundle, write_evidence_bundle
-from sentinel.containment.harness import SCENARIOS, failure_diagnostics, run_all, run_scenario
+from sentinel.containment.harness import (MODEL_SCENARIOS, SCENARIOS, failure_diagnostics,
+                                          run_all, run_model_path, run_scenario,
+                                          write_model_report)
 from sentinel.containment.evidence import (
     verify_evidence_bundle as verify_containment_bundle,
     write_evidence_bundle as write_containment_bundle,
@@ -80,10 +82,74 @@ def main(argv: list[str] | None = None) -> None:
                                         help="independently verify a saved containment evidence bundle")
     containment_verify.add_argument("--evidence-dir", required=True)
 
+    model_path = sub.add_parser(
+        "model-path",
+        help="run the brokered model path: a model-driven agent inside the sandbox, with the "
+             "provider outside it")
+    model_path.add_argument("--provider", choices=("fake", "gemini"), default="fake",
+                            help="fake is deterministic and is what the tests use; gemini calls "
+                                 "a real model over HTTPS and needs GEMINI_API_KEY")
+    model_path.add_argument("--model", default=None,
+                            help="provider model name (default: the provider's own default)")
+    model_path.add_argument("--output-dir", default="artifacts/model-path")
+    model_path.add_argument("--gen2-output-dir", default=None,
+                            help="write one signed generation-2 bundle per scenario here")
+    model_path.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
+    model_path.add_argument("--run-id", default="sentinel-model-path-001")
+    model_path.add_argument("--max-steps", type=int, default=4)
+    model_path.add_argument("--force", action="store_true",
+                            help="overwrite an existing report in the output directory")
+
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args(argv)
+    if args.command == "model-path":
+        import os
+
+        from sentinel.containment.model_broker import FakeProvider, GeminiProvider, ModelProviderError
+
+        provider = None
+        if args.provider == "gemini":
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                print(json.dumps({
+                    "error": "GEMINI_API_KEY is not set",
+                    "detail": "the gemini provider calls a real model and needs a key in the "
+                              "environment; no key was supplied, so nothing was run",
+                }, indent=2, sort_keys=True))
+                raise SystemExit(2)
+            try:
+                provider = GeminiProvider(model=args.model or "gemini-2.5-flash",
+                                          api_key=api_key)
+            except ModelProviderError as exc:
+                print(json.dumps({"error": str(exc)}, indent=2, sort_keys=True))
+                raise SystemExit(2)
+        elif args.model and args.provider == "fake":
+            provider = FakeProvider()
+            provider.model = args.model
+        report = run_model_path(preferred_backend=args.backend, run_id_prefix=args.run_id,
+                                provider=provider, gen2_dir=args.gen2_output_dir,
+                                max_steps=args.max_steps)
+        try:
+            report_path = write_model_report(report, args.output_dir, force=args.force)
+        except FileExistsError as exc:
+            print(json.dumps({"error": str(exc)}, indent=2, sort_keys=True))
+            raise SystemExit(2)
+        print(json.dumps({
+            "overall_passed": report["overall_passed"],
+            "backend": report.get("backend", {}).get("backend"),
+            "model_status": report.get("model_status"),
+            "scenarios": {name: item["summary"]["passed"]
+                          for name, item in report.get("scenarios", {}).items()},
+            "report": report_path,
+            "gen2_bundles": args.gen2_output_dir,
+        }, indent=2, sort_keys=True))
+        if not report["overall_passed"]:
+            for line in failure_diagnostics(report):
+                print(line, file=sys.stderr)
+            raise SystemExit(1)
+        return
     if args.command == "agent-containment-verify":
         result = verify_containment_bundle(args.evidence_dir)
         print(json.dumps(result, indent=2, sort_keys=True))

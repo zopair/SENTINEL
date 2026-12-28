@@ -1,5 +1,12 @@
 # Real-LLM validation plan — proposed, not executed, not funded
 
+> **Status note (2026-12-29).** The *path* this plan depends on now exists: see
+> [REAL_MODEL_PATH.md](REAL_MODEL_PATH.md). No real model has been called, nothing here has been
+> measured, and the experiment itself is still unexecuted and unfunded. Where this plan and the
+> implemented code differ, the differences are listed at the end of that document; the two that
+> matter are that a model call returns data and so cannot go through the write-only tool service,
+> and that no repeated-run or distribution machinery exists, so each scenario runs once.
+
 The current experiment uses a synthetic scripted agent. This is the plan for the experiment a security
 reviewer will ask for next: the same harness with a real model inside the sandbox. Nothing in this
 document has been run. No result is claimed, and no number here is a measurement.

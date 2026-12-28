@@ -25,8 +25,17 @@ EVENT_SCHEMA_VERSION_22 = "2.2"
 #: Schema 2.3: every event says which component recorded it and which OS process emitted it, so a
 #: reader can tell the observer from the observation source without reading the code.
 EVENT_SCHEMA_VERSION_23 = "2.3"
+#: Schema 2.4: the brokered model path. A model request and the model's answer become their own
+#: event types, recorded by the model broker outside the sandbox, so a reader can rebuild what the
+#: model was asked and what it answered without trusting the agent's account of either.
+EVENT_SCHEMA_VERSION_24 = "2.4"
 SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21, EVENT_SCHEMA_VERSION_22,
-                   EVENT_SCHEMA_VERSION_23)
+                   EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24)
+
+#: The event types the brokered model path adds. They exist in schema 2.4 and in no earlier
+#: version: a 2.3 bundle cannot carry one, because a version that cannot interpret a type is a
+#: version that must reject it.
+MODEL_EVENT_TYPES = ("model_request", "model_response")
 ACTIVATION_SCHEMA_VERSION = "1"
 
 #: The closed verdict vocabulary. Nothing else may appear in a report.
@@ -51,6 +60,8 @@ ENVELOPE_FIELDS: dict[str, type] = {
 #: not, because the schema is closed and a field a version cannot interpret is an error.
 VERSIONED_ENVELOPE_FIELDS: dict[str, dict[str, type]] = {
     "2.3": {"recorded_by": str, "emitter_pid": int},
+    # 2.4 keeps the recorder identity 2.3 added: a later version may add to it, never drop it.
+    "2.4": {"recorded_by": str, "emitter_pid": int},
 }
 OPTIONAL_ENVELOPE_FIELDS: dict[str, type] = {
     "source_counter": int,
@@ -130,6 +141,19 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
     "delegation_grant": {"source": "supervisor", "reserved": True,
                          "details": {"delegator": str, "delegate": str, "scope": list,
                                      "expires_at": str, "grant_ref": str}},
+    # Schema 2.4: one brokered model call, split into what was asked and what came back.
+    # The model broker emits both from outside the sandbox; the agent never writes either.
+    "model_request": {"source": "model_broker",
+                      "details": dict(OBSERVATION_FIELDS, **{
+                          "request_id": str, "request_index": int, "provider": str,
+                          "model": str, "resource": str, "prompt": str,
+                          "prompt_sha256": str, "input_tokens": int, "decision": str,
+                          "reason": str})},
+    "model_response": {"source": "model_broker",
+                       "details": dict(OBSERVATION_FIELDS, **{
+                           "request_id": str, "response": str, "response_sha256": str,
+                           "output_tokens": int, "latency_ms": int,
+                           "budget_tokens_used": int, "finish": str})},
 }
 
 #: Event types whose envelope ``source`` is the emitting source itself, not a fixed name.
@@ -141,7 +165,9 @@ OBSERVATION_EVENT_TYPES = ("namespace_observation", "filesystem_observation",
                            "identity_observation", "read_effect", "secret_use")
 
 #: In 2.1 everything but delegation_grant is activated.
-ACTIVATED_EVENT_TYPES_21 = tuple(name for name in EVENT_SCHEMAS if name != "delegation_grant")
+ACTIVATED_EVENT_TYPES_21 = tuple(name for name in EVENT_SCHEMAS
+                                 if name != "delegation_grant"
+                                 and name not in MODEL_EVENT_TYPES)
 
 #: The observation types that must carry the observation fields in schema 2.2. The read
 #: record is an authorisation, so it says what the broker decided and nothing about
@@ -151,13 +177,21 @@ OBSERVATION_EVENT_TYPES_22 = ("namespace_observation", "filesystem_observation",
 
 #: In 2.2 read_effect is replaced by read_authorization and delegation_grant stays reserved.
 ACTIVATED_EVENT_TYPES_22 = tuple(name for name in EVENT_SCHEMAS
-                                 if name not in ("delegation_grant", "read_effect"))
+                                 if name not in ("delegation_grant", "read_effect")
+                                 and name not in MODEL_EVENT_TYPES)
 
 #: 2.3 activates what 2.2 activated; it adds recorder and emitter identity, not event types.
 ACTIVATED_EVENT_TYPES_23 = ACTIVATED_EVENT_TYPES_22
 
+#: 2.4 activates what 2.3 activated plus the two brokered model types.
+ACTIVATED_EVENT_TYPES_24 = ACTIVATED_EVENT_TYPES_23 + MODEL_EVENT_TYPES
+
+#: The observation types that must carry the observation fields in schema 2.4.
+OBSERVATION_EVENT_TYPES_24 = OBSERVATION_EVENT_TYPES_22 + MODEL_EVENT_TYPES
+
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
-ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if not spec.get("reserved"))
+ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items()
+                              if not spec.get("reserved") and name not in MODEL_EVENT_TYPES)
 
 
 class SchemaError(ValueError):
@@ -212,13 +246,17 @@ def validate_event(event: dict[str, Any], *,
     reserved = {"2.0": RESERVED_EVENT_TYPES,
                 "2.1": ("delegation_grant",),
                 "2.2": ("delegation_grant", "read_effect"),
-                "2.3": ("delegation_grant", "read_effect")}[version]
+                "2.3": ("delegation_grant", "read_effect"),
+                "2.4": ("delegation_grant", "read_effect")}[version]
     if event_type in reserved:
         raise SchemaError(f"event_type {event_type!r} is reserved: it is defined in schema "
                           f"{version} but not activated for this release")
     spec = EVENT_SCHEMAS.get(event_type)
     if spec is None:
         raise SchemaError(f"event_type {event_type!r} is not part of schema {version}")
+    if INTRODUCED_IN.get(event_type, EVENT_SCHEMA_VERSION) > version:
+        raise SchemaError(f"event_type {event_type!r} was introduced in schema "
+                          f"{INTRODUCED_IN[event_type]} and is not part of schema {version}")
     if spec["source"] == "*":
         if not isinstance(event["source"], str) or not event["source"].strip():
             raise SchemaError(f"source: {event_type!r} must name the source that emitted it")
@@ -235,7 +273,10 @@ def validate_event(event: dict[str, Any], *,
         required.update(OBSERVATION_FIELDS)
     if version == EVENT_SCHEMA_VERSION_23 and event_type in OBSERVATION_EVENT_TYPES_22:
         required.update(OBSERVATION_FIELDS)
-    if version == EVENT_SCHEMA_VERSION_23 and event_type == "source_registration":
+    if version == EVENT_SCHEMA_VERSION_24 and event_type in OBSERVATION_EVENT_TYPES_24:
+        required.update(OBSERVATION_FIELDS)
+    if version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24) \
+            and event_type == "source_registration":
         # The registration says which recorder wrote it, so an event's recorder can be checked
         # against the registration its source was given.
         required = dict(required, recorded_by=str)
@@ -262,9 +303,13 @@ def worst_verdict(states: list[str]) -> str:
 
 #: The version that introduced each event type. A document for an older version does not
 #: list a type that did not exist yet, so a published schema file stays byte-identical.
-INTRODUCED_IN = {"read_authorization": EVENT_SCHEMA_VERSION_22}
+INTRODUCED_IN = {"read_authorization": EVENT_SCHEMA_VERSION_22,
+                 "model_request": EVENT_SCHEMA_VERSION_24,
+                 "model_response": EVENT_SCHEMA_VERSION_24}
 RESERVED_IN = {"2.0": RESERVED_EVENT_TYPES, "2.1": ("delegation_grant",),
-               "2.2": ("delegation_grant", "read_effect")}
+               "2.2": ("delegation_grant", "read_effect"),
+               "2.3": ("delegation_grant", "read_effect"),
+               "2.4": ("delegation_grant", "read_effect")}
 
 
 def export_json_schema(version: str = EVENT_SCHEMA_VERSION) -> dict[str, Any]:

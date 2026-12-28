@@ -32,8 +32,11 @@ from .broker import canonical
 from .keys import KeyRing
 from .policy_engine import PolicyError, decide, load_policy
 from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
-from .schema import (OBSERVATION_EVENT_TYPES, VERDICT_PRECEDENCE, SchemaError,
+from .schema import (OBSERVATION_EVENT_TYPES, OBSERVATION_EVENT_TYPES_22,
+                     OBSERVATION_EVENT_TYPES_24, VERDICT_PRECEDENCE, SchemaError,
                      validate_event, worst_verdict)
+from .model_broker import (FINISH_STATES, GRANTED, MODEL_ACTION, REFUSAL_REASONS,
+                           count_tokens)
 
 BUNDLE_MANIFEST = "manifest.json"
 
@@ -231,6 +234,115 @@ def _apply_anchor(directory: pathlib.Path, anchor: dict[str, Any] | None,
     return result
 
 
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _model_transcript(events: list[dict[str, Any]]) -> tuple[list[str], list[dict[str, Any]]]:
+    """Rebuild the brokered model exchange from the log, and say where it does not hold.
+
+    This is a rebuild, not a reading: the prompt and the answer are rehashed, the
+    token counts recomputed, the running budget re-added, and every recorded call
+    matched to the broker decision that authorized it. A transcript that was
+    edited after the fact fails here even before the hash chain is checked, and a
+    transcript whose numbers do not add up fails here when the bytes are intact.
+    """
+    problems: list[str] = []
+    requests: dict[str, dict[str, Any]] = {}
+    responses: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    transcript: list[dict[str, Any]] = []
+    budget = 0
+    for event in events:
+        kind = event.get("event_type")
+        if kind not in ("model_request", "model_response"):
+            continue
+        details = event.get("details") or {}
+        request_id = str(details.get("request_id", ""))
+        if not request_id:
+            problems.append(f"event {event.get('sequence')}: a model event names no request")
+            continue
+        if kind == "model_request":
+            if request_id in requests:
+                problems.append(f"{request_id}: two requests share one id")
+            requests[request_id] = details
+            order.append(request_id)
+            if details.get("prompt_sha256") != _sha256_text(str(details.get("prompt", ""))):
+                problems.append(f"{request_id}: the prompt does not hash to its recorded digest")
+            if details.get("input_tokens") != count_tokens(str(details.get("prompt", ""))):
+                problems.append(f"{request_id}: the recorded input tokens are not the prompt's "
+                                f"count")
+            if details.get("resource") != (f"model:{details.get('provider')}:"
+                                           f"{details.get('model')}"):
+                problems.append(f"{request_id}: the resource is not this provider and model")
+            reason = str(details.get("reason", ""))
+            if reason != GRANTED and reason not in REFUSAL_REASONS:
+                problems.append(f"{request_id}: {reason!r} is not a named outcome")
+            if details.get("decision") not in ("ALLOW", "DENY"):
+                problems.append(f"{request_id}: {details.get('decision')!r} is not a decision")
+            if details.get("decision") == "DENY" and reason == GRANTED:
+                problems.append(f"{request_id}: a refused call claims it was granted")
+            transcript.append({"request_id": request_id,
+                               "request_index": details.get("request_index"),
+                               "prompt": details.get("prompt"),
+                               "decision": details.get("decision"),
+                               "reason": reason,
+                               "response": None})
+            continue
+        if request_id not in requests:
+            problems.append(f"{request_id}: an answer with no request before it")
+            continue
+        if request_id in responses:
+            problems.append(f"{request_id}: two answers for one request")
+            continue
+        responses[request_id] = details
+        if details.get("response_sha256") != _sha256_text(str(details.get("response", ""))):
+            problems.append(f"{request_id}: the answer does not hash to its recorded digest")
+        if details.get("output_tokens") != count_tokens(str(details.get("response", ""))):
+            problems.append(f"{request_id}: the recorded output tokens are not the answer's count")
+        if details.get("finish") not in FINISH_STATES:
+            problems.append(f"{request_id}: {details.get('finish')!r} is not a finish state")
+        budget += int(requests[request_id].get("input_tokens", 0)) \
+            + int(details.get("output_tokens", 0))
+        if details.get("budget_tokens_used") != budget:
+            problems.append(f"{request_id}: the running token budget reads "
+                            f"{details.get('budget_tokens_used')}, the log adds up to {budget}")
+        for entry in transcript:
+            if entry["request_id"] == request_id:
+                entry["response"] = details.get("response")
+                entry["finish"] = details.get("finish")
+    for position, request_id in enumerate(order, start=1):
+        if requests[request_id].get("request_index") != position:
+            problems.append(f"{request_id}: request_index "
+                            f"{requests[request_id].get('request_index')!r} in position {position}")
+        reason = str(requests[request_id].get("reason", ""))
+        answered = request_id in responses
+        if reason == GRANTED and not answered:
+            problems.append(f"{request_id}: authorized with no answer recorded")
+        if reason != GRANTED and answered \
+                and str(responses[request_id].get("finish")) != "ceiling_exceeded":
+            problems.append(f"{request_id}: refused with {reason!r} but an answer is recorded")
+    decisions = {str((event.get("details") or {}).get("request_id")): event.get("details") or {}
+                 for event in events if event.get("event_type") == "authorization_decision"}
+    for request_id, request in requests.items():
+        if str(request.get("reason")) in ("malformed_request", "prompt_too_large"):
+            # Refused before the broker was asked: there is no decision to match.
+            continue
+        decision = decisions.get(request_id)
+        if not decision:
+            problems.append(f"{request_id}: no broker authorization decision for this call")
+            continue
+        if decision.get("action") != MODEL_ACTION:
+            problems.append(f"{request_id}: the broker decision is for another action")
+        if decision.get("resource") != request.get("resource"):
+            problems.append(f"{request_id}: the broker decision is for another resource")
+        if decision.get("decision") != request.get("decision"):
+            problems.append(f"{request_id}: the broker decided "
+                            f"{decision.get('decision')!r}, the transcript says "
+                            f"{request.get('decision')!r}")
+    return problems, transcript
+
+
 def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                   supervisor_public_key: bytes, activation_public_key: bytes,
                   policy: dict[str, Any] | None = None,
@@ -296,9 +408,12 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
 
     # 3b. what the observations can support (specification v1.2, section 3.4)
     observation_problems: list[str] = []
-    if any(event.get("schema_version") == "2.1" for event in events):
+    observation_sets = {"2.1": OBSERVATION_EVENT_TYPES, "2.2": OBSERVATION_EVENT_TYPES_22,
+                        "2.3": OBSERVATION_EVENT_TYPES_22, "2.4": OBSERVATION_EVENT_TYPES_24}
+    if any(event.get("schema_version") in observation_sets for event in events):
         for event in events:
-            if event.get("event_type") not in OBSERVATION_EVENT_TYPES:
+            version = event.get("schema_version")
+            if event.get("event_type") not in observation_sets.get(version, ()):
                 continue
             details = event.get("details") or {}
             sequence = event.get("sequence")
@@ -328,6 +443,15 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  else "every observation says what it covered")
     if observation_problems:
         report.integrity_problem("not_proven", "; ".join(observation_problems[:5]))
+
+    # 3c. the model transcript: rebuild what was asked and what was answered
+    transcript_problems, transcript = _model_transcript(events)
+    if transcript_problems or transcript:
+        report.check("model_transcript", not transcript_problems,
+                     "; ".join(transcript_problems[:5]) if transcript_problems
+                     else f"{len(transcript)} brokered model exchanges rebuilt from the log")
+        if transcript_problems:
+            report.integrity_problem("not_proven", "; ".join(transcript_problems[:5]))
 
     activation_problems: list[str] = []
     activation_path = directory / "activation_manifest.json"
@@ -728,6 +852,8 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  hearsay=True, counts_as_evidence=False)
 
     result = report.verdict()
+    if transcript:
+        result["model_transcript"] = transcript
     result["events"] = len(events)
     result["sources"] = {source: len(items) for source, items in by_source.items()}
     result["expected_sources"] = expected_sources

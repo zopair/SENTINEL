@@ -22,11 +22,14 @@ resolve.
 | Document | Audience | Purpose |
 |---|---|---|
 | [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
+| [REAL_MODEL_PATH.md](REAL_MODEL_PATH.md) | reviewer, security engineer | The brokered model path: the provider outside the sandbox, the enforced ceilings, the recorded transcript, how to run it, and what it does not prove |
+| [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The plan for a real-model experiment, what it would count as a result, and where the implemented path departs from it |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
 | [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
 | [PHASE_B_REPORT.md](PHASE_B_REPORT.md) | reviewer | Phase B: the frozen specification, the independent verifier, differential and mutation results, limitations and the verdict |
 | [EVIDENCE_SCHEMA_2_2.md](EVIDENCE_SCHEMA_2_2.md) | engineer, reviewer | Schema 2.2: the read record typed as an authorisation, why the effect-typed record is retired, what "not observed" means, and what the verifier answers per version |
+| [EVIDENCE_SCHEMA_2_4.md](EVIDENCE_SCHEMA_2_4.md) | engineer, reviewer | Schema 2.4: the two brokered model event types, the closed refusal vocabulary, the `model_transcript` rebuild rule, and what a verified transcript does and does not prove |
 | [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
 | [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
 | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |

@@ -1,6 +1,6 @@
 {
-  "current": "specs/EVIDENCE_SPEC_v1.2.md",
-  "current_sha256": "f6e6a32bf859b8bcc94a6bcc856a89e0001f1880f3829ed725cf576b1c43279d",
+  "current": "specs/EVIDENCE_SPEC_v1.4.md",
+  "current_sha256": "0cb4b9f9354ae41645786cee5674e86648f83ba093a118d1fba087f0782946d2",
   "history": [
     {
       "path": "specs/EVIDENCE_SPEC_v1.0.md",
@@ -18,6 +18,12 @@
       "path": "specs/EVIDENCE_SPEC_v1.2.md",
       "sha256": "f6e6a32bf859b8bcc94a6bcc856a89e0001f1880f3829ed725cf576b1c43279d",
       "version": "1.2"
+    },
+    {
+      "change": "section 14: the brokered model transcript; schema 2.4 adds model_request and model_response, a closed refusal vocabulary, and the model_transcript rebuild rule",
+      "path": "specs/EVIDENCE_SPEC_v1.4.md",
+      "sha256": "0cb4b9f9354ae41645786cee5674e86648f83ba093a118d1fba087f0782946d2",
+      "version": "1.4"
     }
   ],
   "schema": "schemas/events-v2.json",
@@ -30,7 +36,11 @@
     "2.1": {
       "path": "schemas/events-v2.1.json",
       "sha256": "0f69e838372472a5326a00fde68ed4ca93f2261777f20b54f9e9a3aa6e16a869"
+    },
+    "2.4": {
+      "path": "schemas/events-v2.4.json",
+      "sha256": "8c55ce25cb73efd9f129889ab7cdd809c8e7c08bda9b6526febed290baa02bf6"
     }
   },
-  "version": "1.2"
+  "version": "1.4"
 }

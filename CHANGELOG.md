@@ -10,6 +10,33 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### The brokered model path (schema 2.4)
+- A model can now drive the agent inside the sandbox without the sandbox reaching the network.
+  The provider runs in the supervising process; the agent's only route to it is a socket held by
+  the supervisor, and every call is authorized by the same broker that authorizes effects.
+- `sentinel/containment/model_broker.py`: one provider interface, a deterministic fake provider
+  (used by every test and by the default run) and a Gemini `generateContent` provider built on the
+  standard library, so no runtime dependency is added. The Gemini provider is never constructed
+  without a key and never called by a test.
+- Ceilings that are enforced and counted rather than documented: requests per run, input tokens,
+  output tokens, wall clock and a hard token budget. Every refusal is a named reason, and a
+  stopping ceiling stops the run.
+- `sentinel/containment/model_agent_process.py`: the model-driven agent, which asks the model for
+  one action at a time, then asks the broker for authorization exactly as the scripted agent does.
+- Schema 2.4 adds `model_request` and `model_response`, emitted by a new source `model_broker` with
+  its own key, so the exchange is rebuilt from the signed log instead of the agent's account. Both
+  verifiers apply a new `model_transcript` rule: prompts and answers are rehashed, token counts
+  recomputed, the running budget re-added, and every call matched to the broker decision that
+  authorized it. A transcript edited after the fact fails the chain, a rehashed one fails the
+  signature, and one whose numbers do not add up fails the rebuild.
+- `python -m sentinel.cli model-path` runs two scenarios, each into its own signed bundle:
+  a normal run whose model-chosen write is observed by the supervisor, and a run that stops at a
+  token budget with the refusal recorded by name.
+- No real model was called. `docs/REAL_MODEL_PATH.md` states what the path proves, what it does
+  not, and where the earlier validation plan and the implemented code differ.
+- `tests/test_model_broker.py` and `tests/test_model_path.py` cover the providers, every ceiling,
+  the socket, the sandbox run, the no-network property, the rebuild rule and three tamper cases.
+
 ### MCP server and registry entry
 - A stdio Model Context Protocol server in `mcp_server/` that runs the project's own entry
   points (`run`, `compare`, `profiles`, `labyrinth`, `agent-verify`,

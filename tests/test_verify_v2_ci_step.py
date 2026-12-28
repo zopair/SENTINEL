@@ -62,7 +62,16 @@ def test_a_two_point_one_bundle_must_name_the_gap():
 
 def test_an_unknown_schema_version_is_refused():
     with pytest.raises(SystemExit):
-        expected_verdict("2.3")
+        expected_verdict("9.9")
+
+
+def test_every_known_schema_version_has_a_pass_condition():
+    """The set of versions the step accepts is the set the verifier reads, nothing wider."""
+    from verifier_v2.verify import SCHEMA_VERSIONS
+
+    for version in SCHEMA_VERSIONS:
+        assert expected_verdict(version) in ("proven", "not_proven")
+    assert expected_verdict("2.4") == "proven"
 
 
 def test_the_step_passes_on_a_real_published_two_point_one_bundle():

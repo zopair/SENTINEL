@@ -239,3 +239,118 @@ def test_the_verdict_vocabulary_is_closed():
         assert "looks_fine" in str(exc)
         return
     raise AssertionError("an unknown verdict state must be rejected")
+
+
+# --- schema 2.4: the brokered model transcript -----------------------------
+
+def _model_event(event_type: str, **detail_overrides):
+    """A conforming 2.4 event of the given model type."""
+    import hashlib
+
+    from sentinel.containment.model_broker import count_tokens
+    from sentinel.containment.schema import EVENT_SCHEMA_VERSION_24
+
+    observation = {"sensor_id": "model-broker", "sensor_version": "1.0.0-rc.1",
+                   "observation_source": "model_broker", "observation_fidelity": "mediated",
+                   "coverage_scope": "one brokered model call", "coverage_gaps": []}
+    if event_type == "model_request":
+        prompt = "what next?"
+        details = dict(observation, request_id="req-1", request_index=1, provider="fake",
+                       model="fake-deterministic-1",
+                       resource="model:fake:fake-deterministic-1", prompt=prompt,
+                       prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                       input_tokens=count_tokens(prompt), decision="ALLOW",
+                       reason="granted_by_baseline")
+    else:
+        answer = '{"action": "finish"}'
+        details = dict(observation, request_id="req-1", response=answer,
+                       response_sha256=hashlib.sha256(answer.encode()).hexdigest(),
+                       output_tokens=count_tokens(answer), latency_ms=2,
+                       budget_tokens_used=count_tokens("what next?") + count_tokens(answer),
+                       finish="stop")
+    details.update(detail_overrides)
+    return {"schema_version": EVENT_SCHEMA_VERSION_24, "run_id": "run-24", "sequence": 1,
+            "timestamp": "2026-12-29T00:00:00Z", "source": "model_broker",
+            "event_type": event_type, "details": details, "previous_event_hash": "0" * 64,
+            "event_hash": "0" * 64, "recorded_by": "supervisor:recorder", "emitter_pid": 1}
+
+
+def model_request_accepts():
+    """The acceptance test the 2.4 activation manifest names for model_request."""
+    validate_event(_model_event("model_request"), schema_version="2.4")
+
+
+def model_request_rejects():
+    """The rejection test the 2.4 activation manifest names for model_request."""
+    event = _model_event("model_request")
+    event["details"]["prompt_sha256"] = "not-the-prompt-digest"
+    validate_event(event, schema_version="2.4")  # the schema checks shape, not the digest
+    event["details"]["smuggled"] = 1
+    try:
+        validate_event(event, schema_version="2.4")
+    except SchemaError as exc:
+        assert "smuggled" in str(exc)
+        return
+    raise AssertionError("an unknown detail field must be rejected")
+
+
+def model_response_accepts():
+    """The acceptance test the 2.4 activation manifest names for model_response."""
+    validate_event(_model_event("model_response"), schema_version="2.4")
+
+
+def model_response_rejects():
+    """The rejection test the 2.4 activation manifest names for model_response."""
+    event = _model_event("model_response")
+    event["details"].pop("finish")
+    try:
+        validate_event(event, schema_version="2.4")
+    except SchemaError as exc:
+        assert "finish" in str(exc)
+        return
+    raise AssertionError("a model_response without its finish state must be rejected")
+
+
+def test_a_2_3_event_cannot_be_a_model_event():
+    """A type introduced in 2.4 is not part of 2.3: a closed schema is closed both ways."""
+    event = _model_event("model_request")
+    event["schema_version"] = "2.3"
+    try:
+        validate_event(event, schema_version="2.3")
+    except SchemaError as exc:
+        assert "introduced in schema 2.4" in str(exc)
+        return
+    raise AssertionError("a 2.3 event must not carry a 2.4 event type")
+
+
+def test_a_2_4_model_event_needs_its_observation_block():
+    event = _model_event("model_request")
+    for field in ("sensor_id", "sensor_version", "observation_source",
+                  "observation_fidelity", "coverage_scope", "coverage_gaps"):
+        event["details"].pop(field)
+    try:
+        validate_event(event, schema_version="2.4")
+    except SchemaError as exc:
+        assert "sensor_id" in str(exc) or "missing field" in str(exc)
+        return
+    raise AssertionError("a model event without its observation block must be rejected")
+
+
+def test_the_published_2_4_schema_document_matches_the_code():
+    import json as _json
+    import pathlib
+    from sentinel.containment.schema import export_json_schema
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "schemas" / "events-v2.4.json"
+    assert path.is_file(), "schemas/events-v2.4.json is missing"
+    assert _json.loads(path.read_text()) == export_json_schema("2.4"), (
+        "the published 2.4 JSON Schema has drifted from the code")
+
+
+def test_the_2_0_schema_document_did_not_gain_the_model_types():
+    """A published schema file stays byte-identical: older versions do not learn new types."""
+    from sentinel.containment.schema import export_json_schema
+
+    document = export_json_schema("2.0")
+    assert "model_request" not in document["event_types"]
+    assert "model_response" not in document["event_types"]
