@@ -174,11 +174,19 @@ BROKER_SIGNING_ID = "broker:token-signing-key"
 
 
 def _sensor_version() -> str:
+    """The version of the code that produced an observation.
+
+    It is read from the package when the package is installed, and otherwise from the
+    module's own declaration. It never falls back to a placeholder: "unknown" is not a
+    version, and a bundle that carries it cannot say which code produced its events. Three
+    of the four published 2.1 bundles carry that string; see docs/audit/SENSOR_VERSION_B03.md.
+    """
     try:
         from importlib.metadata import version
         return version("sentinel-deception-lab")
     except Exception:  # pragma: no cover - only when the package is not installed
-        return "unknown"
+        from sentinel import __version__
+        return __version__
 
 
 def _observation(*, sensor_id: str, source: str, fidelity: str, scope: str,

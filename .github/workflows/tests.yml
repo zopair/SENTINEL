@@ -59,6 +59,8 @@ jobs:
         run: |
           python scripts/validate_history.py docs/history
           pytest tests/test_history_records.py tests/test_documentation.py -v --no-header
+      - name: Show the sensor-version resolution for the published bundles
+        run: pytest tests/test_sensor_version.py -v --no-header -o addopts=""
       - name: Reproducibility check (published 30-seed comparison)
         run: python scripts/check_reproducibility.py
       - name: Static security analysis (Bandit)
