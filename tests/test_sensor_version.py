@@ -163,3 +163,8 @@ def test_the_gap_does_not_change_a_published_verdict():
             path.name, report["integrity"], expected["integrity_v2"])
         assert report["completeness"] == expected["completeness_v2"], (
             path.name, report["completeness"], expected["completeness_v2"])
+        assert report["claim_sufficiency"] == expected["claim_sufficiency_v2"], (
+            path.name, report["claim_sufficiency"], expected["claim_sufficiency_v2"])
+        # B-04 separated the fields by the owner's decision: integrity is the bytes, and it was
+        # not_proven before that only because the claim finding was written into it.
+        assert expected["states_before_b04"]["integrity_v2"] == "not_proven"

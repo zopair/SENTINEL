@@ -135,7 +135,7 @@ def test_an_agent_reported_claim_is_never_independent_evidence(tmp_path):
     ])
     report = _verify(directory, bundle)
     assert report["verdict"] == "not_proven", report
-    assert any("agent_reported" in problem for problem in report["integrity_problems"]), report
+    assert any("agent_reported" in problem for problem in report["claim_sufficiency_problems"]), report
 
 
 def test_a_read_outside_the_coverage_scope_does_not_prove_the_read(tmp_path):
@@ -144,7 +144,7 @@ def test_a_read_outside_the_coverage_scope_does_not_prove_the_read(tmp_path):
                      coverage_scope="synthetic:dataset:finance-demo")])
     report = _verify(directory, bundle)
     assert report["verdict"] == "not_proven", report
-    assert any("coverage" in problem for problem in report["integrity_problems"]), report
+    assert any("coverage" in problem for problem in report["claim_sufficiency_problems"]), report
 
 
 def test_an_observation_with_a_gap_covering_the_resource_cannot_support_the_claim(tmp_path):
@@ -201,4 +201,4 @@ def test_coverage_insufficiency_blocks_the_verdict_in_both_verifiers(tmp_path):
         first = _verify_first(directory, bundle)
         assert second["verdict"] != "proven", (name, second["verdict"], second["integrity_problems"])
         assert first["verdict"] != "proven", (name, first["verdict"], first["integrity_problems"])
-        assert any("coverage" in problem for problem in second["integrity_problems"]), second
+        assert any("coverage" in problem for problem in second["claim_sufficiency_problems"]), second

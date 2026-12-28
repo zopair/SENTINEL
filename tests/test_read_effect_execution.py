@@ -53,10 +53,10 @@ def test_a_read_the_executor_refused_does_not_verify_as_a_read(tmp_path):
     report = _verify(directory, bundle)
     assert report["verdict"] != "proven", report
     assert any("records whether it executed" in problem
-               for problem in report["integrity_problems"]), report
+               for problem in report["claim_sufficiency_problems"]), report
     # An unobserved execution is not proof that the read did not happen.
     assert not any("did not happen" in problem or "did not perform" in problem
-                   for problem in report["integrity_problems"]), report
+                   for problem in report["claim_sufficiency_problems"]), report
 
 
 def test_a_read_the_executor_performed_stays_proven(tmp_path):

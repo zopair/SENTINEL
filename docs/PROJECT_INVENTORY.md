@@ -121,7 +121,7 @@ The expected-failure Docker configuration is intentionally not reported as a ful
 |---|---|---|
 | 0 — Research engine | Synthetic graph, six policies, reproducible 30-seed comparison | [Results](RESULTS.md) |
 | 1 — Agent deviation proof | Synthetic agent-deviation harness and first evidence bundle | [PR #7](https://github.com/zopair/SENTINEL/pull/7) |
-| 2 — Process containment | Separate agent process, external broker, supervisor and verifier | [PR #8](https://github.com/zopair/SENTINEL/pull/8) |
+| 2 — Process containment | Separate agent process; broker and tool service inside the supervisor's process; verifier | [PR #8](https://github.com/zopair/SENTINEL/pull/8) |
 | 3 — Verification hardening | Rebuild-from-events verifier, negative control, tamper tests | [PR #9](https://github.com/zopair/SENTINEL/pull/9) |
 | 4 — Backend expansion | Bubblewrap, Podman, Docker no-remap and Docker userns-remap | [PR #10](https://github.com/zopair/SENTINEL/pull/10) |
 | 5 — Acceptance audit | Conditional acceptance and remediation findings | [History Book](HISTORY_BOOK.md#phase-5--final-acceptance-audit) |

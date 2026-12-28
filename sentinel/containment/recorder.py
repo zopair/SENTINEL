@@ -25,14 +25,19 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import pathlib
 from typing import Any
 
 from . import crypto
 from .broker import canonical
 from .keys import key_id_for
+#: Who wrote the event into the bundle. In this MVP it is always the supervisor's recorder, and
+#: the point of recording it per event is that the claim is checkable instead of inferred.
+RECORDER_IDENTITY = "supervisor:recorder"
+
 from .schema import (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21,
-                     EVENT_SCHEMA_VERSION_22, OBSERVATION_EVENT_TYPES,
+                     EVENT_SCHEMA_VERSION_22, EVENT_SCHEMA_VERSION_23, OBSERVATION_EVENT_TYPES,
                      OBSERVATION_EVENT_TYPES_22, SchemaError, validate_event)
 
 GENESIS_HASH = "0" * 64
@@ -132,6 +137,11 @@ class EvidenceRecorder:
             "source_counter": counter,
             "key_id": key_id,
         }
+        if self.schema_version == EVENT_SCHEMA_VERSION_23:
+            # Who recorded it and which process emitted it, per event, so the verifier can tell
+            # the observer from the observation source without reading this file.
+            body["recorded_by"] = RECORDER_IDENTITY
+            body["emitter_pid"] = os.getpid()
         validate_event({**body, "event_hash": GENESIS_HASH}, schema_version=self.schema_version)
         event_hash = _sha256(canonical(body))
         event = dict(body)
@@ -163,6 +173,8 @@ class EvidenceRecorder:
             "key_id": key_id,
             "registered_by": SUPERVISOR,
         }
+        if self.schema_version == EVENT_SCHEMA_VERSION_23:
+            details["recorded_by"] = RECORDER_IDENTITY
         self._registrations[source] = dict(details)
         self._emit_supervisor("source_registration", details)
         return key_id
@@ -207,7 +219,9 @@ class EvidenceRecorder:
         time, so the recorder cannot write a bundle it cannot justify.
         """
         observation_types = (OBSERVATION_EVENT_TYPES if self.schema_version == EVENT_SCHEMA_VERSION_21
-                             else OBSERVATION_EVENT_TYPES_22 if self.schema_version == EVENT_SCHEMA_VERSION_22
+                             else OBSERVATION_EVENT_TYPES_22
+                             if self.schema_version in (EVENT_SCHEMA_VERSION_22,
+                                                        EVENT_SCHEMA_VERSION_23)
                              else ())
         if event_type in observation_types:
             if not observation:

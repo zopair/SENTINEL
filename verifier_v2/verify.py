@@ -11,10 +11,10 @@ import json
 import pathlib
 import re
 
-from . import ed25519
+from . import ed25519, properties
 from .canonical import CanonicalError, encode
 
-SCHEMA_VERSIONS = ("2.0", "2.1", "2.2")
+SCHEMA_VERSIONS = ("2.0", "2.1", "2.2", "2.3")
 OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
                      "identity_observation", "read_effect", "read_authorization",
                      "secret_use"}
@@ -25,6 +25,9 @@ TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
 ENVELOPE = {"schema_version", "run_id", "sequence", "timestamp", "source", "event_type",
             "details", "previous_event_hash", "event_hash", "source_counter", "key_id",
             "signature"}
+#: Envelope fields a version adds. A 2.3 event carries who recorded it and which process emitted
+#: it; a 2.2 event cannot, because the schema is closed.
+VERSIONED_ENVELOPE = {"2.3": {"recorded_by", "emitter_pid"}}
 ZERO = "0" * 64
 PRECEDENCE = {"unverified": 4, "not_proven": 3, "unanchored": 2, "not_tested": 1, "proven": 0}
 
@@ -69,7 +72,8 @@ TYPES: dict[str, tuple[str, dict[str, type]]] = {
                                   "reason": str}),
 }
 #: What each schema version reserves. 2.1 activates the two observation types.
-RESERVED = {"2.0": {"read_effect", "secret_use", "delegation_grant"},
+RESERVED = {"2.3": {"read_effect", "delegation_grant"},
+            "2.0": {"read_effect", "secret_use", "delegation_grant"},
             "2.1": {"delegation_grant"},
             # 2.2 types a read as an authorisation, so the effect-typed record is retired.
             "2.2": {"delegation_grant", "read_effect"}}
@@ -96,6 +100,10 @@ class Result:
     def __init__(self) -> None:
         self.checks: list[dict] = []
         self.integrity: list[str] = []
+        #: Whether the observations support the claim. Separate from integrity on purpose:
+        #: intact bytes with insufficient observations is not corruption, and a reader of a
+        #: field named integrity must not be told that the bytes failed when they did not.
+        self.claim: list[str] = []
         self.completeness: list[str] = []
 
     def rule(self, name: str, ok: bool, detail: str = "") -> bool:
@@ -104,6 +112,9 @@ class Result:
 
     def broken(self, kind: str, detail: str) -> None:
         self.integrity.append(f"{kind}: {detail}")
+
+    def insufficient(self, detail: str) -> None:
+        self.claim.append(detail)
 
     def incomplete(self, detail: str) -> None:
         self.completeness.append(detail)
@@ -115,11 +126,53 @@ class Result:
             integrity = "not_proven"
         else:
             integrity = "proven"
+        sufficiency = "not_proven" if self.claim else "proven"
         completeness = "not_proven" if self.completeness else "proven"
-        return {"integrity": integrity, "completeness": completeness,
-                "verdict": max([integrity, completeness], key=lambda s: PRECEDENCE[s]),
+        return {"report_version": 2,
+                "integrity": integrity, "claim_sufficiency": sufficiency,
+                "completeness": completeness,
+                "verdict": max([integrity, sufficiency, completeness],
+                               key=lambda s: PRECEDENCE[s]),
                 "checks": self.checks, "integrity_problems": self.integrity,
+                "claim_sufficiency_problems": self.claim,
                 "completeness_problems": self.completeness}
+
+
+def source_independence(registrations: list[dict], *, supervisor_pid: int | None) -> dict:
+    """Whether a bundle shows its sources running outside the supervisor's process.
+
+    Nothing in a bundle the supervisor wrote can establish this. The registration events are
+    signed by the supervisor, the source keys are generated in its process and handed to its
+    recorder, and the pid is a number it wrote down. So the answer is `not_proven` with the
+    requirement that is missing, and it is never read as an attestation. A distinct pid, a
+    distinct key or a distinct exe_sha256 does not change that: those are claims by the same
+    party that would have to be independent.
+    """
+    sources: dict[str, dict] = {}
+    reasons: list[str] = []
+    if not registrations:
+        reasons.append("no source registered, so nothing is shown about independence")
+    for registration in registrations:
+        name = str(registration.get("source"))
+        sources[name] = {"pid": registration.get("pid"),
+                         "own_key": bool(registration.get("public_key")),
+                         "registered_by": registration.get("registered_by")}
+    pids = {registration.get("pid") for registration in registrations}
+    keys = {registration.get("public_key") for registration in registrations}
+    if supervisor_pid is not None and any(
+            registration.get("pid") == supervisor_pid for registration in registrations):
+        reasons.append(
+            f"every source is registered with the supervisor's own pid ({supervisor_pid}); a "
+            f"source inside the supervisor's process cannot be independent of it")
+    if registrations and len(pids) < 2:
+        reasons.append("the sources share one process id")
+    if registrations and len(keys) != len(registrations):
+        reasons.append("two sources share one public key")
+    if registrations:
+        reasons.append(
+            "no process attestation the supervisor could not produce: the registration is signed "
+            "by the supervisor and the source keys are held by its recorder")
+    return {"state": "not_proven", "sources": sources, "reasons": reasons}
 
 
 def _apply_anchor(directory, anchor, anchor_public_key, result: dict) -> dict:
@@ -181,10 +234,12 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     # -- schema and canonical form ----------------------------------------
     schema_problems, time_problems = [], []
     for index, event in enumerate(events, start=1):
-        if set(event) != ENVELOPE:
-            schema_problems.append(f"event {index}: envelope fields {sorted(set(event) ^ ENVELOPE)}")
+        version = event.get("schema_version")
+        expected = ENVELOPE | VERSIONED_ENVELOPE.get(version, set())
+        if set(event) != expected:
+            schema_problems.append(
+                f"event {index}: envelope fields {sorted(set(event) ^ expected)}")
             continue
-        version = event["schema_version"]
         if version not in SCHEMA_VERSIONS:
             schema_problems.append(f"event {index}: schema_version {version!r}")
             continue
@@ -201,8 +256,10 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         emitter, fields = spec
         if emitter != "*" and event["source"] != emitter:
             schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
-        if version in ("2.1", "2.2") and kind in OBSERVATION_TYPES:
+        if version in ("2.1", "2.2", "2.3") and kind in OBSERVATION_TYPES:
             fields = {**fields, **OBSERVATION}
+        if version == "2.3" and kind == "source_registration":
+            fields = {**fields, "recorded_by": str}
         details = event["details"]
         if not isinstance(details, dict) or set(details) != set(fields):
             schema_problems.append(f"event {index}: {kind} details fields "
@@ -242,7 +299,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     }
     limit_problems = []
     sensor_version_gaps: list[str] = []
-    if "2.1" in versions or "2.2" in versions:
+    if "2.1" in versions or "2.2" in versions or "2.3" in versions:
         for index, event in enumerate(events, start=1):
             kind = event.get("event_type")
             if kind not in OBSERVATION_TYPES:
@@ -291,7 +348,10 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     out.rule("observation_limits", not limit_problems,
              "; ".join(limit_problems[:5]) or "every observation says what it covered")
     if limit_problems:
-        out.broken("not_proven", "; ".join(limit_problems[:5]))
+        # The bytes are intact and the signatures verify; what fails is whether the observations
+        # support the claim. This used to be recorded through broken(), which made a field named
+        # integrity read not_proven for a bundle whose bytes were fine.
+        out.insufficient("; ".join(limit_problems[:5]))
 
     # -- activation --------------------------------------------------------
     activation_problems = []
@@ -619,6 +679,48 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         if mismatch:
             out.incomplete("; ".join(mismatch[:5]))
 
+    # -- who recorded each event, and which process emitted it (schema 2.3) -----
+    # The point of the field is that the answer is checkable: an event must name the recorder
+    # its source was registered by, and the pid its source was registered at. In this MVP both
+    # come out as the supervisor's process, which is a finding, not a pass.
+    recorder_seen = sorted({str(event.get("recorded_by")) for event in events
+                            if event.get("recorded_by")})
+    if "2.3" in versions:
+        registrations_by_source = {
+            str((event.get("details") or {}).get("source")): (event.get("details") or {})
+            for event in events if event.get("event_type") == "source_registration"}
+        recorder_problems = []
+        expected_recorder = next((details.get("recorded_by")
+                                  for details in registrations_by_source.values()
+                                  if details.get("recorded_by")), None)
+        for index, event in enumerate(events, start=1):
+            source = str(event.get("source"))
+            recorded = event.get("recorded_by")
+            registration = registrations_by_source.get(source)
+            if registration is None:
+                if source != "supervisor":
+                    recorder_problems.append(
+                        f"event {index}: no registration for {source!r}, so its recorder cannot "
+                        f"be checked")
+                elif recorded != expected_recorder:
+                    recorder_problems.append(
+                        f"event {index}: recorded by {recorded!r}, but the sources were "
+                        f"registered by {expected_recorder!r}")
+                continue
+            if recorded != registration.get("recorded_by"):
+                recorder_problems.append(
+                    f"event {index}: recorded by {recorded!r}, but {source!r} was registered by "
+                    f"{registration.get('recorded_by')!r}")
+            if event.get("emitter_pid") != registration.get("pid"):
+                recorder_problems.append(
+                    f"event {index}: emitted at pid {event.get('emitter_pid')}, but {source!r} "
+                    f"is registered at pid {registration.get('pid')}")
+        out.rule("recorder_matches_registration", not recorder_problems,
+                 "; ".join(recorder_problems[:5])
+                 or "every event names the recorder its source was registered by")
+        if recorder_problems:
+            out.insufficient("; ".join(recorder_problems[:5]))
+
     unregistered = [source for source in expected
                     if source != "supervisor" and source not in registrations]
     out.rule("expected_sources_registered", not unregistered,
@@ -627,11 +729,28 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     if unregistered:
         out.incomplete(f"expected sources never registered: {unregistered}")
 
+    registrations = [event.get("details") or {} for event in events
+                     if event.get("event_type") == "source_registration"]
+    supervisor_pid = registrations[0].get("pid") if registrations else None
+    # Independence is reported as its own dimension and never folded into the verdict: a bundle
+    # can prove what it observed while proving nothing about whether its sources are independent.
+    # Reading it into claim_sufficiency would re-grade bundles that make no independence claim.
+    independence = source_independence(registrations, supervisor_pid=supervisor_pid)
     result = out.verdict()
+    # The four properties, answered one at a time from their own evidence. They are reported
+    # beside the verdict, never folded into it: a proven property is not an attestation, and
+    # no property may raise another's answer.
+    signature_ok = not any(entry.startswith("signature") for entry in out.integrity)
+    result["properties"] = properties.evaluate(
+        events, supervisor_pid=supervisor_pid, signature_ok=signature_ok)
+    result["components"] = properties.component_table(events, supervisor_pid=supervisor_pid)
+    result["source_independence"] = independence
     result["sensor_version_gaps"] = sensor_version_gaps
     result["events"] = len(events)
     result["run_id"] = events[0].get("run_id", "") if events else ""
     result["sources"] = {source: len(rows) for source, rows in per_source.items()}
+    result["schema_version_read"] = sorted(versions)
+    result["recorder_identity"] = recorder_seen or ["not recorded"]
     return _apply_anchor(directory, anchor, anchor_public_key, result)
 
 

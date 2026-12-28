@@ -14,7 +14,7 @@ This is the readable narrative history. The machine-readable records in [executi
 
 ## 1. Executive history
 
-SENTINEL began as a bounded synthetic cyber-deception research engine. The work documented here added a second, separate research track: a process-containment harness for a synthetic agent, with an external authorization broker, supervisor observations, mediated tool effects, hash-chained evidence, and an independent verifier.
+SENTINEL began as a bounded synthetic cyber-deception research engine. The work documented here added a second, separate research track: a process-containment harness for a synthetic agent, with an authorization broker and a mediated tool service (both external to the agent's sandbox and both inside the supervisor's process), supervisor observations, hash-chained evidence, and a verifier.
 
 The project evolved through implementation, containment experiments, verifier hardening, backend comparisons, acceptance review, evidence durability, documentation, and final correction of backend-specific resource-limit claims.
 
@@ -43,7 +43,7 @@ This phase introduced the synthetic agent-deviation harness, action-to-resource 
 - CI: [52018897928](https://github.com/zopair/SENTINEL/actions/runs/52018897928)
 - Evidence: artifacts/agent-process-containment/
 
-The agent fixture was moved into a separate operating-system process. An external broker mediated requests, a tool service executed only permitted effects, and the supervisor observed process and namespace state.
+The agent fixture was moved into a separate operating-system process. A broker mediated requests and a tool service executed only permitted effects; both were external to the agent's sandbox and both ran inside the supervisor's process, which also observed process and namespace state.
 
 ### Phase 3 — Independent verifier and tamper hardening
 

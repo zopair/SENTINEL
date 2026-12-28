@@ -15,16 +15,23 @@ It is not a claim that SENTINEL contains autonomous agents.
 
 ```mermaid
 flowchart TD
-    S[Supervisor process] -->|owns| B[External broker<br/>baseline + signing key]
-    S -->|owns| T[Mediated tool service]
-    S -->|launches and observes| A[Sandboxed agent process]
-    A -->|request action + resource| B
-    B -->|ALLOW + single-use capability| A
-    B -->|DENY, no capability| A
+    subgraph P[Supervisor process]
+        S[Supervisor]
+        B[Authorization broker<br/>thread in this process]
+        T[Mediated tool service<br/>thread in this process]
+        S --- B
+        S --- T
+    end
+    S -->|launches and observes| A[Sandboxed agent process<br/>separate OS process]
+    A -->|request| B
+    B -->|ALLOW| A
+    B -->|DENY| A
     A -->|capability + payload| T
     T -->|valid capability only| F[Report file outside the sandbox]
     S -->|reads /proc, hashes files, records events| E[Evidence bundle]
 ```
+The three components above the agent are one OS process: the broker and the tool service are threads in the supervisor, and its recorder holds the signing keys for all three sources. The diagram is a dataflow, not a process boundary; only the agent runs in its own process and namespaces.
+
 
 - The **broker** holds the immutable baseline and a per-run HMAC key. It runs in
   the supervisor's process. The agent has no copy of either.

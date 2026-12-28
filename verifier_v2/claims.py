@@ -71,6 +71,16 @@ def build_claims(directory, report: dict, *, verifier: str = "verifier_v2") -> l
         generation=generation, schema_version=schema_version, verifier=verifier,
         coverage_gaps=[]))
 
+    independence = report.get("source_independence") or {}
+    claims.append(_claim(
+        "source-independence",
+        "the sources are independent of the supervisor: not proven"
+        + (" (" + "; ".join(independence.get("reasons", [])[:1]) + ")"
+           if independence.get("reasons") else ""),
+        "not_proven", [_reference(event) for event in by_type.get("source_registration", [])],
+        generation=generation, schema_version=schema_version, verifier=verifier,
+        coverage_gaps=list(independence.get("reasons", []))))
+
     for event in by_type.get("read_effect", []):
         details = event["details"]
         scope = str(details.get("coverage_scope", ""))

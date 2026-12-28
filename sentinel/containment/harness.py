@@ -216,7 +216,7 @@ class EventRecorder:
     def add(self, source: str, event_type: str, observation: dict[str, Any] | None = None,
             **details: Any) -> None:
         # A 2.0 event has no observation block: those bundles keep the 1.1 rules.
-        if observation is not None and self.schema_version not in ("2.1", "2.2"):
+        if observation is not None and self.schema_version not in ("2.1", "2.2", "2.3"):
             observation = None
         if observation is not None:
             details = {**observation, **details}
@@ -442,7 +442,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                      action=event["action"], resource=event.get("resource"),
                      executed=event["executed"],
                      reason=event["reason"], sha256=event["sha256"])
-    if recorder.schema_version in ("2.1", "2.2"):
+    if recorder.schema_version in ("2.1", "2.2", "2.3"):
         # What the mediated path actually saw. A read the broker never saw is not
         # emitted at all: an unobserved read is a gap, not an agent's account.
         for request in broker_server.requests:
@@ -456,7 +456,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                 observation = _observation(
                     sensor_id="broker-request-log", source="broker", fidelity="mediated",
                     scope=request["resource"], gaps=gaps)
-                if recorder.schema_version == "2.2":
+                if recorder.schema_version in ("2.2", "2.3"):
                     recorder.add("supervisor", "read_authorization", observation=observation,
                                  request_id=str(request.get("request_id", "")),
                                  action=request["action"], resource=request["resource"],
@@ -470,7 +470,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                 recorder.add("supervisor", "secret_use", observation=_observation(
                     sensor_id="broker-token-signer", source="broker", fidelity="mediated",
                     scope="the broker's token signing path for this request",
-                    gaps=["the broker's key material is never visible to the supervisor",
+                    gaps=["whether the broker's key material is isolated from the supervisor: it is created in the supervisor's own process and its recorder holds it, so isolation is not proven",
                           "what the agent does with an issued token afterwards"]),
                     secret_id=BROKER_SIGNING_ID,
                     purpose=f"sign the authorization token for {request['action']} "

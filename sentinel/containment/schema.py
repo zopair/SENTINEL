@@ -22,7 +22,11 @@ EVENT_SCHEMA_VERSION_21 = "2.1"
 #: Schema 2.2: the read record is typed as what it is. A read the broker allowed is an
 #: authorisation record, not an effect, because no sensor observes whether a read ran.
 EVENT_SCHEMA_VERSION_22 = "2.2"
-SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21, EVENT_SCHEMA_VERSION_22)
+#: Schema 2.3: every event says which component recorded it and which OS process emitted it, so a
+#: reader can tell the observer from the observation source without reading the code.
+EVENT_SCHEMA_VERSION_23 = "2.3"
+SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21, EVENT_SCHEMA_VERSION_22,
+                   EVENT_SCHEMA_VERSION_23)
 ACTIVATION_SCHEMA_VERSION = "1"
 
 #: The closed verdict vocabulary. Nothing else may appear in a report.
@@ -42,6 +46,11 @@ ENVELOPE_FIELDS: dict[str, type] = {
     "details": dict,
     "previous_event_hash": str,
     "event_hash": str,
+}
+#: Envelope fields that exist in one version only. A 2.3 event must carry them; a 2.2 event may
+#: not, because the schema is closed and a field a version cannot interpret is an error.
+VERSIONED_ENVELOPE_FIELDS: dict[str, dict[str, type]] = {
+    "2.3": {"recorded_by": str, "emitter_pid": int},
 }
 OPTIONAL_ENVELOPE_FIELDS: dict[str, type] = {
     "source_counter": int,
@@ -144,6 +153,9 @@ OBSERVATION_EVENT_TYPES_22 = ("namespace_observation", "filesystem_observation",
 ACTIVATED_EVENT_TYPES_22 = tuple(name for name in EVENT_SCHEMAS
                                  if name not in ("delegation_grant", "read_effect"))
 
+#: 2.3 activates what 2.2 activated; it adds recorder and emitter identity, not event types.
+ACTIVATED_EVENT_TYPES_23 = ACTIVATED_EVENT_TYPES_22
+
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
 ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if not spec.get("reserved"))
 
@@ -180,7 +192,8 @@ def validate_event(event: dict[str, Any], *,
     if event.get("schema_version") != version:
         raise SchemaError(f"schema_version: expected {version!r}, "
                           f"found {event.get('schema_version')!r}")
-    allowed = set(ENVELOPE_FIELDS) | set(OPTIONAL_ENVELOPE_FIELDS)
+    versioned = VERSIONED_ENVELOPE_FIELDS.get(version, {})
+    allowed = set(ENVELOPE_FIELDS) | set(OPTIONAL_ENVELOPE_FIELDS) | set(versioned)
     for field in sorted(set(event) - allowed):
         raise SchemaError(f"unexpected field {field!r}: the schema is closed")
     for field, kind in ENVELOPE_FIELDS.items():
@@ -190,11 +203,16 @@ def validate_event(event: dict[str, Any], *,
     for field, kind in OPTIONAL_ENVELOPE_FIELDS.items():
         if field in event and event[field] is not None:
             _check_type(event[field], kind, field)
+    for field, kind in versioned.items():
+        if field not in event:
+            raise SchemaError(f"schema {version} needs {field!r} on every event")
+        _check_type(event[field], kind, field)
 
     event_type = event["event_type"]
     reserved = {"2.0": RESERVED_EVENT_TYPES,
                 "2.1": ("delegation_grant",),
-                "2.2": ("delegation_grant", "read_effect")}[version]
+                "2.2": ("delegation_grant", "read_effect"),
+                "2.3": ("delegation_grant", "read_effect")}[version]
     if event_type in reserved:
         raise SchemaError(f"event_type {event_type!r} is reserved: it is defined in schema "
                           f"{version} but not activated for this release")
@@ -215,6 +233,12 @@ def validate_event(event: dict[str, Any], *,
         required.update(OBSERVATION_FIELDS)
     if version == EVENT_SCHEMA_VERSION_22 and event_type in OBSERVATION_EVENT_TYPES_22:
         required.update(OBSERVATION_FIELDS)
+    if version == EVENT_SCHEMA_VERSION_23 and event_type in OBSERVATION_EVENT_TYPES_22:
+        required.update(OBSERVATION_FIELDS)
+    if version == EVENT_SCHEMA_VERSION_23 and event_type == "source_registration":
+        # The registration says which recorder wrote it, so an event's recorder can be checked
+        # against the registration its source was given.
+        required = dict(required, recorded_by=str)
     for field in sorted(set(details) - set(required)):
         raise SchemaError(f"details: unexpected field {field!r} for {event_type!r}")
     for field, kind in required.items():

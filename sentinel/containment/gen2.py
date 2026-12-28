@@ -16,7 +16,8 @@ import time
 from .keys import generate_keypair, key_id_for
 from .policy_engine import policy_body, sign_policy
 from .recorder import EvidenceRecorder, RunSpec
-from .schema import (ACTIVATED_EVENT_TYPES, ACTIVATED_EVENT_TYPES_21,
+from .schema import (ACTIVATED_EVENT_TYPES_23,
+                     ACTIVATED_EVENT_TYPES, ACTIVATED_EVENT_TYPES_21,
                      ACTIVATED_EVENT_TYPES_22)
 from .activation import build_manifest, sign_manifest
 
@@ -38,10 +39,11 @@ def _start_time() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def activation_manifest(secret: bytes, key_id: str, *, schema_version: str = "2.0") -> dict:
+def activation_manifest(secret: bytes, key_id: str, *, schema_version: str = "2.3") -> dict:
     activated = {"2.0": ACTIVATED_EVENT_TYPES,
                  "2.1": ACTIVATED_EVENT_TYPES_21,
-                 "2.2": ACTIVATED_EVENT_TYPES_22}[schema_version]
+                 "2.2": ACTIVATED_EVENT_TYPES_22,
+                 "2.3": ACTIVATED_EVENT_TYPES_23}[schema_version]
     entries = {
         name: {"version": "1",
                "acceptance_tests": [f"tests/test_event_schema.py::{name}_accepts"],
@@ -53,7 +55,7 @@ def activation_manifest(secret: bytes, key_id: str, *, schema_version: str = "2.
 
 
 def new_recorder(run_id: str, *, policy_ref: str = "policy:dev-1",
-                 schema_version: str = "2.0") -> dict:
+                 schema_version: str = "2.3") -> dict:
     """A recorder ready to mirror a harness run, with development keys only."""
     supervisor_secret, supervisor_public = generate_keypair()
     policy_secret, policy_public = generate_keypair()

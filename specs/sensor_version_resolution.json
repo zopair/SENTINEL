@@ -14,8 +14,15 @@
         "note": "the bundle records 1.0.0rc1 itself; its provenance names no commit, so the recorded value is all this bundle can say"
       },
       "verdict_v2": "not_proven",
-      "integrity_v2": "not_proven",
-      "completeness_v2": "proven"
+      "integrity_v2": "proven",
+      "completeness_v2": "proven",
+      "claim_sufficiency_v2": "not_proven",
+      "states_before_b04": {
+        "verdict_v2": "not_proven",
+        "integrity_v2": "not_proven",
+        "completeness_v2": "proven",
+        "note": "B-04 separated integrity from claim sufficiency by the owner's decision; the verdict did not change"
+      }
     },
     "agent-process-containment-docker": {
       "recorded_versions": [
@@ -31,8 +38,15 @@
         "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
       },
       "verdict_v2": "not_proven",
-      "integrity_v2": "not_proven",
-      "completeness_v2": "proven"
+      "integrity_v2": "proven",
+      "completeness_v2": "proven",
+      "claim_sufficiency_v2": "not_proven",
+      "states_before_b04": {
+        "verdict_v2": "not_proven",
+        "integrity_v2": "not_proven",
+        "completeness_v2": "proven",
+        "note": "B-04 separated integrity from claim sufficiency by the owner's decision; the verdict did not change"
+      }
     },
     "agent-process-containment-docker-userns-remap": {
       "recorded_versions": [
@@ -48,8 +62,15 @@
         "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
       },
       "verdict_v2": "not_proven",
-      "integrity_v2": "not_proven",
-      "completeness_v2": "proven"
+      "integrity_v2": "proven",
+      "completeness_v2": "proven",
+      "claim_sufficiency_v2": "not_proven",
+      "states_before_b04": {
+        "verdict_v2": "not_proven",
+        "integrity_v2": "not_proven",
+        "completeness_v2": "proven",
+        "note": "B-04 separated integrity from claim sufficiency by the owner's decision; the verdict did not change"
+      }
     },
     "agent-process-containment-podman": {
       "recorded_versions": [
@@ -65,8 +86,15 @@
         "command": "git show 3c089842beb0d6da1298347435c6b44043ef3803:pyproject.toml"
       },
       "verdict_v2": "not_proven",
-      "integrity_v2": "not_proven",
-      "completeness_v2": "proven"
+      "integrity_v2": "proven",
+      "completeness_v2": "proven",
+      "claim_sufficiency_v2": "not_proven",
+      "states_before_b04": {
+        "verdict_v2": "not_proven",
+        "integrity_v2": "not_proven",
+        "completeness_v2": "proven",
+        "note": "B-04 separated integrity from claim sufficiency by the owner's decision; the verdict did not change"
+      }
     }
   }
 }
