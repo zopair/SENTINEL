@@ -52,6 +52,13 @@ assertion, `A2`/`A5b` fail with `field-absent` and the property that field exist
 to provide is measured separately (`A2b`), so a format gap is never reported as a
 broken property, and a broken property is never hidden behind a format gap.
 
+## Base commit
+
+The branch is built on `a9febece5402842d68a6468a432b7c8b3082f950`, the tip of
+`main` when the work started. The brief that asked for this work named `fac7430`;
+that commit is two commits behind the tip (the explainer-video merge landed after
+it), so it is stale. Every number in `REPORT.md` was produced against `a9febec`.
+
 ## Run it
 
 ```bash
