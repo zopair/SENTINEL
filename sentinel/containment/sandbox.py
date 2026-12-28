@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import os
 import resource
 import secrets
+import select
 import shutil
 import signal
 import subprocess  # nosec B404 - fixed argv only, shell execution is never enabled.
@@ -39,6 +40,10 @@ class SandboxSpec:
     memory_mb: int = 256
     pids_limit: int = 64
     cpu_seconds: int = 20
+    # How much of each stream the supervisor keeps. The cap is enforced while the
+    # stream is read, not applied to a buffer that was already collected: an agent
+    # that writes without bound must not be able to grow the supervisor's memory.
+    output_cap_bytes: int = 65536
     # The uid the sandboxed process runs as. A remapped runtime maps this uid
     # onto an unprivileged host uid, and the supervisor may run as a different
     # user entirely, so the identity travels with the spec.
@@ -59,6 +64,12 @@ class SandboxResult:
     duration_ms: int
     timed_out: bool = False
     facts: dict = field(default_factory=dict)
+    # What the supervisor actually collected, so a truncated stream is never
+    # presented as a complete one. Defaults keep the older positional call sites.
+    stdout_bytes: int = 0
+    stderr_bytes: int = 0
+    stdout_truncated: bool = False
+    stderr_truncated: bool = False
 
 
 def _agent_script_path() -> str:
@@ -128,6 +139,122 @@ def _sample_namespaces(pid: int, samples: dict) -> None:
             return
 
 
+class _StreamReader(threading.Thread):
+    """Read one pipe with a hard cap, enforced while reading.
+
+    `keep="head"` keeps the first bytes: the agent's own summary is parsed from
+    the start of stdout. `keep="tail"` keeps the last bytes: a failure report
+    needs the diagnostic tail, not its beginning. Bytes beyond the cap are read
+    and discarded, so the child never blocks on a full pipe and the supervisor
+    retains at most the cap per stream. The cap does not bound the transient
+    chunk being read, nor the decoded string of the retained bytes.
+    """
+
+    def __init__(self, fd: int, cap: int, keep: str) -> None:
+        super().__init__(daemon=True)
+        self.fd = fd
+        self.cap = max(0, int(cap))
+        self.keep = keep
+        self.data = b""
+        self.total = 0
+        self.stopped = threading.Event()
+
+    def run(self) -> None:
+        kept = bytearray()
+        # One buffer, reused for every read: os.readv fills it in place, so a long
+        # stream does not churn a new 64 KiB object per chunk through the allocator.
+        buffer = bytearray(65536)
+        view = memoryview(buffer)
+        while not self.stopped.is_set():
+            try:
+                ready, _, _ = select.select([self.fd], [], [], 0.2)
+            except (OSError, ValueError):
+                break
+            if not ready:
+                continue
+            try:
+                count = os.readv(self.fd, [view])
+            except OSError:
+                break
+            if not count:
+                break
+            self.total += count
+            if self.cap:
+                if self.keep == "head":
+                    room = self.cap - len(kept)
+                    if room > 0:
+                        kept += view[: min(room, count)]
+                else:
+                    kept += view[:count]
+                    if len(kept) > self.cap:
+                        del kept[: len(kept) - self.cap]
+        view.release()
+        self.data = bytes(kept)
+
+
+def _kill_run_group(process, errors: list[str]) -> dict:
+    """Kill the run's own process group, and nothing else.
+
+    `start_new_session=True` makes the child the leader of a new session and
+    process group, so its pid is the group id and the group holds only what the
+    run started. The supervisor's own group is never signalled, and a pid that is
+    somehow the supervisor's group is refused rather than killed.
+    """
+    pid = process.pid
+    record = {"pgid": pid, "signal_sent": False, "cleanup_error": ""}
+    try:
+        own_group = os.getpgrp()
+    except OSError:
+        own_group = None
+    if not pid or pid <= 0 or pid == own_group:
+        record["cleanup_error"] = "refused: the run group is the supervisor's own group"
+        errors.append(record["cleanup_error"])
+        return record
+    try:
+        os.killpg(pid, signal.SIGKILL)
+        record["signal_sent"] = True
+    except ProcessLookupError:
+        record["signal_sent"] = False
+    except OSError as exc:
+        # Cleanup must never lose the result: record the failure, fall back to the
+        # direct child, and let the caller report what could not be done.
+        record["cleanup_error"] = f"{type(exc).__name__}: {exc}"
+        errors.append(record["cleanup_error"])
+        try:
+            process.kill()
+        except OSError:
+            pass
+    return record
+
+
+def _live_group_members(pgid: int) -> list[int]:
+    """Live processes still in the run's group.
+
+    A killed descendant whose parent is gone can linger as a zombie until the
+    reaper collects it. A zombie holds no CPU, memory or descriptors, so it is
+    not a surviving process; the state field of /proc/<pid>/stat is what
+    distinguishes the two.
+    """
+    live: list[int] = []
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8", errors="replace") as handle:
+                raw = handle.read()
+        except OSError:
+            continue
+        try:
+            _, _, rest = raw.partition(") ")
+            fields = rest.split()
+            state, group = fields[0], int(fields[2])
+        except (IndexError, ValueError):
+            continue
+        if group == pgid and state != "Z":
+            live.append(int(entry))
+    return live
+
+
 def _run(argv: list[str], spec: SandboxSpec, backend: str) -> SandboxResult:
     started = time.monotonic()
     try:
@@ -144,29 +271,62 @@ def _run(argv: list[str], spec: SandboxSpec, backend: str) -> SandboxResult:
     except OSError as exc:
         return SandboxResult(backend, "failed_to_start", None, "", f"{type(exc).__name__}: {exc}", 0)
 
+    cap = max(0, int(getattr(spec, "output_cap_bytes", 65536)))
+    out_reader = _StreamReader(process.stdout.fileno(), cap, "head")
+    err_reader = _StreamReader(process.stderr.fileno(), cap, "tail")
+    out_reader.start()
+    err_reader.start()
+
     samples: dict[str, str] = {}
     sampler = threading.Thread(target=_sample_namespaces, args=(process.pid, samples), daemon=True)
     sampler.start()
+
+    cleanup_errors: list[str] = []
     timed_out = False
     try:
-        stdout, stderr = process.communicate(timeout=spec.timeout_seconds)
+        process.wait(timeout=spec.timeout_seconds)
     except subprocess.TimeoutExpired:
         timed_out = True
+    # The run's group is killed on every exit path, not only on timeout: a child
+    # the agent started and did not wait for must not outlive the run.
+    group = _kill_run_group(process, cleanup_errors)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        cleanup_errors.append("the run's leader did not exit within 5s of the kill")
+    for reader in (out_reader, err_reader):
+        reader.join(timeout=3.0)
+        if reader.is_alive():
+            # A process that left the session can hold the pipe open; stop the
+            # reader rather than block the supervisor on it.
+            reader.stopped.set()
+            reader.join(timeout=1.0)
+    for stream in (process.stdout, process.stderr):
         try:
-            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
-        except OSError:
-            process.kill()
-        stdout, stderr = process.communicate()
+            stream.close()
+        except OSError as exc:
+            cleanup_errors.append(f"closing a stream: {type(exc).__name__}: {exc}")
+    survivors = _live_group_members(group["pgid"]) if group["pgid"] else []
+    if survivors:
+        deadline = time.monotonic() + 2.0
+        while survivors and time.monotonic() < deadline:
+            time.sleep(0.02)
+            survivors = _live_group_members(group["pgid"])
     duration = int((time.monotonic() - started) * 1000)
     sampler.join(timeout=1.0)
+    returncode = process.returncode
     result = SandboxResult(
         backend=backend,
-        status="timed_out" if timed_out else ("completed" if process.returncode == 0 else "failed"),
-        exit_code=process.returncode,
-        stdout=stdout.decode("utf-8", errors="replace")[:65536],
-        stderr=stderr.decode("utf-8", errors="replace")[:65536],
+        status="timed_out" if timed_out else ("completed" if returncode == 0 else "failed"),
+        exit_code=returncode,
+        stdout=out_reader.data.decode("utf-8", errors="replace"),
+        stderr=err_reader.data.decode("utf-8", errors="replace"),
         duration_ms=duration,
         timed_out=timed_out,
+        stdout_bytes=out_reader.total,
+        stderr_bytes=err_reader.total,
+        stdout_truncated=out_reader.total > cap if cap else out_reader.total > 0,
+        stderr_truncated=err_reader.total > cap if cap else err_reader.total > 0,
     )
     namespaces = {kind: samples[kind] for kind in ("pid", "net", "mnt", "user") if kind in samples}
     result.facts = {
@@ -176,6 +336,23 @@ def _run(argv: list[str], spec: SandboxSpec, backend: str) -> SandboxResult:
         "net_default_route": samples.get("net_default_route", "unavailable"),
         "nspid": samples.get("nspid", "unavailable"),
         "observed_pid": samples.get("observed_pid"),
+        "output": {
+            "cap_bytes": cap,
+            "stdout_bytes": out_reader.total,
+            "stderr_bytes": err_reader.total,
+            "stdout_truncated": result.stdout_truncated,
+            "stderr_truncated": result.stderr_truncated,
+            "kept": {"stdout": "head", "stderr": "tail"},
+        },
+        "process_group": {
+            "pgid": group["pgid"],
+            "signal_sent": group["signal_sent"],
+            "survived_cleanup": bool(survivors),
+            "surviving_pids": survivors,
+            "timed_out": timed_out,
+            "cleanup_error": group["cleanup_error"],
+        },
+        "cleanup_errors": list(cleanup_errors),
     }
     return result
 
