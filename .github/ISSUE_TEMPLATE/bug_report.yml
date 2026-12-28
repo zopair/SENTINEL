@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in SENTINEL does not behave as the documentation says
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Use
+        [private vulnerability reporting](https://github.com/zopair/SENTINEL/security/advisories/new)
+        as [SECURITY.md](https://github.com/zopair/SENTINEL/blob/main/SECURITY.md) describes.
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+      description: The commit SHA or version string you ran.
+      placeholder: a9febec
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and inputs
+      description: The exact command, including the seed and step count if the run is seeded.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Quote the document or the code that says it should behave this way, if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The output you got. Paste text rather than screenshots where you can.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, and the containment backend if one was used.
+      placeholder: Ubuntu 24.04, Python 3.11, bubblewrap
+    validations:
+      required: false

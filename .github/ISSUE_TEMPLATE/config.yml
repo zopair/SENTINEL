@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/zopair/SENTINEL/security/advisories/new
+    about: Private vulnerability reporting. Do not open a public issue for a security problem.
+  - name: What the evidence proves, and what it does not
+    url: https://github.com/zopair/SENTINEL/blob/main/docs/WHAT_IT_PROVES.md
+    about: Read this first if your question is about scope, limits or what a result means.
