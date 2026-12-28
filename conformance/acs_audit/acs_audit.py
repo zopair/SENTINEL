@@ -1211,6 +1211,10 @@ def markdown_report(root: pathlib.Path, bundles: list[pathlib.Path],
                "assertions described in `conformance/acs_audit/README.md`. Every table "
                "and every quoted line below is produced by that command; none of it is "
                "typed by hand.\n")
+    out.append("**Base commit.** The branch is built on `a9febece5402842d68a6468a432b7c8b3082f950`, "
+               "the tip of `main` when the work started. The brief named `fac7430` as the base; "
+               "that commit is two commits behind the tip (the explainer-video merge landed "
+               "after it), so it is stale and the run is made on `a9febec`.\n")
     out.append("**This is not a conformance claim.** SENTINEL is not an ACS "
                "implementation: it has no Guardian, no JSON-RPC envelope, no handshake "
                "and no `ContextEntry`. The run asks the audit-record questions of "
