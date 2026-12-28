@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "lab.html"
+      - "launch/**"
       - "docs/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

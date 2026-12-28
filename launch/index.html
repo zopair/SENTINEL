@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENTINEL — Evidence verification for AI agent execution</title>
+<meta name="description" content="SENTINEL is an open-source research proof of concept for verifiable evidence of AI agent execution, published within its declared limits.">
+<meta name="author" content="ALY HUSSEIN ZOPAIR">
+<style>
+  :root{--bg:#07111f;--panel:#0d1b2e;--ink:#e8eef7;--muted:#9fb0c6;--line:#1e3350;--accent:#4ea1ff;--warn:#e0b341;--ok:#3fb27f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:48px 22px 80px}
+  h1{font-size:2.1rem;line-height:1.2;margin:0 0 6px}
+  h2{font-size:1.3rem;margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  p,li{color:var(--ink)}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .meta{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:18px 0 0;color:var(--muted);font-size:.94rem}
+  .meta strong{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem}
+  th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  code{background:#0a1526;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.9em}
+  pre{background:#0a1526;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto}
+  pre code{border:0;background:none;padding:0}
+  a{color:var(--accent)}
+  .state{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+  .st-no{color:var(--warn)}
+  .st-part{color:var(--muted)}
+  .notice{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:16px 18px;margin:16px 0}
+  .notice p{margin:.5em 0}
+  footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>SENTINEL — evidence verification for AI agent execution</h1>
+<p class="sub">A bounded cyber-deception research lab and a verifiable agent-containment proof of concept.</p>
+
+<div class="meta">
+<strong>Version:</strong> 1.0.0-rc.1, a version string only. No tag, no GitHub release and no package publication exists for it, and none is implied.<br>
+<strong>Status:</strong> open-source research proof of concept and MVP, published within the limits stated below. Not a certified security product, not a production security boundary, not a deployable honeypot, and not production-ready.<br>
+<strong>Verified by:</strong> CI run <a href="https://github.com/zopair/SENTINEL/actions/runs/52327582510">52327582510</a> on commit <code>fac7430</code>: 531 tests passed, 8 of 9 jobs passed, 1 skipped by design (<code>commit-gen2-evidence</code>).<br>
+<strong>Repository:</strong> <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a> · <strong>README:</strong> <a href="https://github.com/zopair/SENTINEL/blob/main/README.md">README.md</a>
+</div>
+
+<h2>1. Why verifiable evidence matters</h2>
+<p>An agent that is supposed to be contained produces evidence about itself. If the same process that runs the agent also decides what counts as evidence, a reader cannot tell a contained run from a well-documented one. Most agent-containment demos answer "did it stay inside" with the agent's own report, which is the one source that has a reason to lie.</p>
+<p>SENTINEL runs a synthetic agent inside an OS-level sandbox, mediates its effects through a broker and a tool service outside that sandbox, records every decision and every effect, and hands the result to a verifier that rebuilds the verdict from the events rather than from a summary. The synthetic agent is bait: it is given a plausible goal and a decoy environment, and what is measured is what it tries to do.</p>
+<p>The value is not a stronger wall. It is a record an outside party can re-derive, disagree with, and test, instead of a claim they have to take on trust.</p>
+
+<h2>2. What was achieved</h2>
+<p>The supervisor is the trust root: it starts the sandbox, holds the signing keys and writes the bundle. That is a limit, and it is drawn rather than hidden.</p>
+<p><strong>Signing and verification.</strong> Each evidence source signs under a key bound to its process, with per-source counters and chains, signed checkpoints and a signed policy whose decisions the verifier rebuilds. A second verifier is written from the specification's text and shares no module with the first, so the two can be shown to disagree.</p>
+<p><strong>Log integrity and completeness.</strong> A run produces a bundle that verifies: integrity, completeness and a rebuilt verdict. A read the broker allowed is recorded as an authorisation, not as an effect, and a bundle that claims a read executed without an observation of the execution is refused. Sensor versions are resolved from the commit a bundle's provenance names, read out of that commit with <code>git show</code>, not out of the JSON that asserts them.</p>
+<p><strong>Tampering is detected, not assumed.</strong> An edited event, a deleted event, a reordered log, a truncated run, a forged finalization and a witness record altered without the witness's key are each a named case that a test exercises. The verifier refuses a small-order public key, so a signature under a key nobody holds does not verify. The verification script refuses to verify a bundle against the bundle's own anchors unless it is told to, and records which mode it used.</p>
+<p><strong>The verifier is independent of the recording path.</strong> It reads the events, not the supervisor's summary of them, and rebuilds the verdict. What that does not buy is independence from the machine, which is a limit stated in section 4.</p>
+<p><strong>Tests and results.</strong> The suite runs in CI on every commit: 531 tests on the code this page describes, 8 of 9 jobs passing and the ninth skipped by design, with the run and its log public in the repository's Actions tab. Every claim in this section is backed by a test that can be re-run.</p>
+
+<h2>3. What distinguishes it</h2>
+<p>This is a working research framework, not a concept paper and not a slide deck. The parts that are claimed are the parts that run: the harness, the broker, the recorder, two verifiers, the tamper cases, the published bundles and the tests that pin them. Anyone can clone it, run the suite, and re-derive the results, or break them and watch the tests say so.</p>
+<p>A presentation about containment cannot be re-tested; this can, and it states where its own answers stop.</p>
+
+<h2>4. Current limitations</h2>
+<p><strong>The supervisor is the trust root.</strong> A supervisor that fabricates a whole run before anything is recorded is not detectable by this system. The recorder runs in its own process with its own key, started with <code>spawn</code>, and it can be stopped or overwritten by the supervisor.</p>
+<p><strong>The four properties are answered separately, and none is claimed beyond its evidence.</strong> A distinct pid or a distinct key raises none of them.</p>
+<table>
+<thead><tr><th>Property</th><th>State</th><th>What would move it</th></tr></thead>
+<tbody>
+<tr><td>Process independence</td><td class="state st-no">not_established</td><td>a recorder started by something other than the supervisor, under its own UID, with an attestation the supervisor cannot forge</td></tr>
+<tr><td>Key separation</td><td class="state st-part">partial</td><td>keys held by parties that cannot read each other's memory</td></tr>
+<tr><td>Observation independence</td><td class="state st-part">partial</td><td>observations the recorder makes itself, rather than digests of the supervisor's</td></tr>
+<tr><td>Supervisor trust</td><td class="state st-no">not_established</td><td>an attestation of the supervisor's code and state from outside it</td></tr>
+</tbody>
+</table>
+<p><strong>Deferred external requirements:</strong> a recorder under its own UID started by init or an operator; its public key delivered out of band; a TPM or remote attestation; observations the recorder makes itself. None of these is simulated, and none is claimed.</p>
+<p><strong>The cryptography is research-grade.</strong> The Ed25519 implementation is pure Python and is not constant-time. It is kept for research and reproducibility, not offered as a production cryptographic boundary.</p>
+<p>The closure verdict these states come from is <a href="https://github.com/zopair/SENTINEL/blob/main/docs/audit/MVP_CLOSURE_B07.md">docs/audit/MVP_CLOSURE_B07.md</a>. The security audit that found and fixed four defects in this tree, and left two open with the reason, is <a href="https://github.com/zopair/SENTINEL/blob/main/docs/audit/SECURITY_AUDIT_B08.md">docs/audit/SECURITY_AUDIT_B08.md</a>.</p>
+
+<h2>5. Roadmap</h2>
+<p>The gaps above are the development plan: separate process ownership and privileges for the recorder, witnessing and trust anchoring outside the supervisor's control, external timestamping, hardware attestation where it is available, and a vetted cryptographic backend beside the reference implementation. Each turns a stated limit into a testable next step rather than a promise.</p>
+<p>The full statement is <a href="https://github.com/zopair/SENTINEL/blob/main/docs/LIMITATIONS_AND_ROADMAP.md">Current Limitations and Research Roadmap</a>: five numbered limits, the direction each would take, and the closing note that the improvements are a staged roadmap. It is a research roadmap, not a funded or scheduled plan, and a listed direction is not a claim that it is being built.</p>
+
+<h2>Running it and reproducing the results</h2>
+<pre><code>python -m pip install -e ".[dev]"
+pytest
+python scripts/verify_gen2_bundle_v2.py --bundle-dir &lt;bundle&gt; --allow-unanchored
+python scripts/component_table.py &lt;bundle&gt; --markdown</code></pre>
+<p>Every published bundle carries its own <code>manifest.json</code> with file hashes; the four reference bundles in <code>artifacts/gen2-observations/</code> are the ones the reports cite, and their <code>events.jsonl</code> hashes are pinned in the tests.</p>
+
+<h2>Licence and ownership</h2>
+<p>MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL contributors. The licence text in <a href="https://github.com/zopair/SENTINEL/blob/main/LICENSE">LICENSE</a> is unchanged. The ownership record is in <a href="https://github.com/zopair/SENTINEL/blob/main/COPYRIGHT.md">COPYRIGHT.md</a> and LICENSE, and nothing in this page asserts a right those documents do not already state.</p>
+
+<div class="notice">
+<p><strong>PROPRIETARY OWNERSHIP AND AUTHORIZED USE NOTICE</strong></p>
+<p>SENTINEL is an original intellectual property project owned by and attributed to:</p>
+<p><strong>ALY HUSSEIN ZOPAIR (علي حسين زبير)</strong></p>
+<p>No person or organization may claim ownership of the project's original intellectual property or represent itself as its owner without documented legal authorization.</p>
+<p>Any use, commercial deployment, redistribution, licensing, or incorporation of the project must comply with the applicable license and any additional permissions legally required.</p>
+<p>For commercial licensing, partnership, or any use requiring separate authorization, contact and obtain written authorization from the original rights holder.</p>
+<p><strong>Commercial licensing and authorisation contact: alyzopairaly@gmail.com</strong></p>
+</div>
+
+<footer>
+SENTINEL · research proof of concept · <a href="https://github.com/zopair/SENTINEL">repository</a> · <a href="https://github.com/zopair/SENTINEL/blob/main/README.md">README</a> · <a href="https://github.com/zopair/SENTINEL/blob/main/docs/DOCUMENTATION_INDEX.md">documentation index</a>
+</footer>
+
+</div>
+</body>
+</html>
