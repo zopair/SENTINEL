@@ -275,6 +275,9 @@ The run these results come from is [52326348306](https://github.com/zopair/SENTI
 on commit **ac10650**, `531 passed` in the tests job, and the closure verdict the limits are taken
 from is [docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md).
 
+A silent explainer video, with on-screen text only, is at
+[docs/media/explainer/sentinel-explainer.mp4](docs/media/explainer/sentinel-explainer.mp4).
+
 ## Quick start
 
 Requirements: Python 3.10 or later.
