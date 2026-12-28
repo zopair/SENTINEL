@@ -6,14 +6,14 @@
 **The attacker follows the trail. SENTINEL controls where it leads.**
 
 <p>
-  <a href="https://github.com/zopair/SENTINEL/actions/runs/52318909159"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-8%20passed%20%7C%201%20skipped-16834a?style=flat-square"></a>
+  <a href="https://github.com/zopair/SENTINEL/actions/runs/52326348306"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-8%20passed%20%7C%201%20skipped-16834a?style=flat-square"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-315b8a?style=flat-square"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-315b8a?style=flat-square">
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
 
-> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no tag, GitHub release or package publication exists for it, and none is implied. The badge above cites a real, completed run of this branch: [52318909159](https://github.com/zopair/SENTINEL/actions/runs/52318909159), on commit **3f0fab**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
+> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no tag, GitHub release or package publication exists for it, and none is implied. The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with `531 passed` in the tests job. Every commit re-runs the same workflow, so the Actions tab holds the current state.
 
 ---
 
@@ -271,9 +271,9 @@ python scripts/claims_report.py \
   --out /tmp/report.md                              # claims, with their coverage gaps
 ```
 
-The run these results come from is [52318909159](https://github.com/zopair/SENTINEL/actions/runs/52318909159)
-on commit **3f0fab**, and the closure verdict the limits are taken from is
-[docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md).
+The run these results come from is [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306)
+on commit **ac10650**, `531 passed` in the tests job, and the closure verdict the limits are taken
+from is [docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md).
 
 ## Quick start
 
