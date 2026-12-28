@@ -3,142 +3,258 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Verify a SENTINEL evidence bundle — in your browser</title>
-<meta name="description" content="Drop a SENTINEL evidence bundle and the project's own Python verifier checks it in your browser with WebAssembly. Nothing is uploaded.">
+<title>SENTINEL Verifier — check an evidence bundle in your browser</title>
+<meta name="description" content="Verify a SENTINEL evidence bundle on your own machine. The verifier runs in the browser with WebAssembly; nothing is uploaded and the report is yours to keep.">
 <meta name="author" content="ALY HUSSEIN ZOPAIR">
 <style>
-  :root{--bg:#07111f;--panel:#0d1b2e;--panel2:#0a1526;--ink:#e8eef7;--muted:#9fb0c6;--line:#1e3350;--accent:#4ea1ff;--warn:#e0b341;--ok:#3fb27f;--bad:#e0604e}
+  :root{
+    --bg:#0b1220; --surface:#111a2b; --surface-2:#0e1726; --line:#1f2a3d; --line-strong:#2a3850;
+    --ink:#e6ebf2; --ink-2:#c3cddb; --muted:#8f9db2;
+    --accent:#3d7bff; --accent-ink:#ffffff;
+    --ok:#2e9e6b; --bad:#c0503f; --warn:#b98a2e;
+    --radius:10px; --max:1080px;
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  a{color:var(--accent)}
-  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em;word-break:break-all}
-  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:.85rem}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:#060e1a}
-  .brand{font-weight:700;letter-spacing:.14em;font-size:.85rem;color:var(--ink);text-decoration:none;text-transform:uppercase}
-  .top nav a{color:var(--muted);text-decoration:none;font-size:.9rem;margin-left:18px}
-  .top nav a:hover{color:var(--ink)}
-  .wrap{max-width:920px;margin:0 auto;padding:38px 22px 80px}
-  h1{font-size:1.9rem;line-height:1.2;margin:0 0 8px}
-  h2{font-size:1.22rem;margin:40px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-  h3{font-size:1rem;margin:22px 0 8px}
-  p,li{color:var(--ink)}
-  .sub{color:var(--muted);margin:0 0 24px;max-width:70ch}
-  .muted{color:var(--muted)}
-  .small{font-size:.9rem}
-  .drop{border:1.5px dashed var(--line);border-radius:14px;background:var(--panel);padding:26px 22px;text-align:center;transition:border-color .15s,background .15s}
-  .drop.over{border-color:var(--accent);background:#10233b}
-  .drop .big{font-size:1.06rem;margin:0 0 4px}
-  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
-  .btn{display:inline-block;background:var(--accent);color:#04121f;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
-  .btn:hover{filter:brightness(1.08)}
-  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-  .link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
-  .samples{margin:14px 0 0;color:var(--muted);font-size:.92rem}
-  .status{margin:18px 0 0;padding:12px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:.94rem}
-  .status.err{border-color:var(--bad);color:#ffd9d3}
-  .status.ok{border-color:var(--ok)}
-  .verdict{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:18px 20px;margin:6px 0 4px}
-  .badge{font:700 .95rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;padding:12px 16px;border-radius:9px;border:1px solid}
-  .badge.proven{color:#0b2a1e;background:var(--ok);border-color:var(--ok)}
-  .badge.not_proven{color:#3a1a12;background:var(--bad);border-color:var(--bad)}
-  .badge.unverified{color:#2c2205;background:var(--warn);border-color:var(--warn)}
-  .badge.cannot{color:var(--ink);background:#2a3550;border-color:#3a4a6b}
-  .verdict .what{flex:1 1 320px;min-width:260px}
-  .verdict .what p{margin:.35em 0}
-  .dims{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
-  .dim{border:1px solid var(--line);border-radius:8px;padding:8px 11px;background:var(--panel2);font-size:.85rem}
-  .dim b{display:block;color:var(--muted);font-weight:600;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
-  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.92rem}
-  th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
-  th{color:var(--muted);font-weight:600}
-  td.pass{color:var(--ok);white-space:nowrap}
-  td.fail{color:var(--bad);white-space:nowrap}
-  ul.checks{list-style:none;padding:0;margin:10px 0}
-  ul.checks li{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:52px 1fr;gap:10px}
-  ul.checks .mark{font-weight:700}
-  ul.checks .name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem}
-  ul.checks .detail{color:var(--muted);font-size:.86rem;word-break:break-word}
-  .problems{margin:8px 0 0;padding-left:18px}
-  .problems li{color:#ffd9d3;margin:6px 0;font-size:.9rem}
-  details{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:12px 14px;margin:14px 0}
-  summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:.95rem}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+  code{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:.86em;word-break:break-all}
+  pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:.82rem;line-height:1.5}
+
+  .top{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .top-in{max-width:var(--max);margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:baseline;gap:10px;color:var(--ink);text-decoration:none}
+  .brand b{font-size:.95rem;letter-spacing:.16em;font-weight:700}
+  .brand span{font-size:.82rem;color:var(--muted);letter-spacing:.02em}
+  .top nav{display:flex;align-items:center;gap:22px;font-size:.88rem}
+  .top nav a{color:var(--ink-2)}
+  .top nav a:hover{color:var(--ink);text-decoration:none}
+
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .hero{padding:56px 0 8px;max-width:760px}
+  .eyebrow{font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+  h1{font-size:2.15rem;line-height:1.18;letter-spacing:-.015em;margin:0 0 14px;font-weight:650}
+  .lede{font-size:1.06rem;color:var(--ink-2);margin:0}
+  .lede b{color:var(--ink);font-weight:600}
+
+  .grid{display:grid;grid-template-columns:1.35fr .9fr;gap:24px;margin:34px 0 0;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+  .panel-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .panel-h h2{font-size:.95rem;margin:0;font-weight:600;letter-spacing:.01em}
+  .panel-h .hint{font-size:.8rem;color:var(--muted)}
+  .panel-b{padding:20px}
+
+  .drop{border:1px dashed var(--line-strong);border-radius:8px;background:var(--surface-2);padding:28px 20px;text-align:center;transition:border-color .12s,background .12s}
+  .drop.over{border-color:var(--accent);background:#101c31}
+  .drop .big{margin:0 0 4px;font-size:1rem;font-weight:600}
+  .drop .small{color:var(--muted);margin:0}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 0}
+  .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:7px;padding:9px 15px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;line-height:1.2}
+  .btn:hover{filter:brightness(1.08);text-decoration:none}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .btn.ghost:hover{border-color:var(--muted);filter:none}
+  .samples{margin:16px 0 0;font-size:.86rem;color:var(--muted);text-align:center}
+  .link{background:none;border:0;color:var(--accent);font:inherit;font-size:inherit;cursor:pointer;padding:0}
+  .link:hover{text-decoration:underline}
+
+  .anchor{margin:22px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+  .anchor h3{font-size:.86rem;margin:0 0 6px;font-weight:600;letter-spacing:.02em;color:var(--ink)}
+  .anchor p{margin:0 0 12px;font-size:.84rem;color:var(--muted);line-height:1.55}
+  .anchor label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 0}
+  .anchor input{width:100%;margin-top:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:9px 11px;font:inherit;font-size:.84rem}
+  .anchor input:focus{outline:none;border-color:var(--accent)}
+
+  .facts-list{list-style:none;margin:0;padding:0}
+  .facts-list li{padding:12px 0;border-bottom:1px solid var(--line);font-size:.88rem;color:var(--ink-2)}
+  .facts-list li:last-child{border-bottom:0;padding-bottom:0}
+  .facts-list b{display:block;color:var(--ink);font-weight:600;font-size:.88rem;margin-bottom:2px}
+  .meta-line{font-size:.8rem;color:var(--muted);margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+
+  .status{margin:20px 0 0;padding:11px 14px;border-radius:7px;border:1px solid var(--line);background:var(--surface);font-size:.88rem;color:var(--ink-2)}
+  .status.err{border-color:var(--bad);color:#f3cfc8}
+  .status.ok{border-color:var(--line-strong)}
+
+  .modeline{margin:26px 0 0;padding:12px 15px;border-radius:8px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--surface-2);font-size:.87rem;color:var(--ink-2)}
+  .modeline b{color:var(--ink);font-weight:600}
+
+  .verdict{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:14px 0 0}
+  .badge{font:700 .82rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.09em;padding:11px 15px;border-radius:6px;border:1px solid;white-space:nowrap}
+  .badge.proven{color:#07160f;background:var(--ok);border-color:var(--ok)}
+  .badge.not_proven{color:#1e0d08;background:var(--bad);border-color:var(--bad)}
+  .badge.unverified{color:#1d1505;background:var(--warn);border-color:var(--warn)}
+  .badge.cannot{color:var(--ink);background:#25324a;border-color:#32425e}
+  .verdict .what{flex:1 1 340px;min-width:260px}
+  .verdict .what p{margin:.3em 0}
+  .verdict .what strong{font-size:.98rem}
+
+  .dims{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 0}
+  @media(max-width:700px){.dims{grid-template-columns:repeat(2,1fr)}}
+  .dim{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .dim b{display:block;color:var(--muted);font-weight:600;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+  .dim{font-size:.95rem}
+
+  h2{font-size:1.05rem;margin:34px 0 6px;font-weight:650;letter-spacing:-.005em}
+  h2.section{font-size:1.05rem;margin:38px 0 6px;font-weight:650;letter-spacing:-.005em}
+  h3{font-size:.9rem;margin:24px 0 8px;font-weight:600}
+  p.section-sub{margin:0 0 6px;color:var(--muted);font-size:.88rem}
+  ul.checks{list-style:none;padding:0;margin:12px 0 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  ul.checks li{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+  ul.checks li:last-child{border-bottom:0}
+  ul.checks .mark{font-size:.72rem;font-weight:700;letter-spacing:.08em;padding-top:2px}
+  ul.checks .mark.pass{color:var(--ok)}
+  ul.checks .mark.fail{color:var(--bad)}
+  ul.checks .name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem;color:var(--ink)}
+  ul.checks .detail{color:var(--muted);font-size:.82rem;margin-top:2px;word-break:break-word}
+  .problems{margin:10px 0 0;padding-left:20px;font-size:.86rem;color:#e7bdb4}
+  .problems li{margin:5px 0}
+  details{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 16px;margin:14px 0}
+  summary{cursor:pointer;font-size:.87rem;font-weight:600;color:var(--ink-2)}
+  summary:hover{color:var(--ink)}
   details[open] summary{margin-bottom:10px}
-  .facts{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:6px 14px;font-size:.88rem;margin:8px 0 0}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.85rem}
+  th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 12px;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+  .facts{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:7px 16px;font-size:.82rem;margin:8px 0 0}
   .facts dt{color:var(--muted)}
-  .facts dd{margin:0;word-break:break-all}
-  .notice{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:14px 16px;margin:16px 0}
-  .notice p{margin:.45em 0}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:720px){.two{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
-  footer{margin-top:46px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
-  footer a{color:var(--muted)}
-  .anchor{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px 16px;margin:16px 0 0}
-  .anchor label{display:block;font-size:.9rem;margin:8px 0 0;color:var(--ink)}
-  .anchor label.small{font-size:.84rem;color:var(--muted)}
-  .anchor input{width:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:8px 10px;font:inherit;font-size:.86rem}
-  .modeline{margin:20px 0 0;padding:11px 14px;border-radius:9px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel2);font-size:.92rem}
-  .modeline b{color:var(--ink)}
-  .dl{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+  .facts dd{margin:0;word-break:break-all;color:var(--ink-2)}
+  @media(max-width:700px){.facts{grid-template-columns:1fr}.facts dd{margin-bottom:8px}}
+  .dl{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+  .notice{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:15px 18px;margin:14px 0}
+  .notice p{margin:.4em 0}
+  .small{font-size:.88rem}
+  .muted{color:var(--muted)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:10px 0 0}
+  @media(max-width:800px){.two{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .card h3{margin:0 0 8px;font-size:.92rem}
+  .card ul{margin:0;padding-left:18px;font-size:.86rem;color:var(--ink-2)}
+  .card li{margin:6px 0}
+  footer{margin:56px 0 0;border-top:1px solid var(--line);background:var(--surface-2)}
+  .foot{max-width:var(--max);margin:0 auto;padding:22px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:var(--ink)}
+  .noscript{margin:20px 0;padding:14px 16px;border:1px solid var(--bad);border-radius:8px;font-size:.9rem}
 </style>
 </head>
 <body>
-<div class="top">
-  <a class="brand" href="../">SENTINEL</a>
-  <nav>
-    <a href="../launch/">Launch page</a>
-    <a href="https://github.com/zopair/SENTINEL">Repository</a>
-  </nav>
-</div>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../"><b>SENTINEL</b><span>Verifier</span></a>
+    <nav>
+      <a href="../launch/">Project overview</a>
+      <a href="https://github.com/zopair/SENTINEL">Repository</a>
+    </nav>
+  </div>
+</header>
 
 <main class="wrap">
-  <h1>Verify a SENTINEL evidence bundle</h1>
-  <p class="sub">Drop a bundle and the project's own Python verifier checks it here, in your browser. The bundle is never uploaded: the checks run on your machine in WebAssembly Python, loaded from this page's own deployment.</p>
+  <section class="hero">
+    <p class="eyebrow">Evidence verification</p>
+    <h1>Verify a SENTINEL evidence bundle</h1>
+    <p class="lede">Drop a bundle and the project's own verifier checks it on this machine. <b>Nothing is uploaded</b>, no account is needed, and the report is a file you keep.</p>
+  </section>
 
-  <div class="drop" id="dropzone">
-    <p class="big">Drop a bundle here</p>
-    <p class="small muted">A <code>.zip</code> of the bundle, or a folder of the bundle's files</p>
-    <div class="row">
-      <label class="btn">Choose a zip<input type="file" id="zipInput" accept=".zip,application/zip" hidden></label>
-      <label class="btn ghost">Choose a folder<input type="file" id="dirInput" webkitdirectory directory multiple hidden></label>
-    </div>
-    <p class="samples">No bundle handy? <button class="link" id="sampleProven">Load a published sample</button> <span class="muted">(verifies proven)</span> · <button class="link" id="sampleNotProven">or one that verifies not proven, by design</button></p>
-  </div>
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-h">
+        <h2>Verify a bundle</h2>
+        <span class="hint">Runs locally</span>
+      </div>
+      <div class="panel-b">
+        <div class="drop" id="dropzone">
+          <p class="big">Drop a bundle here</p>
+          <p class="small">A <code>.zip</code> of the bundle, or a folder of its files</p>
+          <div class="row">
+            <label class="btn">Choose a zip<input type="file" id="zipInput" accept=".zip,application/zip" hidden></label>
+            <label class="btn ghost">Choose a folder<input type="file" id="dirInput" webkitdirectory directory multiple hidden></label>
+          </div>
+          <p class="samples">No bundle at hand? <button class="link" id="sampleProven">Load a published sample</button> <span class="muted">(verifies proven)</span> · <button class="link" id="sampleNotProven">or one that verifies not proven, by design</button></p>
+        </div>
 
-  <div class="anchor">
-    <label for="supKey"><strong>Trust anchor: supervisor public key (hex, optional)</strong></label>
-    <p class="small muted">Paste the supervisor's Ed25519 public key, 64 hex characters, from a source outside the bundle. The supervisor that ran the agent holds the private half and can give you the public half through a channel you trust; the bundle's <code>provenance.json</code> also lists it under <code>trust_anchors.supervisor</code>, but a key taken from the bundle is the bundle's own word for who wrote it. Leave this empty to check the bundle against the anchors it publishes itself.</p>
-    <input id="supKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional: 64 hex characters">
-    <label for="polKey" class="small">Policy public key (hex, optional)</label>
-    <input id="polKey" type="text" spellcheck="false" autocomplete="off" placeholder="optional: 64 hex characters">
+        <div class="anchor">
+          <h3>Trust anchor</h3>
+          <p>Optional. Without a key from outside the bundle, the check proves the bundle is internally consistent and intact, and says nothing about who produced it. Paste the supervisor's Ed25519 public key, 64 hex characters, to verify authorship as far as that key is really the supervisor's. The supervisor holds the private half and gives the public half out through a channel you trust; the bundle's own <code>provenance.json</code> also lists it, but a key taken from the bundle is the bundle's word for itself.</p>
+          <label for="supKey">Supervisor public key (hex)</label>
+          <input id="supKey" type="text" spellcheck="false" autocomplete="off" placeholder="Optional — 64 hex characters">
+          <label for="polKey">Policy public key (hex)</label>
+          <input id="polKey" type="text" spellcheck="false" autocomplete="off" placeholder="Optional — 64 hex characters">
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-h"><h2>What you get back</h2></div>
+      <div class="panel-b">
+        <ul class="facts-list">
+          <li><b>A verdict</b>Proven, not proven or unverified, in the verifier's own vocabulary, with the reason it stopped.</li>
+          <li><b>Every check</b>The individual rules that ran, each with pass or fail and its detail.</li>
+          <li><b>The rebuilt transcript</b>The model exchanges the verifier rebuilt from the log, where a bundle carries them.</li>
+          <li><b>A report to keep</b>One self-contained HTML file: verdict, bundle digest, checks, verifier version, timestamp.</li>
+        </ul>
+        <p class="meta-line">Same code as the command line. The page runs <code>scripts/verify_gen2_bundle_v2.py</code> from this deployment, not a second implementation.</p>
+      </div>
+    </aside>
   </div>
 
   <div id="status" class="status" hidden></div>
   <div id="result"></div>
 
-  <h2>What a pass proves</h2>
-  <div class="notice">
-    <p>That this bundle's bytes are intact under its own signed log, that the verifier rebuilt the verdict from the events rather than from a summary, and that the recorded observations support the claim under the verifier's rules. The verdict below is the CLI's own verdict: the page runs the repository's verification script, not a second implementation of it.</p>
+  <h2 class="section">How the check runs</h2>
+  <p class="section-sub">The verifier is Python, and Python runs in the browser through WebAssembly.</p>
+  <div class="two">
+    <div class="card">
+      <h3>On this machine</h3>
+      <ul>
+        <li>The bundle is read from your disk and never leaves it: no upload, no server, no analytics, no cookies.</li>
+        <li>The only requests are the Python runtime from a public CDN and the verifier's own files from this site.</li>
+        <li>The verifier's SHA-256 appears in every result, so you can compare it with the repository.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>One implementation</h3>
+      <ul>
+        <li>The page fetches the verifier from the deployment that served it, so the code is the code at the commit that published this page.</li>
+        <li>The verdict is the command line's own output; the per-check detail comes from the same function it calls.</li>
+        <li>A tampered bundle is refused here exactly as it is refused on the command line.</li>
+      </ul>
+    </div>
   </div>
 
-  <h2>What a pass does not prove</h2>
-  <ul>
-    <li>That the supervisor did not fabricate the run. The supervisor is the trust root: it holds the keys and writes the bundle. A pass means the record is consistent, not that an outside party watched it happen.</li>
-    <li>That the evidence sources are independent of the supervisor. That question is reported separately, and the verifier answers it <em>not established</em> rather than folding it into the verdict.</li>
-    <li>Anything about authorship, unless you supply a supervisor key from outside the bundle. Checked against its own published keys, a bundle can prove internal consistency and nothing about who produced it.</li>
-    <li>That the machine was isolated, or that the agent behaved safely beyond what the events record.</li>
-  </ul>
-
-  <h2>How the check runs</h2>
-  <p class="small">The page fetches the verification code from the same deployment that served this page, so the code is the code at the commit that published it, and its SHA-256 appears in the result. It runs that Python in the browser with Pyodide (WebAssembly). The only network requests are the Python runtime from a public CDN and the repository files from this site. No analytics, no cookies, no server, and the bundle never leaves your machine.</p>
-
-  <h2>What this page is not</h2>
-  <p class="small">This is a research prototype, published within the limits the repository states. It is not a certified product, not a security certification, and not a substitute for reading the verifier's code. <strong>Not proven</strong> does not mean tampered: an intact bundle can be not proven because its observations do not support what it claims, and the verifier says which of the two it found.</p>
-
-  <footer>
-    <p>SENTINEL · <a href="../launch/">launch page</a> · <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a> · verifier page version 1, 2026-12-29</p>
-  </footer>
+  <h2 class="section">What a pass proves, and what it does not</h2>
+  <div class="two">
+    <div class="card">
+      <h3>A pass proves</h3>
+      <ul>
+        <li>The bundle's bytes are intact under its own signed log.</li>
+        <li>The verifier rebuilt the verdict from the events, not from a summary.</li>
+        <li>The recorded observations support the claim under the verifier's rules.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>A pass does not prove</h3>
+      <ul>
+        <li>That the supervisor did not fabricate the run. It is the trust root: it holds the keys and writes the bundle.</li>
+        <li>That the evidence sources are independent of the supervisor. That is reported separately and never folded into the verdict.</li>
+        <li>Authorship, unless a supervisor key from outside the bundle was supplied; or that the machine was isolated.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="section-sub" style="margin-top:14px">Not proven does not mean tampered. An intact bundle can be not proven because its observations do not support what it claims, and the verifier says which of the two it found. This is a research prototype, published within the limits the repository states: not a certified product, and not a substitute for reading the verifier's code.</p>
 </main>
+
+<footer>
+  <div class="foot">
+    <span>SENTINEL Verifier · version 1 · 2026-12-29</span>
+    <span><a href="../launch/">Project overview</a> · <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a></span>
+  </div>
+</footer>
 
 <script src="app.js"></script>
 </body>
