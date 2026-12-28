@@ -398,13 +398,16 @@ boundary, and no real assets, networks or people belong inside the synthetic lab
 
 ## Ownership, citation and license
 
-Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)**.
+Copyright and authorship: **ALY HUSSEIN ZOPAIR (علي حسين زبير)**. The copyright covers the
+repository as a whole and every file in it, not only the assets named in the ownership register;
+[COPYRIGHT.md](COPYRIGHT.md) states the position and what it does not cover.
 
 For commercial licensing, partnership, or any use requiring separate authorisation, contact the
 rights holder: alyzopairaly@gmail.com. The repository is licensed under MIT, and every right that
 licence has already granted remains in force.
 
 - License: [MIT](LICENSE)
+- Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
 - Citation metadata: [CITATION.cff](CITATION.cff)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 - Security reporting: [SECURITY.md](SECURITY.md)

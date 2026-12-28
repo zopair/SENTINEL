@@ -166,6 +166,6 @@ For each evidence bundle, use its own verifier command and SHA-256 manifest. Do 
 
 ## 8. Authorship and change control
 
-Authorship and intellectual property: **ALY HUSSEIN ZOPAIR (علي حسين زبير ALY HUSSEIN ZOPAIR)**.
+Authorship and intellectual property: **ALY HUSSEIN ZOPAIR (علي حسين زبير)**.
 
 The structured ledgers are intended to remain append-only. A correction should be recorded as a new entry that references the superseded record, not by silently rewriting history. New evidence must identify its commit, run, backend, provenance, and verification result. A release tag or merge into main is a separate decision from documentation or presentation work.

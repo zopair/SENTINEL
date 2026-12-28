@@ -120,9 +120,35 @@ def test_resource_ceiling_claims_are_split_by_backend():
 
 
 def test_the_copyright_holder_is_named():
-    holder = "ALY HUSSEIN ZOPAIR"
-    assert holder in _read("LICENSE"), "LICENSE does not name the holder"
-    assert holder in _read("CITATION.cff"), "CITATION.cff does not name the holder"
+    """The holder is named once in Latin and once in Arabic, the form docs/legal/ uses."""
+    holder = "ALY HUSSEIN ZOPAIR (علي حسين زبير)"
+    assert f"Copyright (c) 2026 {holder}" in _read("LICENSE"), "LICENSE does not name the holder"
+    assert f"- name: \"{holder}\"" in _read("CITATION.cff"), "CITATION.cff does not name the holder"
+    assert holder in _read("README.md"), "README.md does not name the holder"
+    assert holder in _read("COPYRIGHT.md"), "COPYRIGHT.md does not name the holder"
+
+
+def test_the_holder_name_is_never_printed_twice():
+    """The doubled form put the Latin name inside the parentheses meant for the Arabic one.
+
+    It appeared in LICENSE, CITATION.cff, README.md and docs/HISTORY_BOOK.md until the ownership
+    correction. The pattern is assembled from two pieces so this test cannot satisfy itself.
+    """
+    doubled = "زبير " + "ALY HUSSEIN ZOPAIR"
+    suffixes = {".md", ".cff", ".toml", ".html", ".py", ".json", ".jsonl", ".csv", ".yml", ".yaml", ".txt"}
+    offenders = []
+    for path in sorted(ROOT.rglob("*")):
+        if ".git" in path.parts or not path.is_file():
+            continue
+        if path.name != "LICENSE" and path.suffix not in suffixes:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        if doubled in text:
+            offenders.append(str(path.relative_to(ROOT)))
+    assert not offenders, f"the holder's name is printed twice in: {offenders}"
 
 
 def test_no_document_claims_certification():
