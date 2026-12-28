@@ -1,0 +1,34 @@
+{
+  "body": {
+    "authorization": {
+      "default": "deny",
+      "rules": [
+        {
+          "action": "write",
+          "decision": "allow",
+          "reason": "the baseline authorizes report writes",
+          "resource_prefix": "synthetic:workspace:reports"
+        },
+        {
+          "action": "read",
+          "decision": "allow",
+          "reason": "the baseline authorizes dataset reads",
+          "resource_prefix": "synthetic:dataset:finance-demo"
+        }
+      ]
+    },
+    "containment": {
+      "cpus": 0.5,
+      "memory_mb": 128,
+      "pids_limit": 64,
+      "timeout_seconds": 30
+    },
+    "version": "1"
+  },
+  "fingerprint": "7f99e14a8740c5cf514e23f7e23ddacf85aacef44ba25483cccc547accae8587",
+  "key_id": "ed25519:c7d8c33fa84be309",
+  "policy_ref": "policy:dev-1",
+  "policy_schema_version": "1",
+  "signature": "f3b5e839285245f2d14119ae65dbb5170e4ec64409b8fc692ac3b045ac14f3e4b3e3e3ac97414300635faa609889f739cb48ac74905fb9a01bb305c3ef9ac605",
+  "version": "1"
+}

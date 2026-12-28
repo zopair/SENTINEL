@@ -17,7 +17,7 @@ from sentinel.engine import DeceptionEngine, EngineConfig, POLICIES
 from sentinel.experiments import compare_policies, to_jsonl
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run bounded synthetic SENTINEL experiments")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="explore one synthetic deception graph")
@@ -65,6 +65,14 @@ def main() -> None:
     containment.add_argument("--output-dir", default="artifacts/agent-process-containment")
     containment.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
     containment.add_argument("--run-id", default="sentinel-agent-containment-001")
+    containment.add_argument("--gen2-output-dir", default=None,
+                             help="also write a signed generation-2 evidence bundle here")
+    containment.add_argument("--gen2-schema-version", choices=("2.0", "2.1"), default="2.1",
+                             help="schema for the generation-2 bundle: 2.1 records reads and "
+                                  "secret uses as observations, 2.0 does not")
+    containment.add_argument("--force", action="store_true",
+                             help="regenerate into a directory that already holds a published "
+                                  "bundle; without it the write is refused")
     containment.add_argument("--negative-control", action="store_true",
                              help="run with a deliberately permissive broker; the result must be FAIL")
 
@@ -75,7 +83,7 @@ def main() -> None:
     web = sub.add_parser("web", help="open the loopback-only interactive research lab")
     web.add_argument("--port", type=int, default=8765)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "agent-containment-verify":
         result = verify_containment_bundle(args.evidence_dir)
         print(json.dumps(result, indent=2, sort_keys=True))
@@ -85,7 +93,9 @@ def main() -> None:
     if args.command == "agent-containment":
         if args.scenario == "all":
             report = run_all(preferred_backend=args.backend, run_id_prefix=args.run_id,
-                             permissive=args.negative_control)
+                             permissive=args.negative_control,
+                             gen2_dir=args.gen2_output_dir,
+                             gen2_schema_version=args.gen2_schema_version)
         else:
             backend, candidates = choose_backend(args.backend)
             if backend is None:
@@ -112,7 +122,7 @@ def main() -> None:
                 "_events": scenario["events"],
                 "_base_dir": base,
             }
-        output_dir = write_containment_bundle(report, args.output_dir)
+        output_dir = write_containment_bundle(report, args.output_dir, force=args.force)
         print(json.dumps({
             "control_mode": report.get("control_mode", "normal"),
             "overall_passed": report["overall_passed"],

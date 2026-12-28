@@ -1,0 +1,19 @@
+{
+  "expected_sources": [
+    "supervisor",
+    "broker",
+    "tool_service"
+  ],
+  "run_spec": {
+    "activation_ref": "activation:1",
+    "fingerprint": "e81a651aa9640625725a36535bee2114b809af008df314507c1a2c040bbab54b",
+    "policy_fingerprint": "7f99e14a8740c5cf514e23f7e23ddacf85aacef44ba25483cccc547accae8587",
+    "policy_ref": "policy:dev-1",
+    "sources": [
+      "supervisor",
+      "broker",
+      "tool_service"
+    ]
+  },
+  "started_at": "2026-12-27T15:18:08Z"
+}

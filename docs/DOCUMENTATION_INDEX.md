@@ -22,6 +22,15 @@ resolve.
 |---|---|---|
 | [AGENT_PROCESS_CONTAINMENT.md](AGENT_PROCESS_CONTAINMENT.md) | security engineer | The eight scenarios, the backends, the verifier, the Docker finding, durable evidence |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
+| [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
+| [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
+| [PHASE_B_REPORT.md](PHASE_B_REPORT.md) | reviewer | Phase B: the frozen specification, the independent verifier, differential and mutation results, limitations and the verdict |
+| [EVIDENCE_SCHEMA_SPEC.md](EVIDENCE_SCHEMA_SPEC.md) | engineer, reviewer | The frozen event schema: envelope, event types, validation and rejection rules, canonical serialization, hashing and signing |
+| [ACTIVATION_MANIFEST_SPEC.md](ACTIVATION_MANIFEST_SPEC.md) | engineer, reviewer | The signed activation manifest: format, its own version, the four verifier checks, and version rollback |
+| [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md) | security engineer | Key hierarchy, cross-signed rotation, revocation, the four key states, and what the keys do not prove |
+| [RUNSPEC_AND_POLICY.md](RUNSPEC_AND_POLICY.md) | engineer, reviewer | The RunSpec fingerprint and expected-source contract, the signed policy, and how decisions are rebuilt |
+| [EVIDENCE_LIMITATIONS.md](EVIDENCE_LIMITATIONS.md) | reviewer | What generation 2 proves and what it does not, including the supervisor trust boundary |
+| [IMPLEMENTATION_FINDINGS.md](IMPLEMENTATION_FINDINGS.md) | reviewer, security engineer | What was found while building generation 2, by slice, including what it does not close |
 | [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md) | reviewer | How a result is validated before it is reported |
 | [THREAT_MODEL.md](THREAT_MODEL.md) | security engineer | Assets, adversaries, trust boundaries, threats, non-goals |
 | [CONTAINMENT_GATEWAY.md](CONTAINMENT_GATEWAY.md) | security engineer | The mediation design for tool requests |
@@ -65,6 +74,12 @@ resolve.
 | [adr/0004-durable-evidence-in-the-repository.md](adr/0004-durable-evidence-in-the-repository.md) | reviewer | Why CI commits its own bundle |
 | [adr/0005-independent-admin-probe.md](adr/0005-independent-admin-probe.md) | reviewer | Why the agent does not report on itself |
 | [adr/0006-release-branch-from-main.md](adr/0006-release-branch-from-main.md) | reviewer | How the release branch was formed |
+| [adr/0007-merkle-anchoring-log.md](adr/0007-merkle-anchoring-log.md) | reviewer | Why a Merkle log anchors a bundle, why the anchor lives outside it, and what anchoring does not prove |
+
+| [DELEGATION.md](DELEGATION.md) | reviewer | Delegation chains that can only narrow: the rules a verifier enforces and what a chain does not prove |
+| [CLAIMS_AND_REPORT.md](CLAIMS_AND_REPORT.md) | reviewer | The claims model and the three-level report generated from it, with the closed five-state vocabulary |
+| [EVIDENCE_V2_REPORT.md](EVIDENCE_V2_REPORT.md) | reviewer | Phases A to F in one record: what each phase delivers, every defect and its fix, commits, CI runs, tests, clean-clone checks, the pin, and the limits |
+| [WHAT_EVIDENCE_CAN_PROVE.md](WHAT_EVIDENCE_CAN_PROVE.md) | reviewer | What a bundle proves, and the five things it cannot: secret at emission, reads off the observation path, agent-reported data, supervisor honesty, sensor correctness |
 
 ## Project files
 

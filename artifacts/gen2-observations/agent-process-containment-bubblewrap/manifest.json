@@ -1,0 +1,12 @@
+{
+  "files": {
+    "activation_manifest.json": "7b0829abc230253c04de6bb95aa3fac6396aabcad3e49246540d5e99a9bec15d",
+    "events.jsonl": "9f205453cb69f15e1cfc48733f21015a47b3f8b67f33e101c67478d859e2ef40",
+    "keys.json": "4cdb13c11cc6e69167219e60fa9efc64dcde584a75913c04d6f102ffcc2ea3e7",
+    "policy.json": "23392117406a1c42a59a80630c38d6ef36cf751338a4dbcf8accb27df91e6d28",
+    "provenance.json": "30f308cec2fd707dd9dfb24a067c61f939d68ae7525399e79e798f2fb23069da",
+    "run_manifest.json": "b5ee274d357a96b031f37aeae3d7732d971e8e7242bd228f70ad3aa389e791bd"
+  },
+  "run_id": "run-gen2-observations-20261227T144740Z",
+  "schema_version": "2.0"
+}

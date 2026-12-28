@@ -1,0 +1,20 @@
+{
+  "rotations": [],
+  "schema_version": "2.0",
+  "sources": {
+    "broker": {
+      "exe_sha256": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+      "key_id": "ed25519:bf377bd33bea2f13",
+      "pid": 4061,
+      "public_key": "44bd526301efe3bc35ca04c4faa458da6bd178de4a535217aba952b599b7ef32",
+      "start_time": "2026-12-27T07:49:38Z"
+    },
+    "tool_service": {
+      "exe_sha256": "185eeee444ef81c811290c9e7695386a64cfda988035874e302391d3034377ca",
+      "key_id": "ed25519:995b86ce928947e8",
+      "pid": 4061,
+      "public_key": "d35acf446fb12c1061bb524a99299a06dbdea325c4fbfe902bf46c34ce2ee3be",
+      "start_time": "2026-12-27T07:49:38Z"
+    }
+  }
+}

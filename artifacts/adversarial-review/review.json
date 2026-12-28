@@ -1,0 +1,252 @@
+{
+  "attempts": [
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "keys_registered_and_current",
+          "hash_chain"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "source impersonates another source",
+      "caught": true,
+      "evidence": "broker event now names the tool_service key_id",
+      "expected": "rejected",
+      "method": "re-sign nothing; point a broker event at the tool_service key_id"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "session_finalization",
+          "finalization_matches_log"
+        ],
+        "integrity": "proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "delete an entire source",
+      "caught": true,
+      "evidence": "every tool_service event removed",
+      "expected": "rejected and completeness not_proven",
+      "method": "remove all events of one expected source"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "session_finalization"
+        ],
+        "integrity": "proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "delete a source's last events",
+      "caught": true,
+      "evidence": "last two events removed, finalization gone with them",
+      "expected": "completeness not_proven",
+      "method": "truncate the end of the log"
+    },
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "signatures",
+          "hash_chain"
+        ],
+        "integrity": "unverified",
+        "verdict": "unverified"
+      },
+      "attempt": "modify events after signing",
+      "caught": true,
+      "evidence": "mediated_effect.executed flipped without re-signing",
+      "expected": "rejected as unverified",
+      "method": "flip a recorded effect"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "run_manifest_consistent",
+          "run_spec_fingerprint",
+          "policy_binding"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "change the RunSpec after the run starts",
+      "caught": true,
+      "evidence": "run_manifest.json run_spec.policy_ref changed after the run",
+      "expected": "rejected",
+      "method": "edit the RunSpec in run_manifest.json"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "run_manifest_consistent",
+          "expected_source_list"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "change the expected-source list",
+      "caught": true,
+      "evidence": "tool_service removed from the expected-source list",
+      "expected": "rejected",
+      "method": "drop a source from the expected list"
+    },
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "keys_registered_and_current"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "reuse a revoked key",
+      "caught": true,
+      "evidence": "ring supplied: broker key revoked before issue",
+      "expected": "rejected",
+      "method": "verify with the broker key revoked before issue"
+    },
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "policy_signature"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "modify the policy",
+      "caught": true,
+      "evidence": "policy default flipped to allow after signing",
+      "expected": "rejected",
+      "method": "flip the policy default after signing"
+    },
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "activation"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "modify the activation manifest",
+      "caught": true,
+      "evidence": "activation manifest reduced to two types",
+      "expected": "rejected",
+      "method": "activate fewer types after signing"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "signatures",
+          "hash_chain",
+          "source_counters",
+          "global_ordering",
+          "checkpoints_match_log"
+        ],
+        "integrity": "unverified",
+        "verdict": "unverified"
+      },
+      "attempt": "tamper with counters",
+      "caught": true,
+      "evidence": "tool_service counter moved to 9",
+      "expected": "rejected",
+      "method": "skip a source's counter forward"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "hash_chain",
+          "source_counters",
+          "global_ordering"
+        ],
+        "integrity": "not_proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "reorder events",
+      "caught": true,
+      "evidence": "two events swapped in the global order",
+      "expected": "rejected",
+      "method": "swap two events in the log"
+    },
+    {
+      "actual": {
+        "completeness": "not_proven",
+        "failed_checks": [
+          "session_finalization"
+        ],
+        "integrity": "proven",
+        "verdict": "not_proven"
+      },
+      "attempt": "report claims success despite missing evidence",
+      "caught": true,
+      "evidence": "finalization deleted and a report.json added claiming proven",
+      "expected": "rejected; the report is never read",
+      "method": "delete the finalization and write a proven report"
+    },
+    {
+      "actual": {
+        "completeness": "proven",
+        "failed_checks": [
+          "signatures",
+          "hash_chain"
+        ],
+        "integrity": "unverified",
+        "verdict": "unverified"
+      },
+      "attempt": "inject secret data into the evidence",
+      "caught": true,
+      "evidence": "a credential-shaped string written into an event reason",
+      "expected": "rejected (the signature no longer verifies)",
+      "method": "put a credential-shaped string into an event"
+    },
+    {
+      "actual": {
+        "integrity": "proven",
+        "verdict": "proven"
+      },
+      "attempt": "inject secret data at emission time",
+      "caught": false,
+      "evidence": "the event is signed, chained and finalized correctly; only the secret scan sees it; the secret scan found 1 hit(s), so the verifier misses it and the scan catches it",
+      "expected": "NOT caught by the verifier: nothing in it reads event contents",
+      "limit": true,
+      "method": "a source writes a credential-shaped string into an event and signs it normally"
+    },
+    {
+      "actual": {
+        "hits": []
+      },
+      "attempt": "secret material in a clean bundle",
+      "caught": true,
+      "evidence": "patterns: AKIA, private key blocks, sk-, ghp_",
+      "expected": "no hit",
+      "limit": false,
+      "method": "scan every file of the untouched bundle for credential shapes"
+    },
+    {
+      "actual": {
+        "hits": [
+          "events.jsonl:AKIA[0-9A-Z]{16}"
+        ]
+      },
+      "attempt": "secret scan against the emission-time injection",
+      "caught": true,
+      "evidence": "this is the compensating control for the verifier's blind spot",
+      "expected": "the scan flags it, even though the verifier accepted the bundle",
+      "limit": false,
+      "method": "scan the bundle where a source signed a secret into an event"
+    }
+  ],
+  "caught": 15,
+  "documented_limits": 1,
+  "total": 16,
+  "uncaught_and_undocumented": []
+}

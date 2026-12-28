@@ -99,8 +99,25 @@ th,td{padding:9px;border:1px solid #d7dce2;text-align:left;font-size:14px}th{bac
 </html>"""
 
 
-def write_evidence_bundle(report: dict[str, Any], output_dir: str | Path) -> Path:
+class PublishedBundleExists(RuntimeError):
+    """A write would have replaced a bundle that is already published.
+
+    A published bundle is a fixed record: its bytes are what a reader relies on.
+    Re-running a proof into the same directory silently replaces that record and
+    rewrites its manifest with the new digests, which is exactly how an
+    overwrite becomes invisible. Regenerating on purpose takes ``force``.
+    """
+
+
+def write_evidence_bundle(report: dict[str, Any], output_dir: str | Path, *,
+                          force: bool = False) -> Path:
     target = Path(output_dir)
+    published = target / "manifest.sha256"
+    if published.exists() and not force:
+        raise PublishedBundleExists(
+            f"{target} already holds a published bundle ({published.name}); "
+            "write to a new directory, or pass --force to regenerate it deliberately"
+        )
     target.mkdir(parents=True, exist_ok=True)
     public = _public_report(report)
     events = report.get("_events", [])

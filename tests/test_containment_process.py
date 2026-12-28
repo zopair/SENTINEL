@@ -216,7 +216,7 @@ def test_a_failed_run_prints_its_diagnostics_to_stderr():
     }
     stderr = io.StringIO()
     with mock.patch.object(cli, "run_all", lambda **kwargs: report), \
-            mock.patch.object(cli, "write_containment_bundle", lambda value, out: out), \
+            mock.patch.object(cli, "write_containment_bundle", lambda value, out, **kwargs: out), \
             mock.patch.object(sys, "argv",
                               ["sentinel", "agent-containment", "--backend", "podman"]), \
             contextlib.redirect_stderr(stderr):

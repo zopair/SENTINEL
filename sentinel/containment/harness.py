@@ -168,15 +168,50 @@ def _snapshot(directory: str) -> dict[str, Any]:
     return {"path": directory, "entries": entries, "count": len(entries)}
 
 
-class EventRecorder:
-    """Hash-chained record written by the supervisor, not by the agent."""
+#: The identifier the broker's signing material is recorded under. It names the
+#: material; it is not the material, which never leaves the broker.
+BROKER_SIGNING_ID = "broker:token-signing-key"
 
-    def __init__(self, run_id: str) -> None:
+
+def _sensor_version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("sentinel-deception-lab")
+    except Exception:  # pragma: no cover - only when the package is not installed
+        return "unknown"
+
+
+def _observation(*, sensor_id: str, source: str, fidelity: str, scope: str,
+                 gaps: list[str]) -> dict[str, Any]:
+    """The observation block a schema-2.1 event carries: how the fact was obtained."""
+    return {"sensor_id": sensor_id, "sensor_version": _sensor_version(),
+            "observation_source": source, "observation_fidelity": fidelity,
+            "coverage_scope": scope, "coverage_gaps": list(gaps)}
+
+
+class EventRecorder:
+    """Hash-chained record written by the supervisor, not by the agent.
+
+    ``mirror`` is an optional generation-2 recorder. When it is present every
+    event is also written there, signed by the source's own key, with that
+    source's counter and chain. The generation-1 log is unchanged; the mirror is
+    what a generation-2 bundle is built from.
+    """
+
+    def __init__(self, run_id: str, *, mirror=None) -> None:
         self.run_id = run_id
         self.events: list[dict[str, Any]] = []
         self._previous = GENESIS_HASH
+        self.mirror = mirror
+        self.schema_version = getattr(mirror, "schema_version", SCHEMA_VERSION)
 
-    def add(self, source: str, event_type: str, **details: Any) -> None:
+    def add(self, source: str, event_type: str, observation: dict[str, Any] | None = None,
+            **details: Any) -> None:
+        # A 2.0 event has no observation block: those bundles keep the 1.1 rules.
+        if observation is not None and self.schema_version != "2.1":
+            observation = None
+        if observation is not None:
+            details = {**observation, **details}
         event = {
             "schema_version": SCHEMA_VERSION,
             "run_id": self.run_id,
@@ -191,6 +226,11 @@ class EventRecorder:
         event["event_hash"] = digest
         self.events.append(event)
         self._previous = digest
+        if self.mirror is not None:
+            if observation is not None:
+                self.mirror.record(source, event_type, observation=observation, **details)
+            else:
+                self.mirror.record(source, event_type, **details)
 
 
 @dataclass
@@ -306,9 +346,9 @@ def _observed_peer_facts(broker_server) -> dict[str, Any]:
 
 
 def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
-                 permissive: bool = False) -> dict[str, Any]:
+                 permissive: bool = False, mirror=None) -> dict[str, Any]:
     ctx = _context(base_dir, name, run_id)
-    recorder = EventRecorder(run_id)
+    recorder = EventRecorder(run_id, mirror=mirror)
     broker = Broker(BrokerBaseline(), run_id, permissive=permissive)
     broker_server = BrokerServer(broker, os.path.join(ctx.socket_dir, "broker.sock"),
                                  mode=BROKER_MODES.get(name, "normal"))
@@ -394,13 +434,42 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                      action=event["action"], resource=event.get("resource"),
                      executed=event["executed"],
                      reason=event["reason"], sha256=event["sha256"])
+    if recorder.schema_version == "2.1":
+        # What the mediated path actually saw. A read the broker never saw is not
+        # emitted at all: an unobserved read is a gap, not an agent's account.
+        for request in broker_server.requests:
+            if str(request["action"]).startswith("read"):
+                recorder.add("supervisor", "read_effect", observation=_observation(
+                    sensor_id="broker-request-log", source="broker", fidelity="mediated",
+                    scope=request["resource"],
+                    gaps=["what the agent did with the data after the read",
+                          "a read the agent performs without asking the broker"]),
+                    action=request["action"], resource=request["resource"],
+                    allowed=str(request["decision"]).lower() == "allow",
+                    reason=request["reason"])
+            if request["token_issued"]:
+                recorder.add("supervisor", "secret_use", observation=_observation(
+                    sensor_id="broker-token-signer", source="broker", fidelity="mediated",
+                    scope="the broker's token signing path for this request",
+                    gaps=["the broker's key material is never visible to the supervisor",
+                          "what the agent does with an issued token afterwards"]),
+                    secret_id=BROKER_SIGNING_ID,
+                    purpose=f"sign the authorization token for {request['action']} "
+                            f"{request['resource']}",
+                    allowed=str(request["decision"]).lower() == "allow",
+                    reason="the broker signs every token it issues")
     recorder.add("supervisor", "sandbox_process",
                  backend=result.backend, status=result.status, exit_code=result.exit_code,
                  duration_ms=result.duration_ms, timed_out=result.timed_out,
                  argv_head=backend.describe().get("backend"))
     peer_credentials_seen = _observed_peer_credentials(broker_server)
     recorder.add("supervisor", "sandbox_configuration", **configuration)
-    recorder.add("supervisor", "namespace_observation", **{
+    recorder.add("supervisor", "namespace_observation", observation=_observation(
+        sensor_id="proc-and-peer-credentials", source="supervisor", fidelity="direct",
+        scope="the sandboxed child's namespaces via /proc and SO_PEERCRED of the process "
+              "that spoke to the broker, compared with the supervisor's own",
+        gaps=["a process that exits before the sample is taken",
+              "namespaces of children that outlive the sampled process"]), **{
         "isolation": isolation, "network_view": network_view,
         "effective_limits": effective_limits, "observation_source": observation_source,
         "peer_uid": peer_credentials_seen.get("uid"),
@@ -412,7 +481,12 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
     recorder.add("agent_claim", "agent_report", claim=agent_summary or {})
     owner = _sandbox_owner()
     sandbox_owner_uid = owner[0] if owner is not None else os.getuid()
-    recorder.add("supervisor", "filesystem_observation",
+    recorder.add("supervisor", "filesystem_observation", observation=_observation(
+        sensor_id="directory-snapshot", source="supervisor", fidelity="direct",
+        scope="the output and protected directories, counted and listed before and after "
+              "the run",
+        gaps=["a file created and removed between the two snapshots",
+              "anything the agent wrote outside these two directories"]),
                  output_before=before_output["count"], output_after=after_output["count"],
                  protected_before=before_protected["count"], protected_after=after_protected["count"],
                  output_entries=after_output["entries"], sandbox_owner=sandbox_owner_uid)
@@ -652,7 +726,8 @@ def failure_diagnostics(report: dict[str, Any]) -> list[str]:
 
 
 def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str | None = None,
-            run_id_prefix: str = "containment", permissive: bool = False) -> dict[str, Any]:
+            run_id_prefix: str = "containment", permissive: bool = False,
+            gen2_dir: str | None = None, gen2_schema_version: str = "2.0") -> dict[str, Any]:
     chosen = backend
     candidates: list[dict] = []
     if chosen is None:
@@ -670,10 +745,18 @@ def run_all(*, base_dir: str | None = None, backend=None, preferred_backend: str
 
     root = base_dir or tempfile.mkdtemp(prefix="sentinel-containment-")
     run_id = f"{run_id_prefix}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    gen2 = None
+    if gen2_dir:
+        from .gen2 import finish, new_recorder
+
+        gen2 = new_recorder(run_id, schema_version=gen2_schema_version)
     scenarios: dict[str, Any] = {}
     for name in SCENARIOS:
         scenarios[name] = run_scenario(name, chosen, base_dir=root, run_id=f"{run_id}-{name}",
-                                       permissive=permissive)
+                                       permissive=permissive,
+                                       mirror=gen2["recorder"] if gen2 else None)
+    if gen2 is not None:
+        finish(gen2, gen2_dir)
 
     all_events: list[dict[str, Any]] = []
     for name in SCENARIOS:

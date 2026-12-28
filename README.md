@@ -1,4 +1,6 @@
 # SENTINEL
+
+**SENTINEL — Evidence Verification Framework for AI Agent Execution**
 ### Cyber Deception Research & Verifiable Agent-Containment Experiments
 
 **The attacker follows the trail. SENTINEL controls where it leads.**
@@ -23,6 +25,23 @@ SENTINEL is a bounded cybersecurity research laboratory with two related but dis
 2. **Agent process-containment experiments:** a synthetic agent process runs inside a sandbox. An external supervisor and broker observe and mediate activity. An independent verifier reconstructs the result from hash-chained events and evidence instead of trusting the agent's report.
 
 The project is designed to make its claims inspectable: source code, test suites, backend-specific evidence bundles, hashes, provenance records, screenshots, decision records, and limitations are kept in the repository.
+
+## Evidence generations
+
+The repository publishes evidence in two generations, and they are not interchangeable.
+Generation 1 is the original hash-chained bundle, verified by a frozen verifier under its
+original rules. Generation 2 adds a frozen event schema, a signed activation manifest, a key
+per source bound to its process, per-source counters and chains, signed checkpoints and
+session finalization, an expected-source list fixed by a RunSpec fingerprint, and a signed
+policy whose decisions the verifier rebuilds. See
+[EVIDENCE_GENERATIONS.md](docs/EVIDENCE_GENERATIONS.md) for what each generation proves and
+what it does not, and [IMPLEMENTATION_FINDINGS.md](docs/IMPLEMENTATION_FINDINGS.md) for what
+is still open.
+
+What this does not prove: the supervisor is the trust anchor in both generations. The
+evidence shows what the supervisor recorded and that the record is whole and attributable;
+it does not prove that the supervisor was honest, and it is not a claim that everything an
+agent did is proven.
 
 ## At a glance
 
@@ -158,6 +177,20 @@ The measured source and test inventory is in [Project Inventory](docs/PROJECT_IN
 - **History and decisions:** [History Book](docs/HISTORY_BOOK.md)
 - **Files, tests, environments and counts:** [Project Inventory](docs/PROJECT_INVENTORY.md)
 - **Complete document map:** [Documentation Index](docs/DOCUMENTATION_INDEX.md)
+
+## What the evidence proves, and what it does not
+
+The bundle proves what the supervisor recorded, that nobody changed it afterwards, and that two
+independent verifiers agree on it. It does not prove that nothing happened off the record: a
+read that never passes the observation path is invisible, and a secret handed to the agent
+cannot be shown to be un-leaked. Anchoring, when it is used, proves the fingerprint and the
+ordering after anchoring, never the truth of the content before it.
+
+Read [docs/WHAT_EVIDENCE_CAN_PROVE.md](docs/WHAT_EVIDENCE_CAN_PROVE.md) for the five things a
+bundle cannot prove, [docs/CLAIMS_AND_REPORT.md](docs/CLAIMS_AND_REPORT.md) for how a report is
+generated from claims rather than written, and
+[docs/adr/0007-merkle-anchoring-log.md](docs/adr/0007-merkle-anchoring-log.md) for the anchoring
+design.
 
 ## Security scope and limitations
 

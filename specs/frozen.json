@@ -1,0 +1,36 @@
+{
+  "current": "specs/EVIDENCE_SPEC_v1.2.md",
+  "current_sha256": "f6e6a32bf859b8bcc94a6bcc856a89e0001f1880f3829ed725cf576b1c43279d",
+  "history": [
+    {
+      "path": "specs/EVIDENCE_SPEC_v1.0.md",
+      "sha256": "6af0129c08e2dad1d6bc79a0637a8a48ac40a23bd4bd4e37902aef3fa04d9b6e",
+      "version": "1.0"
+    },
+    {
+      "change": "section 2.4: a fractional value is allowed in the policy body only; section 10: the activation signature covers the manifest without key_id and without signature",
+      "path": "specs/EVIDENCE_SPEC_v1.1.md",
+      "sha256": "b70065e20c927d39044526d7fa6bd93674d385a0f40c0e65e28c99c346caad79",
+      "version": "1.1"
+    },
+    {
+      "change": "read_effect and secret_use activated; every observation event carries sensor_id, sensor_version, observation_source, observation_fidelity, coverage_scope and coverage_gaps; section 3.4 states what an observation cannot support",
+      "path": "specs/EVIDENCE_SPEC_v1.2.md",
+      "sha256": "f6e6a32bf859b8bcc94a6bcc856a89e0001f1880f3829ed725cf576b1c43279d",
+      "version": "1.2"
+    }
+  ],
+  "schema": "schemas/events-v2.json",
+  "schema_sha256": "cf804d68f3e539bfcb980493257440e47d9e65add137e536d7becf17a769c930",
+  "schemas": {
+    "2.0": {
+      "path": "schemas/events-v2.json",
+      "sha256": "cf804d68f3e539bfcb980493257440e47d9e65add137e536d7becf17a769c930"
+    },
+    "2.1": {
+      "path": "schemas/events-v2.1.json",
+      "sha256": "0f69e838372472a5326a00fde68ed4ca93f2261777f20b54f9e9a3aa6e16a869"
+    }
+  },
+  "version": "1.2"
+}

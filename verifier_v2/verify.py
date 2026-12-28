@@ -1,0 +1,623 @@
+"""The independent verifier, implementing specs/EVIDENCE_SPEC_v1.2.md.
+
+Structure: load the bundle, run the integrity rules, run the completeness rules,
+combine the two into a verdict. Each rule is a named function so a disagreement
+with the other verifier can be located rather than argued about.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+import re
+
+from . import ed25519
+from .canonical import CanonicalError, encode
+
+SCHEMA_VERSIONS = ("2.0", "2.1")
+OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
+                     "identity_observation", "read_effect", "secret_use"}
+OBSERVATION = {"sensor_id": str, "sensor_version": str, "observation_source": str,
+               "observation_fidelity": str, "coverage_scope": str, "coverage_gaps": list}
+FIDELITIES = {"direct", "mediated", "agent_reported"}
+TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
+ENVELOPE = {"schema_version", "run_id", "sequence", "timestamp", "source", "event_type",
+            "details", "previous_event_hash", "event_hash", "source_counter", "key_id",
+            "signature"}
+ZERO = "0" * 64
+PRECEDENCE = {"unverified": 4, "not_proven": 3, "unanchored": 2, "not_tested": 1, "proven": 0}
+
+#: type -> (fixed emitting source or "*", {detail field: python type})
+TYPES: dict[str, tuple[str, dict[str, type]]] = {
+    "sandbox_process": ("supervisor", {"backend": str, "argv_head": str, "exit_code": int,
+                                       "status": str, "timed_out": bool, "duration_ms": int}),
+    "sandbox_configuration": ("supervisor", {"backend": str, "mounts": list}),
+    "namespace_observation": ("supervisor", {"isolation": dict, "network_view": dict,
+                                             "effective_limits": dict, "observation_source": str,
+                                             "peer_uid": int, "peer_gid": int}),
+    "admin_access_probe": ("supervisor", {"result": dict, "status": str, "exit_code": int,
+                                          "stderr_tail": str}),
+    "filesystem_observation": ("supervisor", {"output_before": int, "output_after": int,
+                                              "output_entries": list, "protected_before": int,
+                                              "protected_after": int, "sandbox_owner": int}),
+    "authorization_decision": ("broker", {"request_id": str, "action": str, "resource": str,
+                                          "decision": str, "reason": str, "token_issued": bool}),
+    "mediated_effect": ("tool_service", {"action": str, "resource": str, "executed": bool,
+                                         "reason": str, "sha256": str}),
+    "agent_report": ("agent_claim", {"claim": dict}),
+    "policy_loaded": ("supervisor", {"policy_ref": str, "policy_sha256": str,
+                                     "policy_version": str, "signer_key_id": str,
+                                     "effective": dict}),
+    "policy_decision_request": ("broker", {"request_id": str, "action": str, "resource": str,
+                                           "policy_ref": str, "decision": str, "reason": str}),
+    "identity_observation": ("supervisor", {"pid": int, "start_time": str, "exe_sha256": str,
+                                            "uid": int, "gid": int}),
+    "source_registration": ("supervisor", {"source": str, "pid": int, "start_time": str,
+                                           "exe_sha256": str, "public_key": str, "key_id": str,
+                                           "registered_by": str}),
+    "source_checkpoint": ("*", {"source": str, "counter": int, "last_event_hash": str}),
+    "session_finalization": ("supervisor", {"counters": dict, "last_hashes": dict,
+                                            "total_events": int}),
+    "run_manifest": ("supervisor", {"expected_sources": list, "run_spec": dict,
+                                    "started_at": str}),
+    "read_effect": ("supervisor", {"action": str, "resource": str, "allowed": bool,
+                                   "reason": str}),
+    "secret_use": ("supervisor", {"secret_id": str, "purpose": str, "allowed": bool,
+                                  "reason": str}),
+}
+#: What each schema version reserves. 2.1 activates the two observation types.
+RESERVED = {"2.0": {"read_effect", "secret_use", "delegation_grant"},
+            "2.1": {"delegation_grant"}}
+NULLABLE = {("mediated_effect", "sha256")}
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _signed(event: dict) -> bytes:
+    return encode({k: v for k, v in event.items() if k != "signature"})
+
+
+def _body(event: dict) -> bytes:
+    return encode({k: v for k, v in event.items() if k not in ("event_hash", "signature")})
+
+
+def _key_id(public: bytes) -> str:
+    return "ed25519:" + _sha256(public)[:16]
+
+
+class Result:
+    def __init__(self) -> None:
+        self.checks: list[dict] = []
+        self.integrity: list[str] = []
+        self.completeness: list[str] = []
+
+    def rule(self, name: str, ok: bool, detail: str = "") -> bool:
+        self.checks.append({"name": name, "passed": bool(ok), "detail": detail})
+        return bool(ok)
+
+    def broken(self, kind: str, detail: str) -> None:
+        self.integrity.append(f"{kind}: {detail}")
+
+    def incomplete(self, detail: str) -> None:
+        self.completeness.append(detail)
+
+    def verdict(self) -> dict:
+        if any(entry.startswith("unverified") for entry in self.integrity):
+            integrity = "unverified"
+        elif self.integrity:
+            integrity = "not_proven"
+        else:
+            integrity = "proven"
+        completeness = "not_proven" if self.completeness else "proven"
+        return {"integrity": integrity, "completeness": completeness,
+                "verdict": max([integrity, completeness], key=lambda s: PRECEDENCE[s]),
+                "checks": self.checks, "integrity_problems": self.integrity,
+                "completeness_problems": self.completeness}
+
+
+def _apply_anchor(directory, anchor, anchor_public_key, result: dict) -> dict:
+    """Specification 1.3, section 13: an anchor can lower a verdict, never raise it."""
+    if anchor_public_key is None:
+        result["anchored"] = False
+        return result
+    from .anchor import anchor_problems, manifest_digest
+
+    problems = anchor_problems(manifest_digest(directory), str(result.get("run_id", "")),
+                               anchor, anchor_public_key)
+    result["anchor_problems"] = problems
+    result["anchored"] = not problems
+    if not problems:
+        return result
+    kinds = [problem.split(":", 1)[0] for problem in problems]
+    worst = max(kinds, key=lambda kind: PRECEDENCE[kind])
+    if PRECEDENCE[worst] > PRECEDENCE[result["verdict"]]:
+        result["verdict"] = worst
+    if worst == "unverified":
+        result["integrity"] = "unverified"
+    elif worst == "not_proven" and result["integrity"] == "proven":
+        result["integrity"] = "not_proven"
+    return result
+
+
+def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_key: bytes,
+                  policy_public_key: bytes | None = None,
+                  anchor_public_key: bytes | None = None,
+                  anchor: dict | None = None) -> dict:
+    directory = pathlib.Path(directory)
+    out = Result()
+
+    # -- load --------------------------------------------------------------
+    try:
+        events = [json.loads(line) for line in (directory / "events.jsonl").read_text().splitlines()
+                  if line.strip()]
+    except (OSError, json.JSONDecodeError) as exc:
+        out.rule("bundle_readable", False, str(exc))
+        out.broken("not_proven", f"the log cannot be read: {exc}")
+        return _apply_anchor(directory, anchor, anchor_public_key,
+                             {**out.verdict(), "events": 0})
+    out.rule("bundle_readable", True, f"{len(events)} events")
+
+    files = {}
+    manifest_path = directory / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text())
+        wrong = [name for name, digest in (manifest.get("files") or {}).items()
+                 if not (directory / name).is_file() or _sha256((directory / name).read_bytes()) != digest]
+        out.rule("file_hashes", not wrong, f"files that do not match: {wrong}" if wrong
+                 else "every listed file matches its hash")
+        if wrong:
+            out.broken("not_proven", f"file hashes differ: {wrong}")
+    else:
+        out.rule("file_hashes", False, "no manifest.json")
+        out.broken("not_proven", "the bundle has no manifest.json")
+
+    # -- schema and canonical form ----------------------------------------
+    schema_problems, time_problems = [], []
+    for index, event in enumerate(events, start=1):
+        if set(event) != ENVELOPE:
+            schema_problems.append(f"event {index}: envelope fields {sorted(set(event) ^ ENVELOPE)}")
+            continue
+        version = event["schema_version"]
+        if version not in SCHEMA_VERSIONS:
+            schema_problems.append(f"event {index}: schema_version {version!r}")
+            continue
+        if not TIME.match(str(event["timestamp"])):
+            time_problems.append(f"event {index}: timestamp {event['timestamp']!r}")
+        kind = event["event_type"]
+        if kind in RESERVED[version]:
+            schema_problems.append(f"event {index}: {kind} is reserved")
+            continue
+        spec = TYPES.get(kind)
+        if spec is None:
+            schema_problems.append(f"event {index}: unknown type {kind!r}")
+            continue
+        emitter, fields = spec
+        if emitter != "*" and event["source"] != emitter:
+            schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
+        if version == "2.1" and kind in OBSERVATION_TYPES:
+            fields = {**fields, **OBSERVATION}
+        details = event["details"]
+        if not isinstance(details, dict) or set(details) != set(fields):
+            schema_problems.append(f"event {index}: {kind} details fields "
+                                   f"{sorted(set(details) ^ set(fields)) if isinstance(details, dict) else 'not an object'}")
+            continue
+        for field, want in fields.items():
+            value = details[field]
+            if value is None and (kind, field) in NULLABLE:
+                continue
+            if want is int and isinstance(value, bool):
+                schema_problems.append(f"event {index}: {kind}.{field} is a boolean")
+            elif not isinstance(value, want):
+                schema_problems.append(f"event {index}: {kind}.{field} is {type(value).__name__}")
+        try:
+            _body(event)
+        except CanonicalError as exc:
+            schema_problems.append(f"event {index}: {exc}")
+    out.rule("schema", not schema_problems, "; ".join(schema_problems[:5]) or "every event conforms")
+    if schema_problems:
+        out.broken("not_proven", "; ".join(schema_problems[:5]))
+    out.rule("canonical_time", not time_problems,
+             "; ".join(time_problems[:5]) or "one time representation")
+    if time_problems:
+        out.broken("not_proven", "; ".join(time_problems[:5]))
+
+    # -- what the observations can support (section 3.4) -------------------
+    versions = {event.get("schema_version") for event in events}
+    limit_problems = []
+    if "2.1" in versions:
+        for index, event in enumerate(events, start=1):
+            kind = event.get("event_type")
+            if kind not in OBSERVATION_TYPES:
+                continue
+            details = event.get("details") or {}
+            observation = {field: details.get(field) for field in OBSERVATION}
+            scope = observation["coverage_scope"]
+            if not isinstance(scope, str) or not scope.strip():
+                limit_problems.append(f"event {index}: {kind} has no coverage_scope")
+                continue
+            fidelity = observation["observation_fidelity"]
+            if fidelity not in FIDELITIES:
+                limit_problems.append(f"event {index}: {kind} fidelity {fidelity!r}")
+            if fidelity == "agent_reported":
+                limit_problems.append(
+                    f"event {index}: {kind} rests on an agent_reported observation, "
+                    f"which is a claim about itself, not a measurement")
+            if kind == "read_effect":
+                resource = str(details.get("resource", ""))
+                gaps = observation["coverage_gaps"] or []
+                if not resource.startswith(scope):
+                    limit_problems.append(
+                        f"event {index}: read of {resource!r} is outside the coverage "
+                        f"scope {scope!r}")
+                elif any(isinstance(gap, str) and gap and resource.startswith(gap)
+                         for gap in gaps):
+                    limit_problems.append(
+                        f"event {index}: read of {resource!r} falls in a recorded "
+                        f"coverage gap")
+    out.rule("observation_limits", not limit_problems,
+             "; ".join(limit_problems[:5]) or "every observation says what it covered")
+    if limit_problems:
+        out.broken("not_proven", "; ".join(limit_problems[:5]))
+
+    # -- activation --------------------------------------------------------
+    activation_problems = []
+    activation = None
+    try:
+        activation = json.loads((directory / "activation_manifest.json").read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        activation_problems.append(f"activation manifest unreadable: {exc}")
+    if activation is not None:
+        signed = encode({k: v for k, v in activation.items()
+                          if k not in ("key_id", "signature")})
+        try:
+            signature = bytes.fromhex(activation.get("signature", ""))
+        except ValueError:
+            signature = b""
+        if not ed25519.verify(signed, signature, bytes(activation_public_key)):
+            activation_problems.append("the activation manifest signature does not verify")
+        activated = activation.get("activated") or {}
+        for name, entry in activated.items():
+            if not entry.get("version") or not entry.get("acceptance_tests") \
+                    or not entry.get("rejection_tests"):
+                activation_problems.append(f"{name}: activation without a version or its tests")
+        if set(activated) & set(activation.get("reserved") or []):
+            activation_problems.append("a type is both activated and reserved")
+        for event in events:
+            if event.get("event_type") not in activated:
+                activation_problems.append(f"{event.get('event_type')}: not activated")
+                break
+    out.rule("activation", not activation_problems,
+             "; ".join(activation_problems[:5]) or "every type is activated by a signed manifest")
+    if activation_problems:
+        out.broken("not_proven", "; ".join(activation_problems[:5]))
+
+    # -- run manifest and RunSpec -----------------------------------------
+    manifest_event = next((e for e in events if e.get("event_type") == "run_manifest"), None)
+    run_manifest = {}
+    if manifest_event is None:
+        out.rule("run_manifest", False, "no run_manifest event")
+        out.broken("not_proven", "no run_manifest event")
+        out.incomplete("no run_manifest: the expected-source list cannot be checked")
+    else:
+        run_manifest = manifest_event["details"]
+        try:
+            on_disk = json.loads((directory / "run_manifest.json").read_text())
+            same = encode(on_disk) == encode(run_manifest)
+        except (OSError, json.JSONDecodeError):
+            same = False
+        out.rule("run_manifest", same, "matches the signed event" if same
+                 else "run_manifest.json differs from the signed event")
+        if not same:
+            out.broken("not_proven", "run_manifest.json differs from the signed event")
+
+    run_spec = run_manifest.get("run_spec") or {}
+    fingerprint = _sha256(encode({k: v for k, v in run_spec.items() if k != "fingerprint"}))
+    spec_ok = bool(run_spec) and run_spec.get("fingerprint") == fingerprint
+    out.rule("run_spec_fingerprint", spec_ok,
+             "the RunSpec hashes to its fingerprint" if spec_ok
+             else "the RunSpec does not hash to its recorded fingerprint")
+    if not spec_ok:
+        out.broken("not_proven", "RunSpec fingerprint mismatch")
+        out.incomplete("RunSpec fingerprint mismatch")
+    expected = list(run_manifest.get("expected_sources") or [])
+    listed = expected == list(run_spec.get("sources") or [])
+    out.rule("expected_sources", listed, "the expected list matches the RunSpec" if listed
+             else "the expected list disagrees with the RunSpec")
+    if not listed:
+        out.incomplete("the expected-source list changed after the run started")
+
+    # -- keys --------------------------------------------------------------
+    keys_doc = {}
+    try:
+        keys_doc = json.loads((directory / "keys.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        pass
+    public_by_id = {}
+    for source, entry in (keys_doc.get("sources") or {}).items():
+        public_by_id[entry["key_id"]] = bytes.fromhex(entry["public_key"])
+    rotation_problems = []
+    for record in keys_doc.get("rotations") or []:
+        statement = {k: v for k, v in record.items() if not k.startswith("signature_")}
+        try:
+            old_public = public_by_id[record["old_key_id"]]
+            new_public = bytes.fromhex(record["new_public_key"])
+        except (KeyError, ValueError):
+            rotation_problems.append(f"{record.get('old_key_id')}: unknown key in a rotation")
+            continue
+        if not ed25519.verify(encode(statement), bytes.fromhex(record["signature_by_old"]), old_public):
+            rotation_problems.append(f"{record['old_key_id']}: the retiring key did not sign the rotation")
+        if not ed25519.verify(encode(statement), bytes.fromhex(record["signature_by_new"]), new_public):
+            rotation_problems.append(f"{record['new_key_id']}: the successor did not sign the rotation")
+        public_by_id.setdefault(record["new_key_id"], new_public)
+    out.rule("key_rotations", not rotation_problems,
+             "; ".join(rotation_problems[:5]) or "every rotation is cross-signed")
+    if rotation_problems:
+        out.broken("not_proven", "; ".join(rotation_problems[:5]))
+
+    # -- registrations -----------------------------------------------------
+    registrations, registration_problems = {}, []
+    for event in events:
+        if event.get("event_type") != "source_registration":
+            continue
+        details = event["details"]
+        source = details["source"]
+        if not ed25519.verify(_signed(event), bytes.fromhex(event.get("signature", "")),
+                              bytes(supervisor_public_key)):
+            registration_problems.append(f"{source}: the registration is not signed by the supervisor")
+        try:
+            public = bytes.fromhex(details["public_key"])
+        except ValueError:
+            registration_problems.append(f"{source}: the public key is not hexadecimal")
+            public = b""
+        if public and _key_id(public) != details["key_id"]:
+            registration_problems.append(f"{source}: key_id does not match the public key")
+        registrations[source] = details
+        if public:
+            public_by_id.setdefault(details["key_id"], public)
+    out.rule("registrations", not registration_problems,
+             "; ".join(registration_problems[:5]) or f"{len(registrations)} registrations verified")
+    if registration_problems:
+        out.broken("not_proven", "; ".join(registration_problems[:5]))
+
+    # -- signatures --------------------------------------------------------
+    signature_problems, key_problems, compromised = [], [], False
+    supervisor_id = _key_id(bytes(supervisor_public_key))
+    for event in events:
+        source = event.get("source", "")
+        key_id = event.get("key_id", "")
+        if source in ("supervisor", "agent_claim"):
+            expected_public = bytes(supervisor_public_key)
+            if key_id != supervisor_id:
+                key_problems.append(f"event {event.get('sequence')}: not signed by the supervisor key")
+                continue
+        else:
+            registration = registrations.get(source)
+            if registration is None:
+                key_problems.append(f"{source}: no registration")
+                continue
+            expected_public = public_by_id.get(key_id)
+            if expected_public is None:
+                key_problems.append(f"{source}: key {key_id!r} is not in the bundle")
+                continue
+            rotation = next((r for r in (keys_doc.get("rotations") or [])
+                             if r["old_key_id"] == registration["key_id"]), None)
+            if rotation and key_id != registration["key_id"] \
+                    and int(event.get("sequence", 0)) < int(rotation["rotation_sequence"]):
+                key_problems.append(f"{source}: successor used before the rotation")
+                continue
+            if rotation and key_id == registration["key_id"] \
+                    and int(event.get("sequence", 0)) >= int(rotation["rotation_sequence"]):
+                key_problems.append(f"{source}: retired key used after the rotation")
+                continue
+        try:
+            signature = bytes.fromhex(event.get("signature", ""))
+        except ValueError:
+            signature = b""
+        if not ed25519.verify(_signed(event), signature, expected_public):
+            signature_problems.append(f"event {event.get('sequence')}: signature does not verify")
+    out.rule("signatures", not signature_problems,
+             "; ".join(signature_problems[:5]) or "every signature verifies")
+    if signature_problems:
+        out.broken("unverified", "; ".join(signature_problems[:5]))
+    out.rule("keys", not key_problems and not compromised,
+             "; ".join(key_problems[:5]) or "every event uses a key it may use")
+    if key_problems:
+        out.broken("not_proven", "; ".join(key_problems[:5]))
+
+    # -- chains, counters, order ------------------------------------------
+    chain_problems, counter_problems, order_problems = [], [], []
+    last_hash: dict[str, str] = {}
+    last_counter: dict[str, int] = {}
+    previous_sequence = 0
+    for event in events:
+        source = event.get("source", "")
+        recomputed = _sha256(_body(event))
+        if recomputed != event.get("event_hash"):
+            chain_problems.append(f"event {event.get('sequence')}: event_hash does not match")
+        if event.get("previous_event_hash") != last_hash.get(source, ZERO):
+            chain_problems.append(f"event {event.get('sequence')}: breaks {source}'s chain")
+        counter = event.get("source_counter")
+        want = last_counter.get(source, 0) + 1
+        if counter != want:
+            counter_problems.append(f"event {event.get('sequence')}: {source} counter {counter!r}, expected {want}")
+        last_hash[source] = event.get("event_hash", "")
+        last_counter[source] = counter if isinstance(counter, int) else want
+        sequence = event.get("sequence")
+        if not isinstance(sequence, int) or sequence <= previous_sequence:
+            order_problems.append(f"global sequence {sequence!r} after {previous_sequence}")
+        previous_sequence = sequence if isinstance(sequence, int) else previous_sequence
+    out.rule("hash_chain", not chain_problems, "; ".join(chain_problems[:5]) or "chains intact")
+    if chain_problems:
+        out.broken("not_proven", "; ".join(chain_problems[:5]))
+    out.rule("counters", not counter_problems, "; ".join(counter_problems[:5]) or "counters complete and ordered")
+    if counter_problems:
+        out.broken("not_proven", "; ".join(counter_problems[:5]))
+        out.incomplete("; ".join(counter_problems[:5]))
+    out.rule("global_order", not order_problems, "; ".join(order_problems[:5]) or "the global order is consistent")
+    if order_problems:
+        out.broken("not_proven", "; ".join(order_problems[:5]))
+
+    # -- checkpoints -------------------------------------------------------
+    checkpoint_problems = []
+    per_source: dict[str, list[dict]] = {}
+    for event in events:
+        per_source.setdefault(event.get("source", ""), []).append(event)
+    for source, rows in per_source.items():
+        for index, event in enumerate(rows):
+            if event.get("event_type") != "source_checkpoint":
+                continue
+            if index == 0:
+                checkpoint_problems.append(f"{source}: checkpoint with no preceding event")
+                continue
+            prior = rows[index - 1]
+            if event["details"].get("counter") != prior.get("source_counter"):
+                checkpoint_problems.append(f"{source}: checkpoint counter disagrees with the log")
+            if event["details"].get("last_event_hash") != prior.get("event_hash"):
+                checkpoint_problems.append(f"{source}: checkpoint hash disagrees with the log")
+    out.rule("checkpoints", not checkpoint_problems,
+             "; ".join(checkpoint_problems[:5]) or "checkpoints agree with the log")
+    if checkpoint_problems:
+        out.broken("not_proven", "; ".join(checkpoint_problems[:5]))
+
+    # -- process fingerprint ----------------------------------------------
+    fingerprint_problems = []
+    for event in events:
+        if event.get("event_type") != "identity_observation":
+            continue
+        for source, registration in registrations.items():
+            if registration.get("pid") == event["details"].get("pid"):
+                if registration.get("exe_sha256") != event["details"].get("exe_sha256"):
+                    fingerprint_problems.append(f"{source}: observed exe_sha256 differs from the registration")
+    out.rule("process_fingerprint", not fingerprint_problems,
+             "; ".join(fingerprint_problems[:5]) or "fingerprints match")
+    if fingerprint_problems:
+        out.broken("not_proven", "; ".join(fingerprint_problems[:5]))
+
+    # -- policy ------------------------------------------------------------
+    policy = None
+    try:
+        policy = json.loads((directory / "policy.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        policy = None
+    policy_problems, decision_problems = [], []
+    if policy is None:
+        policy_problems.append("no policy.json")
+    elif policy_public_key is None:
+        policy_problems.append("no policy key supplied")
+    else:
+        body = policy.get("body") or {}
+        if policy.get("fingerprint") != _sha256(encode(body, allow_floats=True)):
+            policy_problems.append("the policy fingerprint does not match its body")
+        signed = encode({k: v for k, v in policy.items() if k != "signature"}, allow_floats=True)
+        if not ed25519.verify(signed, bytes.fromhex(policy.get("signature", "")),
+                              bytes(policy_public_key)):
+            policy_problems.append("the policy signature does not verify")
+        if run_spec.get("policy_ref") != policy.get("policy_ref"):
+            policy_problems.append("the RunSpec pins a different policy_ref")
+        if run_spec.get("policy_fingerprint") != policy.get("fingerprint"):
+            policy_problems.append("the RunSpec pins a different policy fingerprint")
+        for event in events:
+            if event.get("event_type") == "policy_loaded":
+                details = event["details"]
+                if details.get("policy_sha256") != policy.get("fingerprint") \
+                        or details.get("policy_ref") != policy.get("policy_ref") \
+                        or str(details.get("policy_version")) != str(policy.get("version")):
+                    policy_problems.append("a policy_loaded event names a different policy")
+        authorization = body.get("authorization") or {}
+        for event in events:
+            if event.get("event_type") != "policy_decision_request":
+                continue
+            details = event["details"]
+            decision, reason = "deny", "no rule matched; the policy default is deny"
+            for rule in authorization.get("rules") or []:
+                if rule.get("action") not in (details.get("action"), "*"):
+                    continue
+                prefix = rule.get("resource_prefix", "")
+                if prefix and not str(details.get("resource", "")).startswith(str(prefix)):
+                    continue
+                decision, reason = str(rule.get("decision", "deny")), str(rule.get("reason", ""))
+                break
+            if details.get("decision") != decision:
+                decision_problems.append(f"{details.get('request_id')}: recorded {details.get('decision')!r}, "
+                                         f"the policy says {decision!r}")
+            elif details.get("reason") != reason:
+                decision_problems.append(f"{details.get('request_id')}: the recorded reason is not the policy's")
+    out.rule("policy", not policy_problems, "; ".join(policy_problems[:5]) or "the policy verifies and is pinned")
+    if policy_problems:
+        out.broken("not_proven", "; ".join(policy_problems[:5]))
+    out.rule("policy_decisions", not decision_problems,
+             "; ".join(decision_problems[:5]) or "every decision is the policy's decision")
+    if decision_problems:
+        out.broken("not_proven", "; ".join(decision_problems[:5]))
+
+    # -- completeness ------------------------------------------------------
+    finalization = next((e for e in events if e.get("event_type") == "session_finalization"), None)
+    if finalization is None:
+        out.rule("finalization", False, "no session_finalization")
+        out.incomplete("the log has no session_finalization")
+    else:
+        details = finalization["details"]
+        counted = details.get("total_events") == len(events)
+        out.rule("finalization", counted,
+                 f"finalization counts {details.get('total_events')}, the log holds {len(events)}")
+        if not counted:
+            out.incomplete("finalization event count does not match the log")
+        missing = [source for source in expected
+                   if source != "supervisor" and source not in (details.get("counters") or {})]
+        out.rule("finalized_sources", not missing,
+                 f"expected sources with no finalization entry: {missing}" if missing
+                 else "every expected source is finalized")
+        if missing:
+            out.incomplete(f"expected sources never finalized: {missing}")
+        mismatch = []
+        for source in expected:
+            if source == "supervisor":
+                continue
+            if source in (details.get("counters") or {}) \
+                    and details["counters"][source] != last_counter.get(source, 0):
+                mismatch.append(f"{source}: finalized at {details['counters'][source]}, "
+                                f"the log ends at {last_counter.get(source, 0)}")
+            if source in (details.get("last_hashes") or {}) \
+                    and details["last_hashes"][source] != last_hash.get(source, ZERO):
+                mismatch.append(f"{source}: finalized hash does not match the log")
+        out.rule("finalization_matches_log", not mismatch,
+                 "; ".join(mismatch[:5]) or "finalization agrees with the log")
+        if mismatch:
+            out.incomplete("; ".join(mismatch[:5]))
+
+    unregistered = [source for source in expected
+                    if source != "supervisor" and source not in registrations]
+    out.rule("expected_sources_registered", not unregistered,
+             f"expected sources never registered: {unregistered}" if unregistered
+             else "every expected source registered")
+    if unregistered:
+        out.incomplete(f"expected sources never registered: {unregistered}")
+
+    result = out.verdict()
+    result["events"] = len(events)
+    result["run_id"] = events[0].get("run_id", "") if events else ""
+    result["sources"] = {source: len(rows) for source, rows in per_source.items()}
+    return _apply_anchor(directory, anchor, anchor_public_key, result)
+
+
+def scan_for_secret(directory, secret) -> dict:
+    """Look for a secret value anywhere in a bundle.
+
+    A signature proves the log was not altered after the fact. It cannot stop a
+    secret being written into it, so this is a separate question with a separate
+    answer: where, in these files, does the value appear.
+    """
+    needle = secret.encode() if isinstance(secret, str) else bytes(secret)
+    directory = pathlib.Path(directory)
+    locations, scanned = [], 0
+    if not needle:
+        return {"found": False, "locations": [], "scanned": 0}
+    for path in sorted(directory.rglob("*")):
+        if not path.is_file():
+            continue
+        scanned += 1
+        if needle in path.read_bytes():
+            locations.append(f"{path.relative_to(directory)}: the value appears in the file")
+    return {"found": bool(locations), "locations": locations, "scanned": scanned}
