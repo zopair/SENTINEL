@@ -79,11 +79,18 @@ table is a registration field.
 The agent's pid is **observed, not registered**. The bubblewrap bundle registers two sources and no
 agent, so the row cannot come from a registration. It comes from `namespace_observation`,
 `details.network_view.peer_pid`: the pid the kernel reported, through peer credentials, for the
-process that connected to the broker. There are six, one per process the harness launched, and none
-of them is the supervisor's 7044. That is the only real process boundary in the picture that the
-bundle shows rather than asserts, which is why its proof level reads `partial` rather than
-`not_established`: the pid is observed distinct, but the supervisor launched the process and wrote
-the observation down.
+process that connected to the broker. There are six, and none of them is the supervisor's 7044.
+That is the only real process boundary in the picture that the bundle shows rather than asserts,
+which is why its proof level reads `partial` rather than `not_established`: the pid is observed
+distinct, but the supervisor launched the process and wrote the observation down.
+
+Six pids is not six launches, and the bundle says which is which. It records eight
+`sandbox_process` events, that is eight launches of the agent in this run, with exit codes 0, 0, 0,
+0, 0, 3, 3 and 137. Six of the eight `namespace_observation` events carry a peer pid; the other two
+carry `null`, because those two launches failed before they ever connected to the broker. The
+broker answers one request per connection (`sentinel/containment/broker.py`) and the agent opens a
+connection per request (`sentinel/containment/agent_process.py`, `_call`), so a peer pid identifies
+a process, not a request: one process that asks three times appears as one pid.
 
 The row says so in its own column: every row carries a `pid_basis` cell, printed in the JSON, that
 names the event type and field its pid came from or says why it has none.
