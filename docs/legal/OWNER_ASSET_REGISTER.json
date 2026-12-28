@@ -1,0 +1,300 @@
+{
+  "register_version": "1.0",
+  "generated": "2026-12-27",
+  "claimant": "ALY HUSSEIN ZOPAIR",
+  "claimant_arabic": "علي حسين زبير",
+  "project": "SENTINEL",
+  "repository": "https://github.com/zopair/SENTINEL",
+  "commercial_contact": "alyzopairaly@gmail.com",
+  "source_of_truth": "the git history of this repository; every path is checked to exist by tests/test_owner_rights.py",
+  "assets": [
+    {
+      "asset_id": "IP-01",
+      "asset_name": "SENTINEL Source Code",
+      "paths": [
+        "sentinel",
+        "verifier_v2",
+        "scripts"
+      ],
+      "category": "Source code",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Authored in this repository; no third-party copyright header in any file",
+      "first_recorded_commit": "768a0d1",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 58 files",
+      "supporting_evidence": "git log -- sentinel; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-02",
+      "asset_name": "Architecture and System Design",
+      "paths": [
+        "docs/ARCHITECTURE.md",
+        "docs/CONTAINMENT_GATEWAY.md",
+        "docs/AGENT_RUNTIME.md",
+        "docs/COMPUTING_AND_ISOLATION_OPTIONS.md",
+        "docs/adr"
+      ],
+      "category": "Design",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Design documents and decision records written for this project",
+      "first_recorded_commit": "53f9fa5",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 11 files",
+      "supporting_evidence": "git log -- docs/ARCHITECTURE.md; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-03",
+      "asset_name": "Evidence Generation and Verification Framework",
+      "paths": [
+        "sentinel/containment",
+        "sentinel/legacy/verifier_v1.py",
+        "scripts/verify_gen2_bundle.py"
+      ],
+      "category": "Framework",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Implementation and its tests; verdict rebuilt from events, described in docs/EVIDENCE_V2_REPORT.md",
+      "first_recorded_commit": "804f962",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 22 files",
+      "supporting_evidence": "git log -- sentinel/containment; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-04",
+      "asset_name": "Evidence Schema and Data Models",
+      "paths": [
+        "specs",
+        "schemas"
+      ],
+      "category": "Schema",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Versioned specifications and machine-readable schemas, kept with earlier versions unchanged",
+      "first_recorded_commit": "5c9837a",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 8 files",
+      "supporting_evidence": "git log -- specs; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-05",
+      "asset_name": "Independent Verification Design",
+      "paths": [
+        "verifier_v2",
+        "docs/PHASE_B_REPORT.md",
+        "docs/adr/0001-verifier-rebuilds-from-events.md"
+      ],
+      "category": "Verification design",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Second verifier written from the specification text; differential and mutation results recorded",
+      "first_recorded_commit": "50aaea6",
+      "first_recorded_date": "2026-12-26",
+      "current_status": "Present in the repository, 10 files",
+      "supporting_evidence": "git log -- verifier_v2; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-06",
+      "asset_name": "Source Identity and Event Integrity Model",
+      "paths": [
+        "sentinel/containment/keys.py",
+        "sentinel/containment/crypto.py",
+        "sentinel/containment/recorder.py",
+        "docs/KEY_MANAGEMENT.md",
+        "docs/RUNSPEC_AND_POLICY.md"
+      ],
+      "category": "Model",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Implementation plus the documents that state the model and its limits",
+      "first_recorded_commit": "30aa0e2",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 5 files",
+      "supporting_evidence": "git log -- sentinel/containment/keys.py; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-07",
+      "asset_name": "Completeness and Observation Fidelity Model",
+      "paths": [
+        "verifier_v2/claims.py",
+        "docs/EVIDENCE_LIMITATIONS.md",
+        "tests/test_observation_limits.py",
+        "specs/EVIDENCE_SPEC_v1.2.md"
+      ],
+      "category": "Model",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Coverage-gap model in code, in the specification and in the tests",
+      "first_recorded_commit": "cdcd3e5",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 4 files",
+      "supporting_evidence": "git log -- verifier_v2/claims.py; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-08",
+      "asset_name": "Delegation and Authority Verification Model",
+      "paths": [
+        "verifier_v2/delegation.py",
+        "docs/DELEGATION.md",
+        "tests/test_delegation.py",
+        "sentinel/containment/policy_engine.py"
+      ],
+      "category": "Model",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Attenuation rules implemented and tested; each refusal has its test",
+      "first_recorded_commit": "2f12efa",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 4 files",
+      "supporting_evidence": "git log -- verifier_v2/delegation.py; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-09",
+      "asset_name": "Evidence Anchoring and Provenance Design",
+      "paths": [
+        "verifier_v2/anchor.py",
+        "verifier_v2/merkle.py",
+        "scripts/anchor_log.py",
+        "scripts/monitor_log.py",
+        "docs/adr/0007-merkle-anchoring-log.md"
+      ],
+      "category": "Design",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Log, monitor and decision record; specification 1.3 states what anchoring proves",
+      "first_recorded_commit": "695df0b",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 5 files",
+      "supporting_evidence": "git log -- verifier_v2/anchor.py; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-10",
+      "asset_name": "Specifications and Technical Documentation",
+      "paths": [
+        "specs",
+        "docs"
+      ],
+      "category": "Specification",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Versioned specifications and the documents that describe them",
+      "first_recorded_commit": "53f9fa5",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 85 files",
+      "supporting_evidence": "git log -- specs; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-11",
+      "asset_name": "Test Suites and Validation Framework",
+      "paths": [
+        "tests",
+        "docs/VALIDATION_PROTOCOL.md"
+      ],
+      "category": "Tests",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "The suite that runs in CI plus the validation protocol it implements",
+      "first_recorded_commit": "c1732c7",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 42 files",
+      "supporting_evidence": "git log -- tests; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-12",
+      "asset_name": "Research Lab and Execution Tooling",
+      "paths": [
+        "sentinel/deception.py",
+        "sentinel/deception_lab.py",
+        "sentinel/engine.py",
+        "sentinel/experiments.py",
+        "sentinel/agent_lab.py",
+        "sentinel/behavior.py",
+        "sentinel/bait_assets.py",
+        "sentinel/adapters",
+        "sentinel/agents",
+        "lab",
+        "results",
+        "docs/RESEARCH_GUIDE.md"
+      ],
+      "category": "Tooling",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Synthetic lab, scripted profiles and the published comparison result",
+      "first_recorded_commit": "437cdce",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 26 files",
+      "supporting_evidence": "git log -- sentinel/deception.py; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-13",
+      "asset_name": "Original Evidence Bundles and Project Reports",
+      "paths": [
+        "artifacts",
+        "docs/PHASE_A_REPORT.md",
+        "docs/PHASE_B_REPORT.md",
+        "docs/EVIDENCE_V2_REPORT.md"
+      ],
+      "category": "Evidence",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Produced by runs of this project's own code; pinned in specs/reference_bundles.json",
+      "first_recorded_commit": "51a8601",
+      "first_recorded_date": "2026-12-26",
+      "current_status": "Present in the repository, 83 files",
+      "supporting_evidence": "git log -- artifacts; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-14",
+      "asset_name": "Original Diagrams and Visual Materials",
+      "paths": [
+        "docs/assets",
+        "docs/history/screenshots"
+      ],
+      "category": "Visual material",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Diagrams, badges and captures made for this project; capture provenance in the manifest",
+      "first_recorded_commit": "3f7d452",
+      "first_recorded_date": "2026-12-26",
+      "current_status": "Present in the repository, 20 files",
+      "supporting_evidence": "git log -- docs/assets; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-15",
+      "asset_name": "Documentation, Website and Presentation Materials",
+      "paths": [
+        "README.md",
+        "index.html",
+        "lab.html",
+        "docs"
+      ],
+      "category": "Documentation",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Written for this project, including the published pages",
+      "first_recorded_commit": "4d85bd2",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 82 files",
+      "supporting_evidence": "git log -- README.md; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-16",
+      "asset_name": "Project Name and Brand Identity",
+      "paths": [
+        "README.md",
+        "docs/legal/TRADEMARK_NOTICE.md",
+        "docs/assets/badges"
+      ],
+      "category": "Brand",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Name use recorded in the trademark notice; no registration claimed",
+      "first_recorded_commit": "4d85bd2",
+      "first_recorded_date": "2026-11-04",
+      "current_status": "Present in the repository, 9 files",
+      "supporting_evidence": "git log -- README.md; docs/EVIDENCE_V2_REPORT.md"
+    },
+    {
+      "asset_id": "IP-17",
+      "asset_name": "Original Commercial Product Concepts and Licensing Framework",
+      "paths": [
+        "docs/legal/LICENSING.md",
+        "docs/legal/COMMERCIAL_LICENSE_DRAFT.md",
+        "docs/legal/LICENSING_HISTORY.md",
+        "docs/legal/COPYRIGHT.md"
+      ],
+      "category": "Commercial",
+      "ownership_claimant": "ALY HUSSEIN ZOPAIR",
+      "authorship_evidence": "Comparison, draft framework, history and copyright record, all dated",
+      "first_recorded_commit": "0acc82c",
+      "first_recorded_date": "2026-12-27",
+      "current_status": "Present in the repository, 4 files",
+      "supporting_evidence": "git log -- docs/legal/LICENSING.md; docs/EVIDENCE_V2_REPORT.md"
+    }
+  ]
+}

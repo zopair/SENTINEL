@@ -1,5 +1,7 @@
 # Trademark and brand notice
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 This document records the position on the SENTINEL name and brand. It is written for review
 by a lawyer. It is not legal advice, and it claims no registration.
 

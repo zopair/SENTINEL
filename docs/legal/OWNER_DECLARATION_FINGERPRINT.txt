@@ -1,0 +1,40 @@
+SENTINEL — fingerprint of the owner intellectual property declaration
+
+Document:      docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md
+SHA-256:       f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957
+Size:          19497 bytes
+Recorded:      2026-12-27
+Claimant:      ALY HUSSEIN ZOPAIR (علي حسين زبير)
+Commercial contact: alyzopairaly@gmail.com
+
+What this fingerprint is for
+    It shows that the declaration existed in exactly this form on this date, and lets anyone
+    check that the copy they are reading is the copy that was recorded. Change one byte and the
+    digest no longer matches.
+
+How to check it yourself
+    sha256sum docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md
+    # compare with the SHA-256 line above
+
+    # the OpenTimestamps proof beside this file
+    pip install opentimestamps-client
+    ots verify docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots
+
+The OpenTimestamps proof
+    Proof file:    docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots
+    What it does:  it submits the document's digest to public calendar servers, which commit it
+                   into a Bitcoin block. Once that block is mined, the proof shows the document
+                   existed no later than that block.
+    Its state on 2026-12-27: submitted and accepted by the calendars, PENDING CONFIRMATION in
+                   the Bitcoin blockchain. That is what an OpenTimestamps proof looks like in the
+                   first hours: it becomes an independent, verifiable timestamp when the block is
+                   mined, which takes hours, not seconds. Until then the honest statement is that
+                   the proof exists and is pending, and `ots verify` says exactly that.
+    To upgrade and re-check later:
+                   ots upgrade docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots
+                   ots verify  docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots
+
+What this fingerprint does not prove
+    It does not prove authorship by itself, and it is not a registration. It proves that these
+    bytes existed by a certain time. Authorship is evidenced by the repository history, which
+    the declaration records asset by asset.

@@ -1,5 +1,7 @@
 # Copyright and authorship
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 This document records who owns what in this repository. It is written for review by a lawyer
 specialising in intellectual property and software licensing. It is not legal advice, and it
 does not create or transfer any right.

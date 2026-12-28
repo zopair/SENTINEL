@@ -141,6 +141,12 @@ not legal advice, and the licence in force is MIT.
 | Document | Audience | Purpose |
 |---|---|---|
 | [legal/COPYRIGHT.md](legal/COPYRIGHT.md) | lawyer, buyer | Who owns what: code, design, specifications, documents, tests, original evidence |
+| [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md) | lawyer, buyer, owner | The owner's declaration: seventeen asset groups tied to real paths, the ownership statement, and the authorized-use notice |
+| [legal/OWNER_ASSET_REGISTER.csv](legal/OWNER_ASSET_REGISTER.csv) | lawyer, buyer | The asset register: identifier, paths, claimant, authorship evidence, first recorded commit, status |
+| [legal/OWNER_ASSET_REGISTER.json](legal/OWNER_ASSET_REGISTER.json) | tooling, buyer | The same register as JSON, checked by the test suite |
+| [legal/OWNER_RIGHTS_CHANGELOG.md](legal/OWNER_RIGHTS_CHANGELOG.md) | lawyer, buyer | Every change to the ownership documents, with version and date |
+| [legal/OWNER_DECLARATION_FINGERPRINT.txt](legal/OWNER_DECLARATION_FINGERPRINT.txt) | lawyer, buyer | The declaration's SHA-256, its size, and how to verify the OpenTimestamps proof beside it |
+| [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots) | lawyer, buyer | The OpenTimestamps proof for the declaration; pending Bitcoin confirmation at the time of writing |
 | [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | MIT against AGPL plus commercial against closed, with a recommendation for the holder's decision |
 | [legal/COMMERCIAL_LICENSE_DRAFT.md](legal/COMMERCIAL_LICENSE_DRAFT.md) | lawyer, buyer | The commercial licence framework, marked as a draft |
 | [legal/TRADEMARK_NOTICE.md](legal/TRADEMARK_NOTICE.md) | lawyer, buyer | The name and brand, kept separate from the code licence, with no registration claimed |

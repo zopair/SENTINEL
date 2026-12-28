@@ -1,5 +1,7 @@
 # Licensing strategy: comparison and recommendation
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 This document compares the licensing options for SENTINEL and recommends one for the
 copyright holder's decision. It is written for review by a lawyer specialising in IP and
 software licensing. It is not legal advice. **No licence change is made by this document**,

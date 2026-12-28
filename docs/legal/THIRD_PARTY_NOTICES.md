@@ -1,5 +1,7 @@
 # Third-party notices and licence audit
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 This is the inventory of external components in the SENTINEL repository, with their licences
 and any effect on the licensing strategy in [LICENSING.md](LICENSING.md). It is written for
 review by a lawyer and by a procurement reviewer. It is not legal advice.

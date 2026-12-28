@@ -1,5 +1,7 @@
 # Licensing history
 
+> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+
 The record of licensing decisions and changes for SENTINEL. Every entry is dated and names
 its authority, so a reader can tell what the licence was at any point in the project's
 history.
