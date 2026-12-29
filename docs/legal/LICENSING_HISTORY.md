@@ -8,14 +8,18 @@ root `LICENSE` on the default branch.
 
 | Timestamp (Egypt, UTC+02:00) | Change | Evidence | Status |
 |---|---|---|---|
-| 2026-11-04 04:07:06 | MIT licence first added to the repository | Commit `cd93791782c5f06b9feb339d4480a60e96172d26` | Historical; superseded prospectively |
+| 2026-11-04 04:07:06 | MIT licence first added to the dormant repository | Commit `cd93791782c5f06b9feb339d4480a60e96172d26` | Historical repository metadata; not the start of the current implementation |
+| 2026-12-26 23:13:09 | First tracked code commit for the current SENTINEL rebuild (`64d2f3e025`) | [Commit 64d2f3e](https://github.com/zopair/SENTINEL/commit/64d2f3e025) | Start of current implementation's recorded development |
 | 2026-12-29 18:53:00 | Root `LICENSE` replaced with a proprietary all-rights-reserved notice | Commit `b58a3fa414564f62ca8aacb91f1ec755800aa5f9` | Current on `main` |
 
-**Exact MIT publication interval:** 55 days, 14 hours, 45 minutes, 54 seconds.
+**Time the current rebuilt implementation was under the repository's MIT licence:**
+**2 days, 19 hours, 39 minutes, 51 seconds** — from 2026-12-26 23:13:09 to
+2026-12-29 18:53:00, Egypt time (UTC+02:00).
 
-The repository itself was created at 2026-11-04 03:58:47 Egypt time. The MIT text was added
-8 minutes and 19 seconds after repository creation. The elapsed interval above is measured
-from the MIT licence commit, not from repository creation.
+The older repository and its MIT file predate this work. The repository was created at
+2026-11-04 03:58:47 and the MIT text was added at 04:07:06 that day, but the repository was
+inactive before the current implementation work began. That earlier repository age is not
+used as the age of the rebuilt SENTINEL implementation.
 
 ## Effect of the change
 
