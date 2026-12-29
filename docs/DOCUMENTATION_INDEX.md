@@ -157,7 +157,7 @@ a claim. Run `python -m pytest` to see all of them.
 ## Legal, licensing and intellectual property
 
 Review documents, written for a lawyer specialising in IP and software licensing. They are
-not legal advice, and the licence in force is MIT.
+not legal advice. The current main-branch licence is proprietary; historical MIT permissions remain valid for copies and versions published during the recorded MIT period.
 
 | Document | Audience | Purpose |
 |---|---|---|
