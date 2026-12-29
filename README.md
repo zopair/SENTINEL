@@ -1,3 +1,26 @@
+# SENTINEL
+
+**Agent Execution Evidence & Verification**
+
+**Make AI Agent Execution Verifiable.**
+
+SENTINEL is a research-driven technology for producing, validating, and independently reconstructing evidence of AI agent execution.
+
+Unlike solutions focused primarily on agent monitoring, identity management, or runtime protection, SENTINEL focuses on the verifiability of execution evidence itself.
+
+It establishes an evidence-based verification workflow that connects:
+
+- **Evidence Integrity:** Hash-chained event records and cryptographic signatures to detect unauthorized modifications.
+- **Evidence Completeness:** Expected-source inventories, signed checkpoints, and session finalization to assess whether the recorded evidence is complete.
+- **Independent Verification:** Reconstructing verification outcomes from recorded events rather than trusting submitted reports.
+- **Evidence-Aware Assessment:** Distinguishing verified facts, missing evidence, and conclusions that cannot be established.
+
+SENTINEL is designed to complement AI security, identity, governance, and observability platforms by adding a dedicated evidence-verification layer.
+
+The central principle: An execution report should not be trusted merely because the system produced it. Its conclusions should be verifiable against the underlying evidence.
+
+---
+
 [![Open the verifier](https://img.shields.io/badge/Open_the_verifier-16834a?style=for-the-badge)](https://zopair.github.io/SENTINEL/verify/)
 
 Run the verifier in your browser: nothing is uploaded, and the report is a file you keep.
@@ -12,7 +35,7 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 <p>
   <a href="https://github.com/zopair/SENTINEL/actions/runs/52326348306"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-8%20passed%20%7C%201%20skipped-16834a?style=flat-square"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square">
-  <a href="LICENSE"><img alt="Proprietary License" src="https://img.shields.io/badge/license-Proprietary-8b1e1e?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-315b8a?style=flat-square"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-315b8a?style=flat-square">
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
@@ -23,7 +46,7 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 
 Also listed on [mcpservers.org](https://mcpservers.org/servers/zopair/sentinel).
 
-> **Version:** 1.0.0-rc.1 · **Project status:** Proprietary research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
+> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
 
 ---
 
@@ -428,9 +451,8 @@ release process with a security-response commitment. None of that is claimed her
 
 ## Contributing and security
 
-External contributions are currently closed. Any proposed contribution requires prior written
-approval and a separate signed agreement covering the necessary intellectual-property rights.
-Security reports should follow [SECURITY.md](SECURITY.md). This project is a research prototype: it is not a production security
+Contributions are welcome under the licence in force. Security reports should follow
+[SECURITY.md](SECURITY.md). This project is a research prototype: it is not a production security
 boundary, and no real assets, networks or people belong inside the synthetic lab.
 
 ## Ownership, citation and license
@@ -456,15 +478,14 @@ repository as a whole and every file in it, not only the assets named in the own
 >
 > **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
 
-The current main-branch version is proprietary and requires a separate written licence for use.
-The MIT licence previously applied from 2026-11-04 04:07:06 to 2026-12-29 18:53:00 Egypt time;
-rights already granted for copies or versions published during that period remain governed by MIT.
-See [LICENSING_HISTORY](docs/legal/LICENSING_HISTORY.md) for the timestamped record.
+The repository is licensed under MIT, and every right that licence has already granted remains in
+force.
 
-- Current licence: [Proprietary — All Rights Reserved](LICENSE)
+- License: [MIT](LICENSE)
 - Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
 - Citation metadata: [CITATION.cff](CITATION.cff)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
+**Discovery terms:** cybersecurity research · cyber deception · AI agent security · process containment · sandboxing · evidence verification · tamper-evident telemetry · Python security research · reproducible experiments.
 - Security reporting: [SECURITY.md](SECURITY.md)
 - Ownership register: [ZOP-2026-025](https://zopair.github.io/product-ownership/certificate.html?no=ZOP-2026-025)
 
