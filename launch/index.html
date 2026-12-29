@@ -41,7 +41,7 @@
 <div class="meta">
 <strong>Version:</strong> 1.0.0-rc.1, a version string only. No tag, no GitHub release and no package publication exists for it, and none is implied.<br>
 <strong>Status:</strong> proprietary research proof of concept and MVP, published within the limits stated below. Not a certified security product, not a production security boundary, not a deployable honeypot, and not production-ready.<br>
-<strong>Verified by:</strong> CI run <a href="https://github.com/zopair/SENTINEL/actions/runs/52327582510">52327582510</a> on commit <code>fac7430</code>: 531 tests passed, 8 of 9 jobs passed, 1 skipped by design (<code>commit-gen2-evidence</code>).<br>
+<strong>Verified by:</strong> CI run <a href="https://github.com/zopair/SENTINEL/actions/runs/52595083621">52595083621</a> on commit <code>2543b11</code>: 616 tests passed, 8 of 9 jobs passed, 1 skipped by design (<code>commit-gen2-evidence</code>).<br>
 <strong>Repository:</strong> <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a> · <strong>README:</strong> <a href="https://github.com/zopair/SENTINEL/blob/main/README.md">README.md</a>
 </div>
 
@@ -56,7 +56,7 @@
 <p><strong>Log integrity and completeness.</strong> A run produces a bundle that verifies: integrity, completeness and a rebuilt verdict. A read the broker allowed is recorded as an authorisation, not as an effect, and a bundle that claims a read executed without an observation of the execution is refused. Sensor versions are resolved from the commit a bundle's provenance names, read out of that commit with <code>git show</code>, not out of the JSON that asserts them.</p>
 <p><strong>Tampering is detected, not assumed.</strong> An edited event, a deleted event, a reordered log, a truncated run, a forged finalization and a witness record altered without the witness's key are each a named case that a test exercises. The verifier refuses a small-order public key, so a signature under a key nobody holds does not verify. The verification script refuses to verify a bundle against the bundle's own anchors unless it is told to, and records which mode it used.</p>
 <p><strong>The verifier is independent of the recording path.</strong> It reads the events, not the supervisor's summary of them, and rebuilds the verdict. What that does not buy is independence from the machine, which is a limit stated in section 4.</p>
-<p><strong>Tests and results.</strong> The suite runs in CI on every commit: 531 tests on the code this page describes, 8 of 9 jobs passing and the ninth skipped by design, with the run and its log public in the repository's Actions tab. Every claim in this section is backed by a test that can be re-run.</p>
+<p><strong>Tests and results.</strong> The suite runs in CI on every commit: the current run <a href="https://github.com/zopair/SENTINEL/actions/runs/52595083621">52595083621</a> on commit <code>2543b11</code> passed 616 tests, with 8 of 9 jobs successful and <code>commit-gen2-evidence</code> skipped by design, and its log is public in the repository's Actions tab. Every claim in this section is backed by a test that can be re-run.</p>
 
 <h2>3. What distinguishes it</h2>
 <p>This is a working research framework, not a concept paper and not a slide deck. The parts that are claimed are the parts that run: the harness, the broker, the recorder, two verifiers, the tamper cases, the published bundles and the tests that pin them. Anyone can clone it, run the suite, and re-derive the results, or break them and watch the tests say so.</p>
