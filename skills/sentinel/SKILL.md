@@ -1,7 +1,7 @@
 ---
 name: sentinel
 description: 'Run and verify SENTINEL, a bounded synthetic cyber-deception research lab and an evidence-verification toolkit for AI agent execution. Use when asked to run SENTINEL experiments, compare its six exploration policies on matched seeds, evaluate its scripted agent profiles, run or verify the sandboxed agent containment proof, or independently verify a saved SENTINEL evidence bundle.'
-license: MIT
+license: LicenseRef-Proprietary
 ---
 
 # SENTINEL
