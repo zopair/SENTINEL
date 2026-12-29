@@ -1,3 +1,7 @@
+[![Open the verifier](https://img.shields.io/badge/Open_the_verifier-16834a?style=for-the-badge)](https://zopair.github.io/SENTINEL/verify/)
+
+Run the verifier in your browser: nothing is uploaded, and the report is a file you keep.
+
 # SENTINEL
 
 **SENTINEL — Evidence Verification Framework for AI Agent Execution**
