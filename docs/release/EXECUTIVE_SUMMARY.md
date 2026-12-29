@@ -2,7 +2,7 @@
 
 **Status:** draft for the owner's approval, on `main`. Not published as a launch page.
 
-**What it is.** An open-source research proof of concept for verifiable agent containment: a
+**What it is.** A proprietary research proof of concept for verifiable agent containment: a
 synthetic agent runs in an OS sandbox, its effects are mediated outside it, every decision and
 effect is recorded, and a verifier rebuilds the verdict from the events instead of trusting a
 summary.
@@ -31,5 +31,5 @@ above.
 published bundles, and read the audit trail: `docs/audit/` holds the phase reports, the closure
 report and the security audit, each with the commands that produced its numbers.
 
-**Licence and ownership.** MIT. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
+**Licence and ownership.** The current main-branch version is proprietary; historical MIT permissions remain valid for copies and versions published during the MIT period. See `LICENSE` and `docs/legal/LICENSING_HISTORY.md`. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
 contributors. The licence text is unchanged by this work.
