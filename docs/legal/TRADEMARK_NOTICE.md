@@ -21,8 +21,10 @@ advice.
 
 Copyright in the code and rights in the name are different rights:
 
-* The code licence, currently MIT ([LICENSE](../../LICENSE)), governs copying, modification
-  and distribution of the software. It does not grant any right to use the name.
+* The current code notice is proprietary ([LICENSE](../../LICENSE)) and requires separate
+  written permission for use of the current version. Historical MIT rights for earlier
+  published copies remain governed by their original terms. Neither notice grants trademark
+  rights in the SENTINEL name.
 * A licence of the code, including the commercial framework in
   [COMMERCIAL_LICENSE_DRAFT.md](COMMERCIAL_LICENSE_DRAFT.md), should say expressly that no
   trademark right is granted, as section 4.5 of that draft does.
@@ -35,8 +37,8 @@ Without a separate written permission, a third party may:
   comparisons and academic work;
 * state that its product uses, integrates with or is compatible with SENTINEL, provided the
   statement is true and does not imply endorsement;
-* redistribute the unmodified software under its open licence while keeping the name and the
-  notices intact, as that licence requires.
+* use or redistribute a historical copy only to the extent permitted by the MIT licence that
+  applied to that copy, while keeping its required notices intact.
 
 A third party may not:
 
