@@ -29,8 +29,14 @@ EVENT_SCHEMA_VERSION_23 = "2.3"
 #: event types, recorded by the model broker outside the sandbox, so a reader can rebuild what the
 #: model was asked and what it answered without trusting the agent's account of either.
 EVENT_SCHEMA_VERSION_24 = "2.4"
+#: Schema 2.5: the execution is bound to the decision that authorized it. Every
+#: ``mediated_effect`` names the ``request_id`` of the broker decision it belongs to, so an
+#: effect can be tied to one decision instead of matched by action and resource, which two
+#: identical requests would satisfy at once. The field is additive: 2.0 to 2.4 bundles are
+#: judged by the rules they were written under and their bytes are not touched.
+EVENT_SCHEMA_VERSION_25 = "2.5"
 SCHEMA_VERSIONS = (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21, EVENT_SCHEMA_VERSION_22,
-                   EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24)
+                   EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24, EVENT_SCHEMA_VERSION_25)
 
 #: The event types the brokered model path adds. They exist in schema 2.4 and in no earlier
 #: version: a 2.3 bundle cannot carry one, because a version that cannot interpret a type is a
@@ -62,6 +68,8 @@ VERSIONED_ENVELOPE_FIELDS: dict[str, dict[str, type]] = {
     "2.3": {"recorded_by": str, "emitter_pid": int},
     # 2.4 keeps the recorder identity 2.3 added: a later version may add to it, never drop it.
     "2.4": {"recorded_by": str, "emitter_pid": int},
+    # 2.5 adds a detail field, not an envelope field: the envelope is what 2.4 had.
+    "2.5": {"recorded_by": str, "emitter_pid": int},
 }
 OPTIONAL_ENVELOPE_FIELDS: dict[str, type] = {
     "source_counter": int,
@@ -72,7 +80,11 @@ OPTIONAL_ENVELOPE_FIELDS: dict[str, type] = {
 #: Fields that may be explicitly null, because "no artifact" is a fact the
 #: event has to be able to state. A null is not a missing field: the field is
 #: present and says there is nothing to hash.
-NULLABLE_DETAILS = {("mediated_effect", "sha256")}
+NULLABLE_DETAILS = {("mediated_effect", "sha256"),
+                    # 2.5: an effect the tool service refused before it could read the capability
+                    # names no request_id, because there is none to name. A null says that; an
+                    # executed effect may not be null, and the verifier is what enforces that.
+                    ("mediated_effect", "request_id")}
 
 #: The five observation fields a read or secret event must carry once activated.
 OBSERVATION_FIELDS: dict[str, type] = {
@@ -156,6 +168,13 @@ EVENT_SCHEMAS: dict[str, dict[str, Any]] = {
                            "budget_tokens_used": int, "finish": str})},
 }
 
+#: Detail fields a version adds to an event type that already existed. A field added here is
+#: required in that version and invalid in every earlier one, so a 2.4 bundle stays byte-identical
+#: and a 2.5 bundle cannot omit it.
+EXTRA_DETAILS: dict[str, dict[str, dict[str, type]]] = {
+    "2.5": {"mediated_effect": {"request_id": str}},
+}
+
 #: Event types whose envelope ``source`` is the emitting source itself, not a fixed name.
 DYNAMIC_SOURCE_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items()
                                    if spec["source"] == "*")
@@ -188,6 +207,10 @@ ACTIVATED_EVENT_TYPES_24 = ACTIVATED_EVENT_TYPES_23 + MODEL_EVENT_TYPES
 
 #: The observation types that must carry the observation fields in schema 2.4.
 OBSERVATION_EVENT_TYPES_24 = OBSERVATION_EVENT_TYPES_22 + MODEL_EVENT_TYPES
+
+#: 2.5 activates and observes exactly what 2.4 did; it adds a detail field, not a type.
+ACTIVATED_EVENT_TYPES_25 = ACTIVATED_EVENT_TYPES_24
+OBSERVATION_EVENT_TYPES_25 = OBSERVATION_EVENT_TYPES_24
 
 RESERVED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items() if spec.get("reserved"))
 ACTIVATED_EVENT_TYPES = tuple(name for name, spec in EVENT_SCHEMAS.items()
@@ -247,7 +270,8 @@ def validate_event(event: dict[str, Any], *,
                 "2.1": ("delegation_grant",),
                 "2.2": ("delegation_grant", "read_effect"),
                 "2.3": ("delegation_grant", "read_effect"),
-                "2.4": ("delegation_grant", "read_effect")}[version]
+                "2.4": ("delegation_grant", "read_effect"),
+                "2.5": ("delegation_grant", "read_effect")}[version]
     if event_type in reserved:
         raise SchemaError(f"event_type {event_type!r} is reserved: it is defined in schema "
                           f"{version} but not activated for this release")
@@ -275,7 +299,11 @@ def validate_event(event: dict[str, Any], *,
         required.update(OBSERVATION_FIELDS)
     if version == EVENT_SCHEMA_VERSION_24 and event_type in OBSERVATION_EVENT_TYPES_24:
         required.update(OBSERVATION_FIELDS)
-    if version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24) \
+    if version == EVENT_SCHEMA_VERSION_25 and event_type in OBSERVATION_EVENT_TYPES_25:
+        required.update(OBSERVATION_FIELDS)
+    required.update(EXTRA_DETAILS.get(version, {}).get(event_type, {}))
+    if version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24,
+                   EVENT_SCHEMA_VERSION_25) \
             and event_type == "source_registration":
         # The registration says which recorder wrote it, so an event's recorder can be checked
         # against the registration its source was given.
@@ -309,7 +337,8 @@ INTRODUCED_IN = {"read_authorization": EVENT_SCHEMA_VERSION_22,
 RESERVED_IN = {"2.0": RESERVED_EVENT_TYPES, "2.1": ("delegation_grant",),
                "2.2": ("delegation_grant", "read_effect"),
                "2.3": ("delegation_grant", "read_effect"),
-               "2.4": ("delegation_grant", "read_effect")}
+               "2.4": ("delegation_grant", "read_effect"),
+               "2.5": ("delegation_grant", "read_effect")}
 
 
 def export_json_schema(version: str = EVENT_SCHEMA_VERSION) -> dict[str, Any]:
@@ -324,15 +353,17 @@ def export_json_schema(version: str = EVENT_SCHEMA_VERSION) -> dict[str, Any]:
     for event_type, spec in EVENT_SCHEMAS.items():
         if INTRODUCED_IN.get(event_type, EVENT_SCHEMA_VERSION) > version:
             continue
+        fields = dict(spec["details"])
+        fields.update(EXTRA_DETAILS.get(version, {}).get(event_type, {}))
         details = {
             "type": "object",
             "additionalProperties": False,
-            "required": sorted(spec["details"]),
+            "required": sorted(fields),
             "properties": {
                 field: ({"type": [_TYPE_NAMES[kind], "null"]}
                         if (event_type, field) in NULLABLE_DETAILS
                         else {"type": _TYPE_NAMES[kind]})
-                for field, kind in spec["details"].items()},
+                for field, kind in fields.items()},
         }
         defs[event_type] = {
             "type": "object",

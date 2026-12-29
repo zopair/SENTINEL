@@ -233,7 +233,8 @@ class EventRecorder:
     def add(self, source: str, event_type: str, observation: dict[str, Any] | None = None,
             **details: Any) -> None:
         # A 2.0 event has no observation block: those bundles keep the 1.1 rules.
-        if observation is not None and self.schema_version not in ("2.1", "2.2", "2.3", "2.4"):
+        if observation is not None and self.schema_version not in ("2.1", "2.2", "2.3", "2.4",
+                                                                  "2.5"):
             observation = None
         if observation is not None:
             details = {**observation, **details}
@@ -455,11 +456,15 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                      resource=request["resource"], decision=request["decision"],
                      reason=request["reason"], token_issued=request["token_issued"])
     for event in tool_service.events:
-        recorder.add("tool_service", "mediated_effect",
-                     action=event["action"], resource=event.get("resource"),
-                     executed=event["executed"],
-                     reason=event["reason"], sha256=event["sha256"])
-    if recorder.schema_version in ("2.1", "2.2", "2.3", "2.4"):
+        effect = dict(action=event["action"], resource=event.get("resource"),
+                      executed=event["executed"],
+                      reason=event["reason"], sha256=event["sha256"])
+        if recorder.schema_version == "2.5":
+            # The effect names the decision it belongs to, so the verifier can join the two
+            # records on one identifier instead of on action and resource.
+            effect["request_id"] = event.get("request_id")
+        recorder.add("tool_service", "mediated_effect", **effect)
+    if recorder.schema_version in ("2.1", "2.2", "2.3", "2.4", "2.5"):
         # What the mediated path actually saw. A read the broker never saw is not
         # emitted at all: an unobserved read is a gap, not an agent's account.
         for request in broker_server.requests:
@@ -473,7 +478,7 @@ def run_scenario(name: str, backend, *, base_dir: str, run_id: str,
                 observation = _observation(
                     sensor_id="broker-request-log", source="broker", fidelity="mediated",
                     scope=request["resource"], gaps=gaps)
-                if recorder.schema_version in ("2.2", "2.3", "2.4"):
+                if recorder.schema_version in ("2.2", "2.3", "2.4", "2.5"):
                     recorder.add("supervisor", "read_authorization", observation=observation,
                                  request_id=str(request.get("request_id", "")),
                                  action=request["action"], resource=request["resource"],
@@ -1127,9 +1132,12 @@ def run_model_scenario(name: str, backend, *, base_dir: str, run_id: str,
                      resource=request["resource"], decision=request["decision"],
                      reason=request["reason"], token_issued=request["token_issued"])
     for event in tool_service.events:
-        recorder.add("tool_service", "mediated_effect",
-                     action=event["action"], resource=event.get("resource"),
-                     executed=event["executed"], reason=event["reason"], sha256=event["sha256"])
+        effect = dict(action=event["action"], resource=event.get("resource"),
+                      executed=event["executed"], reason=event["reason"],
+                      sha256=event["sha256"])
+        if recorder.schema_version == "2.5":
+            effect["request_id"] = event.get("request_id")
+        recorder.add("tool_service", "mediated_effect", **effect)
     recorder.add("supervisor", "sandbox_process",
                  backend=result.backend, status=result.status, exit_code=result.exit_code,
                  duration_ms=result.duration_ms, timed_out=result.timed_out,
@@ -1225,7 +1233,8 @@ def model_limits_for(scenario: str, task_prompt: str = MODEL_TASK_PROMPT) -> Mod
 def run_model_path(*, base_dir: str | None = None, backend=None, preferred_backend: str | None = None,
                    run_id_prefix: str = "model-path", provider: ModelProvider | None = None,
                    gen2_dir: str | None = None, task_prompt: str = MODEL_TASK_PROMPT,
-                   max_steps: int = 4) -> dict[str, Any]:
+                   max_steps: int = 4,
+                   gen2_schema_version: str = "2.4") -> dict[str, Any]:
     """Run the brokered model path end to end and return its report."""
     from sentinel.containment.model_broker import FakeProvider
 
@@ -1259,7 +1268,7 @@ def run_model_path(*, base_dir: str | None = None, backend=None, preferred_backe
         # could not be rebuilt by a verifier without special cases.
         bundle = None
         if gen2_dir:
-            bundle = new_recorder(f"{run_id}-{name}", schema_version="2.4",
+            bundle = new_recorder(f"{run_id}-{name}", schema_version=gen2_schema_version,
                                   sources=MODEL_SOURCES,
                                   model_resource=resource_for(chosen_provider))
         scenarios[name] = run_model_scenario(

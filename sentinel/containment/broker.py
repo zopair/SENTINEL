@@ -178,7 +178,8 @@ class Broker:
     def decide(self, request_id: str, action: str, resource: str) -> BrokerDecision:
         if self.permissive:
             nonce = secrets.token_hex(16)
-            payload = {"v": PROTOCOL_VERSION, "run_id": self.run_id, "action": action,
+            payload = {"v": PROTOCOL_VERSION, "run_id": self.run_id,
+                       "request_id": request_id, "action": action,
                        "resource": resource, "nonce": nonce, "exp": self._clock() + TOKEN_TTL_SECONDS}
             raw = canonical(payload)
             return BrokerDecision(request_id, "ALLOW", "permissive_control", _b64(raw) + "." + self._sign(raw))
@@ -190,6 +191,7 @@ class Broker:
         payload = {
             "v": PROTOCOL_VERSION,
             "run_id": self.run_id,
+            "request_id": request_id,
             "action": action,
             "resource": resource,
             "nonce": nonce,
@@ -198,6 +200,22 @@ class Broker:
         raw = canonical(payload)
         token = _b64(raw) + "." + self._sign(raw)
         return BrokerDecision(request_id, "ALLOW", "granted_by_baseline", token)
+
+    def token_request_id(self, token: str) -> str | None:
+        """The request_id the broker minted into a capability, for the effect record.
+
+        This does not authenticate anything: ``verify_and_consume`` does that. It reads the
+        field the broker put in the payload so that the effect can name the decision it
+        belongs to instead of being matched to one by action and resource.
+        """
+        if not isinstance(token, str) or token.count(".") != 1:
+            return None
+        try:
+            payload = json.loads(_unb64(token.split(".", 1)[0]))
+        except (ValueError, TypeError, json.JSONDecodeError):
+            return None
+        value = payload.get("request_id") if isinstance(payload, dict) else None
+        return str(value) if isinstance(value, str) and value else None
 
     def verify_and_consume(self, token: str, action: str, resource: str) -> tuple[bool, str]:
         if self.permissive:
@@ -371,6 +389,9 @@ class ToolOutcome:
     reason: str
     path: str | None = None
     sha256: str | None = None
+    #: The broker decision this effect belongs to, read from the capability. None when the
+    #: token could not be read at all, which is itself a fact the evidence records.
+    request_id: str | None = None
 
 
 @dataclass
@@ -402,22 +423,24 @@ class ToolService:
                 "reason": outcome.reason,
                 "path": outcome.path,
                 "sha256": outcome.sha256,
+                "request_id": outcome.request_id,
             })
         return {"executed": outcome.executed, "reason": outcome.reason, "path": outcome.path, "sha256": outcome.sha256}
 
     def execute(self, token: str, action: str, resource: str, content: bytes) -> ToolOutcome:
+        request_id = self.broker.token_request_id(token)
         ok, reason = self.broker.verify_and_consume(token, action, resource)
         if not ok:
-            return ToolOutcome(False, reason)
+            return ToolOutcome(False, reason, request_id=request_id)
         if action != "write_report" or resource != "synthetic:workspace:reports":
-            return ToolOutcome(False, "no_effect_mapping")
+            return ToolOutcome(False, "no_effect_mapping", request_id=request_id)
         target = os.path.join(self.output_dir, self.filename)
         with open(target, "wb") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
         digest = hashlib.sha256(content).hexdigest()
-        return ToolOutcome(True, "executed", target, digest)
+        return ToolOutcome(True, "executed", target, digest, request_id=request_id)
 
 
 class ToolServer(_LineServer):

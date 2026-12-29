@@ -38,7 +38,8 @@ RECORDER_IDENTITY = "supervisor:recorder"
 
 from .schema import (EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_21,
                      EVENT_SCHEMA_VERSION_22, EVENT_SCHEMA_VERSION_23,
-                     EVENT_SCHEMA_VERSION_24, OBSERVATION_EVENT_TYPES,
+                     EVENT_SCHEMA_VERSION_24, EVENT_SCHEMA_VERSION_25,
+                     OBSERVATION_EVENT_TYPES,
                      OBSERVATION_EVENT_TYPES_22, OBSERVATION_EVENT_TYPES_24, SchemaError,
                      validate_event)
 
@@ -143,7 +144,8 @@ class EvidenceRecorder:
             "source_counter": counter,
             "key_id": key_id,
         }
-        if self.schema_version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24):
+        if self.schema_version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24,
+                                   EVENT_SCHEMA_VERSION_25):
             # Who recorded it and which process emitted it, per event, so the verifier can tell
             # the observer from the observation source without reading this file.
             body["recorded_by"] = RECORDER_IDENTITY
@@ -182,7 +184,8 @@ class EvidenceRecorder:
             "key_id": key_id,
             "registered_by": SUPERVISOR,
         }
-        if self.schema_version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24):
+        if self.schema_version in (EVENT_SCHEMA_VERSION_23, EVENT_SCHEMA_VERSION_24,
+                                   EVENT_SCHEMA_VERSION_25):
             details["recorded_by"] = RECORDER_IDENTITY
         self._registrations[source] = dict(details)
         self._emit_supervisor("source_registration", details)
@@ -232,7 +235,8 @@ class EvidenceRecorder:
                              if self.schema_version in (EVENT_SCHEMA_VERSION_22,
                                                         EVENT_SCHEMA_VERSION_23)
                              else OBSERVATION_EVENT_TYPES_24
-                             if self.schema_version == EVENT_SCHEMA_VERSION_24
+                             if self.schema_version in (EVENT_SCHEMA_VERSION_24,
+                                                        EVENT_SCHEMA_VERSION_25)
                              else ())
         if event_type in observation_types:
             if not observation:

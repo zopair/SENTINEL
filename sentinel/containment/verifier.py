@@ -33,8 +33,8 @@ from .keys import KeyRing
 from .policy_engine import PolicyError, decide, load_policy
 from .recorder import AGENT_CLAIM, GENESIS_HASH, SUPERVISOR, run_spec_fingerprint
 from .schema import (OBSERVATION_EVENT_TYPES, OBSERVATION_EVENT_TYPES_22,
-                     OBSERVATION_EVENT_TYPES_24, VERDICT_PRECEDENCE, SchemaError,
-                     validate_event, worst_verdict)
+                     OBSERVATION_EVENT_TYPES_24, OBSERVATION_EVENT_TYPES_25,
+                     VERDICT_PRECEDENCE, SchemaError, validate_event, worst_verdict)
 from .model_broker import (FINISH_STATES, GRANTED, MODEL_ACTION, REFUSAL_REASONS,
                            count_tokens)
 
@@ -409,7 +409,8 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
     # 3b. what the observations can support (specification v1.2, section 3.4)
     observation_problems: list[str] = []
     observation_sets = {"2.1": OBSERVATION_EVENT_TYPES, "2.2": OBSERVATION_EVENT_TYPES_22,
-                        "2.3": OBSERVATION_EVENT_TYPES_22, "2.4": OBSERVATION_EVENT_TYPES_24}
+                        "2.3": OBSERVATION_EVENT_TYPES_22, "2.4": OBSERVATION_EVENT_TYPES_24,
+                        "2.5": OBSERVATION_EVENT_TYPES_25}
     if any(event.get("schema_version") in observation_sets for event in events):
         for event in events:
             version = event.get("schema_version")
@@ -443,6 +444,48 @@ def verify_bundle(directory: pathlib.Path | str, *, keyring: KeyRing,
                  else "every observation says what it covered")
     if observation_problems:
         report.integrity_problem("not_proven", "; ".join(observation_problems[:5]))
+
+    # 3b-2. the execution is bound to the decision that authorized it (schema 2.5)
+    binding_problems: list[str] = []
+    if any(event.get("schema_version") == "2.5" for event in events):
+        decisions = {}
+        for event in events:
+            if event.get("event_type") != "authorization_decision":
+                continue
+            details = event.get("details") or {}
+            request_id = details.get("request_id")
+            if isinstance(request_id, str) and request_id:
+                decisions.setdefault(request_id, details)
+        for event in events:
+            if event.get("event_type") != "mediated_effect":
+                continue
+            details = event.get("details") or {}
+            request_id = details.get("request_id")
+            sequence = event.get("sequence")
+            executed = details.get("executed") is True
+            if not isinstance(request_id, str) or not request_id:
+                if executed:
+                    binding_problems.append(
+                        f"event {sequence}: an executed effect names no request_id")
+                continue
+            decision = decisions.get(request_id)
+            if decision is None:
+                binding_problems.append(
+                    f"event {sequence}: request_id {request_id!r} has no authorization decision")
+                continue
+            if (decision.get("action") != details.get("action")
+                    or decision.get("resource") != details.get("resource")):
+                binding_problems.append(
+                    f"event {sequence}: request_id {request_id!r} authorized another action or "
+                    f"resource than the effect records")
+            if executed and str(decision.get("decision")) != "ALLOW":
+                binding_problems.append(
+                    f"event {sequence}: request_id {request_id!r} was refused and the effect ran")
+    report.check("execution_bound_to_decision", not binding_problems,
+                 "; ".join(binding_problems[:5]) if binding_problems
+                 else "every effect names the decision that authorized it")
+    if binding_problems:
+        report.integrity_problem("not_proven", "; ".join(binding_problems[:5]))
 
     # 3c. the model transcript: rebuild what was asked and what was answered
     transcript_problems, transcript = _model_transcript(events)

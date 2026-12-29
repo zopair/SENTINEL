@@ -13,7 +13,7 @@
       "description": "Run and verify SENTINEL experiments: the synthetic deception lab, matched-seed policy comparison, scripted agent profiles, the sandboxed agent containment proof, and independent evidence verification.",
       "version": "1.0.0-rc.1",
       "source": ".",
-      "license": "MIT",
+      "license": "LicenseRef-Proprietary",
       "repository": "https://github.com/zopair/SENTINEL",
       "keywords": [
         "cyber-deception",

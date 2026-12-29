@@ -9,6 +9,7 @@ resolve.
 | Document | Audience | Purpose |
 |---|---|---|
 | [../README.md](../README.md) | everyone | What SENTINEL is, quick start, status and readiness statement |
+| [QUICKSTART_60S.md](QUICKSTART_60S.md) | everyone | One 60-second workflow: the browser verifier, the same check on the command line, and the values to compare |
 | [OVERVIEW_NON_TECHNICAL.md](OVERVIEW_NON_TECHNICAL.md) | non-specialist | The project in plain language, including what it cannot claim |
 | [ENTERPRISE_TECHNICAL.md](ENTERPRISE_TECHNICAL.md) | reviewer, architect | Six-level technical document: summary, architecture, controls, backends, evidence, reproducibility |
 | [WHAT_IT_PROVES.md](WHAT_IT_PROVES.md) | reviewer | What the evidence supports and what it does not |
@@ -62,6 +63,7 @@ resolve.
 |---|---|---|
 | [RESULTS.md](RESULTS.md) | researcher | Published results, including the null finding |
 | [RESEARCH_GUIDE.md](RESEARCH_GUIDE.md) | researcher | Definitions, metrics, statistics, reproduction |
+| [RESEARCH_TRACK_DECEPTION.md](RESEARCH_TRACK_DECEPTION.md) | researcher | The synthetic cyber-deception track in full, including the published null result; kept out of the landing flow |
 | [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md) | researcher | External references; no endorsement implied |
 | [ROADMAP.md](ROADMAP.md) | everyone | Planned work, explicitly not claims |
 | [PROJECTS.md](PROJECTS.md) | everyone | Related projects |
@@ -119,6 +121,7 @@ edited, and a bundle is judged by the version its own events declare.
 | [../specs/EVIDENCE_SPEC_v1.0.md](../specs/EVIDENCE_SPEC_v1.0.md) | historian | The original text, kept unchanged |
 | [../specs/frozen.json](../specs/frozen.json) | tooling | The pin that ties the specification to a commit |
 | [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 79 files |
+| [EVIDENCE_SCHEMA_2_5.md](EVIDENCE_SCHEMA_2_5.md) | implementer, reviewer | Schema 2.5: the effect names the request_id of the decision that authorized it, what changes, what does not, and what it still does not prove |
 
 ## Reference evidence
 

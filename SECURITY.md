@@ -6,6 +6,14 @@ produce. It is not a production security boundary, a deployable honeypot, or a c
 What it proves, and what it does not, is stated in [docs/WHAT_IT_PROVES.md](docs/WHAT_IT_PROVES.md)
 and [docs/LIMITATIONS_AND_ROADMAP.md](docs/LIMITATIONS_AND_ROADMAP.md).
 
+## Licence
+
+SENTINEL is proprietary, all rights reserved, effective 2026-12-29. The source is available to
+inspect and evaluate; use, deployment, redistribution or commercial exploitation needs a separate
+written agreement with the rights holder, and access to the repository grants no licence by itself.
+Rights validly granted under the MIT License to versions published while it was in force are
+unaffected. See [LICENSE](LICENSE) and [the licensing history](docs/legal/LICENSING_HISTORY.md).
+
 ## Supported versions
 
 `main` is the only supported branch. The current version string is `1.0.0-rc.1`; no release tag,

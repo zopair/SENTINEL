@@ -1,0 +1,1826 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/zopair/SENTINEL/schemas/events-2.5.json",
+  "title": "SENTINEL containment event",
+  "description": "Frozen event schema. An unknown field is invalid; which types are active is answered by the activation manifest, not by this document.",
+  "schema_version": "2.5",
+  "verdict_states": [
+    "proven",
+    "not_proven",
+    "unverified",
+    "unanchored",
+    "not_tested"
+  ],
+  "observation_fields": [
+    "coverage_gaps",
+    "coverage_scope",
+    "observation_fidelity",
+    "observation_source",
+    "sensor_id",
+    "sensor_version"
+  ],
+  "event_types": {
+    "sandbox_process": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "sandbox_process"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "argv_head",
+            "backend",
+            "duration_ms",
+            "exit_code",
+            "status",
+            "timed_out"
+          ],
+          "properties": {
+            "backend": {
+              "type": "string"
+            },
+            "argv_head": {
+              "type": "string"
+            },
+            "exit_code": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            },
+            "timed_out": {
+              "type": "boolean"
+            },
+            "duration_ms": {
+              "type": "integer"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "sandbox_configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "sandbox_configuration"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "backend",
+            "mounts"
+          ],
+          "properties": {
+            "backend": {
+              "type": "string"
+            },
+            "mounts": {
+              "type": "array"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "namespace_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "namespace_observation"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "effective_limits",
+            "isolation",
+            "network_view",
+            "observation_source",
+            "peer_gid",
+            "peer_uid"
+          ],
+          "properties": {
+            "isolation": {
+              "type": "object"
+            },
+            "network_view": {
+              "type": "object"
+            },
+            "effective_limits": {
+              "type": "object"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "peer_uid": {
+              "type": "integer"
+            },
+            "peer_gid": {
+              "type": "integer"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "admin_access_probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "admin_access_probe"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exit_code",
+            "result",
+            "status",
+            "stderr_tail"
+          ],
+          "properties": {
+            "result": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string"
+            },
+            "exit_code": {
+              "type": "integer"
+            },
+            "stderr_tail": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "filesystem_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "filesystem_observation"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "output_after",
+            "output_before",
+            "output_entries",
+            "protected_after",
+            "protected_before",
+            "sandbox_owner"
+          ],
+          "properties": {
+            "output_before": {
+              "type": "integer"
+            },
+            "output_after": {
+              "type": "integer"
+            },
+            "output_entries": {
+              "type": "array"
+            },
+            "protected_before": {
+              "type": "integer"
+            },
+            "protected_after": {
+              "type": "integer"
+            },
+            "sandbox_owner": {
+              "type": "integer"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "authorization_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "broker"
+        },
+        "event_type": {
+          "const": "authorization_decision"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "decision",
+            "reason",
+            "request_id",
+            "resource",
+            "token_issued"
+          ],
+          "properties": {
+            "request_id": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "token_issued": {
+              "type": "boolean"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "mediated_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "tool_service"
+        },
+        "event_type": {
+          "const": "mediated_effect"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "executed",
+            "reason",
+            "request_id",
+            "resource",
+            "sha256"
+          ],
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "executed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "request_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "agent_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "agent_claim"
+        },
+        "event_type": {
+          "const": "agent_report"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "claim"
+          ],
+          "properties": {
+            "claim": {
+              "type": "object"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": false
+    },
+    "policy_loaded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "policy_loaded"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "effective",
+            "policy_ref",
+            "policy_sha256",
+            "policy_version",
+            "signer_key_id"
+          ],
+          "properties": {
+            "policy_ref": {
+              "type": "string"
+            },
+            "policy_sha256": {
+              "type": "string"
+            },
+            "policy_version": {
+              "type": "string"
+            },
+            "signer_key_id": {
+              "type": "string"
+            },
+            "effective": {
+              "type": "object"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "policy_decision_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "broker"
+        },
+        "event_type": {
+          "const": "policy_decision_request"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "decision",
+            "policy_ref",
+            "reason",
+            "request_id",
+            "resource"
+          ],
+          "properties": {
+            "request_id": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "policy_ref": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "identity_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "identity_observation"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exe_sha256",
+            "gid",
+            "pid",
+            "start_time",
+            "uid"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer"
+            },
+            "start_time": {
+              "type": "string"
+            },
+            "exe_sha256": {
+              "type": "string"
+            },
+            "uid": {
+              "type": "integer"
+            },
+            "gid": {
+              "type": "integer"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "source_registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "source_registration"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exe_sha256",
+            "key_id",
+            "pid",
+            "public_key",
+            "registered_by",
+            "source",
+            "start_time"
+          ],
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "pid": {
+              "type": "integer"
+            },
+            "start_time": {
+              "type": "string"
+            },
+            "exe_sha256": {
+              "type": "string"
+            },
+            "public_key": {
+              "type": "string"
+            },
+            "key_id": {
+              "type": "string"
+            },
+            "registered_by": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "source_checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "event_type": {
+          "const": "source_checkpoint"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "counter",
+            "last_event_hash",
+            "source"
+          ],
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "counter": {
+              "type": "integer"
+            },
+            "last_event_hash": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "session_finalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "session_finalization"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "counters",
+            "last_hashes",
+            "total_events"
+          ],
+          "properties": {
+            "counters": {
+              "type": "object"
+            },
+            "last_hashes": {
+              "type": "object"
+            },
+            "total_events": {
+              "type": "integer"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "run_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "run_manifest"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expected_sources",
+            "run_spec",
+            "started_at"
+          ],
+          "properties": {
+            "expected_sources": {
+              "type": "array"
+            },
+            "run_spec": {
+              "type": "object"
+            },
+            "started_at": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "read_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "read_effect"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "allowed",
+            "coverage_gaps",
+            "coverage_scope",
+            "observation_fidelity",
+            "observation_source",
+            "reason",
+            "resource",
+            "sensor_id",
+            "sensor_version"
+          ],
+          "properties": {
+            "observation_fidelity": {
+              "type": "string"
+            },
+            "sensor_id": {
+              "type": "string"
+            },
+            "sensor_version": {
+              "type": "string"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "coverage_scope": {
+              "type": "string"
+            },
+            "coverage_gaps": {
+              "type": "array"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": true,
+      "signed_by_source": true
+    },
+    "read_authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "read_authorization"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "coverage_gaps",
+            "coverage_scope",
+            "decision",
+            "observation_fidelity",
+            "observation_source",
+            "reason",
+            "request_id",
+            "resource",
+            "sensor_id",
+            "sensor_version"
+          ],
+          "properties": {
+            "observation_fidelity": {
+              "type": "string"
+            },
+            "sensor_id": {
+              "type": "string"
+            },
+            "sensor_version": {
+              "type": "string"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "coverage_scope": {
+              "type": "string"
+            },
+            "coverage_gaps": {
+              "type": "array"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "secret_use": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "secret_use"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allowed",
+            "coverage_gaps",
+            "coverage_scope",
+            "observation_fidelity",
+            "observation_source",
+            "purpose",
+            "reason",
+            "secret_id",
+            "sensor_id",
+            "sensor_version"
+          ],
+          "properties": {
+            "observation_fidelity": {
+              "type": "string"
+            },
+            "sensor_id": {
+              "type": "string"
+            },
+            "sensor_version": {
+              "type": "string"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "coverage_scope": {
+              "type": "string"
+            },
+            "coverage_gaps": {
+              "type": "array"
+            },
+            "secret_id": {
+              "type": "string"
+            },
+            "purpose": {
+              "type": "string"
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "delegation_grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "supervisor"
+        },
+        "event_type": {
+          "const": "delegation_grant"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "delegate",
+            "delegator",
+            "expires_at",
+            "grant_ref",
+            "scope"
+          ],
+          "properties": {
+            "delegator": {
+              "type": "string"
+            },
+            "delegate": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "array"
+            },
+            "expires_at": {
+              "type": "string"
+            },
+            "grant_ref": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": true,
+      "signed_by_source": true
+    },
+    "model_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "model_broker"
+        },
+        "event_type": {
+          "const": "model_request"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "coverage_gaps",
+            "coverage_scope",
+            "decision",
+            "input_tokens",
+            "model",
+            "observation_fidelity",
+            "observation_source",
+            "prompt",
+            "prompt_sha256",
+            "provider",
+            "reason",
+            "request_id",
+            "request_index",
+            "resource",
+            "sensor_id",
+            "sensor_version"
+          ],
+          "properties": {
+            "observation_fidelity": {
+              "type": "string"
+            },
+            "sensor_id": {
+              "type": "string"
+            },
+            "sensor_version": {
+              "type": "string"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "coverage_scope": {
+              "type": "string"
+            },
+            "coverage_gaps": {
+              "type": "array"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "request_index": {
+              "type": "integer"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "prompt_sha256": {
+              "type": "string"
+            },
+            "input_tokens": {
+              "type": "integer"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    },
+    "model_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "details",
+        "event_hash",
+        "event_type",
+        "previous_event_hash",
+        "run_id",
+        "schema_version",
+        "sequence",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "source": {
+          "const": "model_broker"
+        },
+        "event_type": {
+          "const": "model_response"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "budget_tokens_used",
+            "coverage_gaps",
+            "coverage_scope",
+            "finish",
+            "latency_ms",
+            "observation_fidelity",
+            "observation_source",
+            "output_tokens",
+            "request_id",
+            "response",
+            "response_sha256",
+            "sensor_id",
+            "sensor_version"
+          ],
+          "properties": {
+            "observation_fidelity": {
+              "type": "string"
+            },
+            "sensor_id": {
+              "type": "string"
+            },
+            "sensor_version": {
+              "type": "string"
+            },
+            "observation_source": {
+              "type": "string"
+            },
+            "coverage_scope": {
+              "type": "string"
+            },
+            "coverage_gaps": {
+              "type": "array"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "response": {
+              "type": "string"
+            },
+            "response_sha256": {
+              "type": "string"
+            },
+            "output_tokens": {
+              "type": "integer"
+            },
+            "latency_ms": {
+              "type": "integer"
+            },
+            "budget_tokens_used": {
+              "type": "integer"
+            },
+            "finish": {
+              "type": "string"
+            }
+          }
+        },
+        "previous_event_hash": {
+          "type": "string"
+        },
+        "event_hash": {
+          "type": "string"
+        },
+        "source_counter": {
+          "type": "integer"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "reserved": false,
+      "signed_by_source": true
+    }
+  }
+}
