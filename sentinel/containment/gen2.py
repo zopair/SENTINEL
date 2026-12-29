@@ -17,8 +17,8 @@ from .keys import generate_keypair, key_id_for
 from .policy_engine import policy_body, sign_policy
 from .recorder import EvidenceRecorder, RunSpec
 from .schema import (ACTIVATED_EVENT_TYPES_23, ACTIVATED_EVENT_TYPES_24,
-                     ACTIVATED_EVENT_TYPES, ACTIVATED_EVENT_TYPES_21,
-                     ACTIVATED_EVENT_TYPES_22)
+                     ACTIVATED_EVENT_TYPES_25, ACTIVATED_EVENT_TYPES,
+                     ACTIVATED_EVENT_TYPES_21, ACTIVATED_EVENT_TYPES_22)
 from .activation import build_manifest, sign_manifest
 
 SOURCES = ("supervisor", "broker", "tool_service")
@@ -48,7 +48,8 @@ def activation_manifest(secret: bytes, key_id: str, *, schema_version: str = "2.
                  "2.1": ACTIVATED_EVENT_TYPES_21,
                  "2.2": ACTIVATED_EVENT_TYPES_22,
                  "2.3": ACTIVATED_EVENT_TYPES_23,
-                 "2.4": ACTIVATED_EVENT_TYPES_24}[schema_version]
+                 "2.4": ACTIVATED_EVENT_TYPES_24,
+                 "2.5": ACTIVATED_EVENT_TYPES_25}[schema_version]
     entries = {
         name: {"version": "1",
                "acceptance_tests": [f"tests/test_event_schema.py::{name}_accepts"],

@@ -10,6 +10,14 @@
 var PYODIDE_VERSION = "0.28.3";
 var PYODIDE_BASE = "https://cdn.jsdelivr.net/pyodide/v" + PYODIDE_VERSION + "/full/";
 
+/* The page cannot run the verifier without the runtime from that CDN. When the request fails the
+ * visitor gets this sentence, not a stack trace: it names the host, says the bundle was not touched,
+ * and gives the command that runs the same check offline. */
+var CDN_FAILURE = "The Python runtime could not be loaded from " + PYODIDE_BASE + ". " +
+  "A network that blocks that host, or an offline machine, stops this page before it reads your " +
+  "bundle. Nothing was uploaded and the bundle was not touched. The same verifier runs locally: " +
+  "python scripts/verify_gen2_bundle_v2.py --bundle-dir <your bundle> --allow-unanchored";
+
 /* Everything the verifier imports. scripts/verify_gen2_bundle_v2.py is the CLI itself. */
 var VERIFIER_FILES = [
   "verifier_v2/__init__.py",
@@ -91,8 +99,16 @@ function ensureRuntime() {
   if (booting) return booting;
   booting = (async function () {
     setStatus("info", "Loading the Python runtime (" + PYODIDE_VERSION + ", about 12 MB, once per visit)…");
-    await loadScript(PYODIDE_BASE + "pyodide.js");
-    var py = await loadPyodide({ indexURL: PYODIDE_BASE });
+    var py;
+    try {
+      await loadScript(PYODIDE_BASE + "pyodide.js");
+      py = await loadPyodide({ indexURL: PYODIDE_BASE });
+    } catch (error) {
+      var failure = new Error(CDN_FAILURE);
+      failure.cdnFailure = true;
+      failure.cause = error;
+      throw failure;
+    }
 
     setStatus("info", "Loading the verifier from this site…");
     var root = new URL("../", location.href).href;
@@ -237,8 +253,12 @@ async function runCollected(collected, label) {
         " s. Nothing was uploaded.");
     }
   } catch (error) {
+    if (error && error.cdnFailure) {
+      setStatus("error", error.message);
+      return;
+    }
     setStatus("error", "The verifier could not run: " + (error && error.message ? error.message : error) +
-      ". A browser that blocks WebAssembly, or an offline connection to the Python CDN, stops this page; the bundle itself is untouched.");
+      ". A browser that blocks WebAssembly stops this page; the bundle itself is untouched.");
   } finally {
     busy = false;
   }
@@ -562,6 +582,24 @@ function downloadReport() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
 }
 
+/* -------------------------------------------------------------- build info */
+
+/* A deployment that knows its commit writes build.json next to the site; one that does not leaves
+ * the footer's documented fallback in place. Neither case changes what the verifier does. */
+function showBuildInfo() {
+  var slot = el("build");
+  if (!slot) return;
+  fetch(new URL("../build.json", location.href).href, { cache: "no-store" })
+    .then(function (response) { return response.ok ? response.json() : null; })
+    .then(function (info) {
+      if (!info || !info.commit) return;
+      slot.textContent = "Deployed build: commit " + info.commit +
+        (info.deployed_at ? ", published " + info.deployed_at : "") +
+        "; the verifier runs the files from that commit.";
+    })
+    .catch(function () { /* the documented fallback stays */ });
+}
+
 /* ------------------------------------------------------------------ wiring */
 
 (function () {
@@ -576,6 +614,7 @@ function downloadReport() {
     event.target.value = "";
   });
   el("sampleProven").addEventListener("click", function () { loadSample("proven"); });
+  showBuildInfo();
   el("sampleNotProven").addEventListener("click", function () { loadSample("notProven"); });
 
   ["dragenter", "dragover"].forEach(function (name) {

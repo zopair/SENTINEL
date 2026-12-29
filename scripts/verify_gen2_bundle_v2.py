@@ -15,6 +15,9 @@ The pass condition is per schema version, because the two versions make differen
 - schema 2.3: recorder identity is added, not a new claim; proven is expected.
 - schema 2.4: the brokered model transcript is added; its own rule must hold and the expected
   verdict is proven.
+- schema 2.5: every effect names the request_id of the decision that authorized it, and the
+  binding is checked; a bundle that binds every effect is expected to verify proven, and a
+  missing or mismatched id is a failure rather than a difference of opinion.
 
 The script exits non-zero when the second verifier's verdict is not the expected one for
 that schema, or when it reports proven on a bundle that carries the unobserved read.
@@ -36,7 +39,7 @@ from verifier_v2 import verify_bundle as verify_v2  # noqa: E402
 
 #: The verdict the second verifier must reach, per schema version.
 EXPECTED_V2 = {"2.0": "proven", "2.1": "not_proven", "2.2": "proven", "2.3": "proven",
-               "2.4": "proven"}
+               "2.4": "proven", "2.5": "proven"}
 
 #: The phrase the second verifier uses when a read's execution was not observed.
 UNOBSERVED_MARKER = "records whether it executed"

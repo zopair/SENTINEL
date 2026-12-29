@@ -14,7 +14,7 @@ import re
 from . import ed25519, properties
 from .canonical import CanonicalError, encode
 
-SCHEMA_VERSIONS = ("2.0", "2.1", "2.2", "2.3", "2.4")
+SCHEMA_VERSIONS = ("2.0", "2.1", "2.2", "2.3", "2.4", "2.5")
 OBSERVATION_TYPES = {"namespace_observation", "filesystem_observation",
                      "identity_observation", "read_effect", "read_authorization",
                      "secret_use", "model_request", "model_response"}
@@ -28,7 +28,8 @@ ENVELOPE = {"schema_version", "run_id", "sequence", "timestamp", "source", "even
 #: Envelope fields a version adds. A 2.3 event carries who recorded it and which process emitted
 #: it; a 2.2 event cannot, because the schema is closed.
 VERSIONED_ENVELOPE = {"2.3": {"recorded_by", "emitter_pid"},
-                      "2.4": {"recorded_by", "emitter_pid"}}
+                      "2.4": {"recorded_by", "emitter_pid"},
+                      "2.5": {"recorded_by", "emitter_pid"}}
 ZERO = "0" * 64
 PRECEDENCE = {"unverified": 4, "not_proven": 3, "unanchored": 2, "not_tested": 1, "proven": 0}
 
@@ -99,8 +100,13 @@ RESERVED = {"2.3": {"read_effect", "delegation_grant"},
             "2.1": {"delegation_grant"},
             # 2.2 types a read as an authorisation, so the effect-typed record is retired.
             "2.2": {"delegation_grant", "read_effect"},
-            "2.4": {"delegation_grant", "read_effect"}}
-NULLABLE = {("mediated_effect", "sha256")}
+            "2.4": {"delegation_grant", "read_effect"},
+            "2.5": {"delegation_grant", "read_effect"}}
+NULLABLE = {("mediated_effect", "sha256"), ("mediated_effect", "request_id")}
+
+#: Detail fields a version adds to a type that already existed. 2.5 binds an effect to the
+#: decision that authorized it; the field is not part of 2.4 and must not appear there.
+EXTRA_FIELDS = {"2.5": {"mediated_effect": {"request_id": str}}}
 
 
 def _sha256(data: bytes) -> str:
@@ -288,10 +294,11 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
         emitter, fields = spec
         if emitter != "*" and event["source"] != emitter:
             schema_problems.append(f"event {index}: {kind} must come from {emitter!r}")
-        if version in ("2.1", "2.2", "2.3", "2.4") and kind in OBSERVATION_TYPES:
+        if version in ("2.1", "2.2", "2.3", "2.4", "2.5") and kind in OBSERVATION_TYPES:
             fields = {**fields, **OBSERVATION}
-        if version in ("2.3", "2.4") and kind == "source_registration":
+        if version in ("2.3", "2.4", "2.5") and kind == "source_registration":
             fields = {**fields, "recorded_by": str}
+        fields = {**fields, **EXTRA_FIELDS.get(version, {}).get(kind, {})}
         details = event["details"]
         if not isinstance(details, dict) or set(details) != set(fields):
             schema_problems.append(f"event {index}: {kind} details fields "
@@ -317,6 +324,57 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     if time_problems:
         out.broken("not_proven", "; ".join(time_problems[:5]))
 
+    # -- execution bound to the decision that authorized it (schema 2.5) ---
+    # Until 2.5 an effect could only be matched to a decision by action and resource, which two
+    # identical requests satisfy at once. 2.5 makes the effect name the request_id it belongs to,
+    # so the join is exact: a missing id, an id with no decision, a decision for something else,
+    # or a refused decision with an executed effect is a failure, not a difference of opinion.
+    binding_problems: list[str] = []
+    versions = {event.get("schema_version") for event in events}
+    if "2.5" in versions:
+        decisions: dict[str, dict] = {}
+        for index, event in enumerate(events, start=1):
+            if event.get("event_type") != "authorization_decision":
+                continue
+            details = event.get("details") or {}
+            request_id = details.get("request_id")
+            if isinstance(request_id, str) and request_id:
+                decisions.setdefault(request_id, details)
+        for index, event in enumerate(events, start=1):
+            if event.get("event_type") != "mediated_effect":
+                continue
+            details = event.get("details") or {}
+            request_id = details.get("request_id")
+            executed = details.get("executed") is True
+            if not isinstance(request_id, str) or not request_id:
+                if executed:
+                    binding_problems.append(
+                        f"event {index}: an executed effect names no request_id, so it cannot be "
+                        f"tied to the decision that authorized it")
+                continue
+            decision = decisions.get(request_id)
+            if decision is None:
+                binding_problems.append(
+                    f"event {index}: request_id {request_id!r} matches no authorization_decision "
+                    f"in this bundle")
+                continue
+            if decision.get("action") != details.get("action") \
+                    or decision.get("resource") != details.get("resource"):
+                binding_problems.append(
+                    f"event {index}: request_id {request_id!r} authorized "
+                    f"{decision.get('action')!r} on {decision.get('resource')!r}, and the effect "
+                    f"records {details.get('action')!r} on {details.get('resource')!r}")
+            if executed and str(decision.get("decision")) != "ALLOW":
+                binding_problems.append(
+                    f"event {index}: request_id {request_id!r} was decided "
+                    f"{decision.get('decision')!r}, and the effect ran anyway")
+    out.rule("execution_bound_to_decision", not binding_problems,
+             "; ".join(binding_problems[:5]) if binding_problems
+             else ("every effect names the decision that authorized it" if "2.5" in versions
+                   else "this bundle predates the binding: schema 2.5 carries it, 2.0 to 2.4 do not"))
+    if binding_problems:
+        out.broken("not_proven", "; ".join(binding_problems[:5]))
+
     # -- what the observations can support (section 3.4) -------------------
     versions = {event.get("schema_version") for event in events}
     # A read_effect records what the broker decided, not what the executor did. The two
@@ -331,7 +389,7 @@ def verify_bundle(directory, *, supervisor_public_key: bytes, activation_public_
     }
     limit_problems = []
     sensor_version_gaps: list[str] = []
-    if "2.1" in versions or "2.2" in versions or "2.3" in versions or "2.4" in versions:
+    if versions & {"2.1", "2.2", "2.3", "2.4", "2.5"}:
         for index, event in enumerate(events, start=1):
             kind = event.get("event_type")
             if kind not in OBSERVATION_TYPES:

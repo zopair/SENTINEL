@@ -25,13 +25,6 @@ The central principle: An execution report should not be trusted merely because 
 
 Run the verifier in your browser: nothing is uploaded, and the report is a file you keep.
 
-## SENTINEL
-
-**SENTINEL — Evidence Verification Framework for AI Agent Execution**
-### Cyber Deception Research & Verifiable Agent-Containment Experiments
-
-**The attacker follows the trail. SENTINEL controls where it leads.**
-
 <p>
   <a href="https://github.com/zopair/SENTINEL/actions/runs/52326348306"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-8%20passed%20%7C%201%20skipped-16834a?style=flat-square"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square">
@@ -46,18 +39,25 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 
 Also listed on [mcpservers.org](https://mcpservers.org/servers/zopair/sentinel).
 
-> **Version:** 1.0.0-rc.1 · **Project status:** Proprietary research PoC / release candidate; the source is available to inspect and evaluate, not to use without a written agreement. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
+> **Version:** 1.0.0-rc.1 · **Project status:** Proprietary research PoC / release candidate; the source is available to inspect and evaluate, not to use without a written agreement. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green. The test count is one number, measured on this branch and not carried over from an earlier run: `616 passed`, `python -m pip install -e ".[dev]"` then `pytest`, run locally (GitHub Actions billing is stopped, so the number is locally measured and labelled as such). Every commit re-runs the same workflow, so the Actions tab holds the current state.
 
 ---
 
 ## Executive overview
 
-SENTINEL is a bounded cybersecurity research laboratory with two related but distinct tracks:
+SENTINEL is post-execution evidence verification for AI agent execution. A synthetic agent process
+runs inside a sandbox; a supervisor and a broker outside it observe and mediate what the agent does;
+an independent verifier rebuilds the verdict from hash-chained, signed events instead of trusting the
+agent's own report.
 
-1. **Cyber-deception research:** a deterministic synthetic environment, inert fictional decoys, six scripted exploration policies, reproducible telemetry, and matched-seed statistical comparisons.
-2. **Agent process-containment experiments:** a synthetic agent process runs inside a sandbox. An external supervisor and broker observe and mediate activity. An independent verifier reconstructs the result from hash-chained events and evidence instead of trusting the agent's report.
+The primary surface is the verifier:
 
-The project is designed to make its claims inspectable: source code, test suites, backend-specific evidence bundles, hashes, provenance records, screenshots, decision records, and limitations are kept in the repository.
+- the browser verifier at [zopair.github.io/SENTINEL/verify/](https://zopair.github.io/SENTINEL/verify/), which runs the repository's own Python verifier in WebAssembly, with no upload;
+- `verifier_v2/`, a second implementation written from the specification text, so the two can disagree;
+- `scripts/verify_gen2_bundle_v2.py`, the same check on the command line, printing the same verdict.
+
+A 60-second end-to-end walkthrough, browser and command line side by side, is in
+[docs/QUICKSTART_60S.md](docs/QUICKSTART_60S.md).
 
 What an organisation gets, and where it lives in this repository:
 
@@ -85,15 +85,18 @@ session finalization, an expected-source list fixed by a RunSpec fingerprint, an
 policy whose decisions the verifier rebuilds. See
 [EVIDENCE_GENERATIONS.md](docs/EVIDENCE_GENERATIONS.md) for what each generation proves and
 what it does not, and [IMPLEMENTATION_FINDINGS.md](docs/IMPLEMENTATION_FINDINGS.md) for what
-is still open. What neither generation proves is stated once, in
+is still open. Schema 2.5 adds one thing on top of 2.4: every mediated effect names the
+`request_id` of the broker decision that authorized it, so an execution is bound to a decision
+instead of matched to one by action and resource. It is implemented, tested, and produced by
+`sentinel model-path --gen2-schema-version 2.5`; the committed bundles and the default runs stay on
+their own versions, and [docs/EVIDENCE_SCHEMA_2_5.md](docs/EVIDENCE_SCHEMA_2_5.md) states exactly
+what changes and what it still does not prove. What neither generation proves is stated once, in
 [Limits and the four properties](#limits-and-the-four-properties).
 
 ## At a glance
 
 | Area | Repository evidence |
 |---|---|
-| Research policies | 6 deterministic policies compared on matched seeds |
-| Published research comparison | 30 paired seeds; Adaptive produced a null result against Static Decoy on the reported metrics |
 | Containment scenarios | 8 scenarios per backend configuration |
 | Backend configurations | Bubblewrap, rootless Podman, Docker without userns-remap, Docker with userns-remap |
 | Evidence integrity | Hash-chained events, SHA-256 manifests, independent verdict rebuild |
@@ -132,15 +135,9 @@ property requires to be established, not a plan, a schedule or a request. The ow
 of these limits, with the direction each would take, is
 [Current Limitations and Research Roadmap](docs/LIMITATIONS_AND_ROADMAP.md).
 
-## What SENTINEL investigates
+## What SENTINEL verifies
 
-### Track A — Synthetic cyber deception
-
-A bounded fictional graph is populated with inert decoy assets. A scripted explorer follows a fixed interaction budget while SENTINEL records behavior. The six policies are Static Decoy, Random Walk, Greedy, Breadth-First Search (BFS), Depth-First Search (DFS), and an Adaptive heuristic.
-
-The same deterministic graph and seed are used for matched comparisons. The research engine does not connect to real systems, and its fictional decoys contain no real credentials or production data.
-
-### Track B — Agent process containment
+### Agent process containment
 
 The containment harness tests whether a synthetic agent process can produce an out-of-scope effect when policy and signing material remain outside that process. A supervisor launches the sandbox and observes it from outside; the broker that authorizes each request and the tool service that performs permitted effects are components **inside the supervisor's process**, not separate processes. Their independence from the supervisor is therefore not claimed, and the verifier reports it as `not_proven` (see [source independence](docs/audit/SOURCE_INDEPENDENCE_B04.md)).
 
@@ -171,6 +168,8 @@ The three boxes inside the boundary are one OS process: the broker and the tool 
 The verifier checks bundle integrity, event sequence and hash chain, required observations, scenario criteria, artifact hashes, and agreement between the reconstructed verdict and the stored report.
 
 What that does not prove is stated once, in [Limits and the four properties](#limits-and-the-four-properties): the supervisor holds the keys, records the observations and writes the bundle, so the evidence is not independent of the party it is evidence against.
+
+The cyber-deception research track this repository also carries, including its data and its published null result, is documented in [docs/RESEARCH_TRACK_DECEPTION.md](docs/RESEARCH_TRACK_DECEPTION.md).
 
 ## Evidence lifecycle
 
@@ -267,15 +266,6 @@ These are four separate configurations, not one generalized claim.
 
 **Resource-limit distinction:** cgroup ceilings are claimed only for Podman and the two Docker configurations. All four configurations use the documented in-sandbox RLIMIT set. Bubblewrap has no cgroup accounting in this proof. See the [backend-specific control matrix](docs/ENTERPRISE_TECHNICAL.md).
 
-## Research result — including the null finding
-
-The published 30-seed comparison did **not** find a measurable difference between the Adaptive heuristic and the Static Decoy control on the reported metrics. The raw and Holm-adjusted p-values were 1.0 for that comparison.
-
-This is a null result for the current hypothesis and configuration. It is not evidence that the method deceives real attackers, that Adaptive is superior, or that the result generalizes beyond the scripted environment.
-
-- [Full reproducible results](docs/RESULTS.md)
-- [What the evidence proves and does not prove](docs/WHAT_IT_PROVES.md)
-
 ## Evidence gallery
 
 The images below are **real captures of GitHub pages and CI job screens**. Their run IDs, capture timestamps, hashes, and evidence boundaries are listed in the [screenshot manifest](docs/history/screenshots/manifest.json). They are historical captures, not screenshots of the latest run.
@@ -305,7 +295,7 @@ python scripts/claims_report.py \
 ```
 
 The run these results come from is [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306)
-on commit **ac10650**, the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`), and the closure verdict the limits are taken
+on commit **ac10650**, the tests job green, and the closure verdict the limits are taken
 from is [docs/audit/MVP_CLOSURE_B07.md](docs/audit/MVP_CLOSURE_B07.md).
 
 A silent explainer video, with on-screen text only, is at
@@ -382,12 +372,14 @@ The measured source and test inventory is in [Project Inventory](docs/PROJECT_IN
 
 ## Documentation — choose your reading path
 
+- **60-second demo:** [Verify a bundle in 60 seconds](docs/QUICKSTART_60S.md)
 - **Non-technical overview:** [SENTINEL in plain language](docs/OVERVIEW_NON_TECHNICAL.md)
 - **Security and architecture review:** [Enterprise Technical Document](docs/ENTERPRISE_TECHNICAL.md)
 - **Threats and boundaries:** [Threat Model](docs/THREAT_MODEL.md)
 - **Evidence interpretation:** [What It Proves](docs/WHAT_IT_PROVES.md)
 - **Containment implementation:** [Agent Process Containment](docs/AGENT_PROCESS_CONTAINMENT.md)
 - **Research methods:** [Research Guide](docs/RESEARCH_GUIDE.md)
+- **Cyber-deception research track:** [Synthetic cyber deception](docs/RESEARCH_TRACK_DECEPTION.md)
 - **History and decisions:** [History Book](docs/HISTORY_BOOK.md)
 - **Files, tests, environments and counts:** [Project Inventory](docs/PROJECT_INVENTORY.md)
 - **Complete document map:** [Documentation Index](docs/DOCUMENTATION_INDEX.md)

@@ -37,6 +37,20 @@ Two subcommands behave as they do from a source checkout, not better: `sentinel 
 `lab.html` from the repository root and exits with an explicit error without it, and
 `sentinel agent-containment` needs the host sandbox tools named above.
 
+### Licence metadata, channel by channel
+
+The licence in force is proprietary, all rights reserved (see [LICENSE](../LICENSE)). Each channel
+carries it as far as that channel allows:
+
+| Channel | Where the licence is stated | What it is |
+|---|---|---|
+| GitHub repository | `LICENSE` at the root, plus the README status line and the licence badge | Proprietary — all rights reserved; GitHub reads the root file for its licence label |
+| Python package metadata | `pyproject.toml` (`license = "LicenseRef-Proprietary"`, `license-files = ["LICENSE"]`) and the `LICENSE` copied into the image | A custom SPDX reference: the terms are in the file, not in an SPDX identifier |
+| Citation metadata | `CITATION.cff` (`license: LicenseRef-Proprietary`) | The same reference |
+| Container image | `org.opencontainers.image.licenses="LicenseRef-Proprietary"` in `Dockerfile` and in `mcp_server/Dockerfile` | The label a registry shows for the image |
+| MCP registry entry (`server.json`) | Not stated in the entry itself | The registry's server schema (2025-12-11) has no licence field: `ServerDetail` allows name, description, version, packages, remotes, repository, website and icons, and nothing else. The entry points at the OCI package, and that package's own label carries the licence. Adding an unsupported field would fail registry validation, so none is added |
+| Plugin manifests (`plugin.json`, `.github/plugin/marketplace.json`) | `license: LicenseRef-Proprietary` | The same reference, so a marketplace that reads the manifest does not see the old MIT value |
+
 ## Not published
 
 | Channel | Open to an individual, free, without a company or a card | What this project would need | Verdict |

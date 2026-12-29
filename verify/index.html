@@ -214,6 +214,7 @@
       <ul>
         <li>The bundle is read from your disk and never leaves it: no upload, no server, no analytics, no cookies.</li>
         <li>The only requests are the Python runtime from a public CDN and the verifier's own files from this site.</li>
+        <li>If that CDN is unreachable — an offline machine, or a network that blocks it — the page says so and stops. Nothing is uploaded either way, and the same check runs locally: <code>python scripts/verify_gen2_bundle_v2.py --bundle-dir &lt;bundle&gt; --allow-unanchored</code>.</li>
         <li>The verifier's SHA-256 appears in every result, so you can compare it with the repository.</li>
       </ul>
     </div>
@@ -251,8 +252,11 @@
 
 <footer>
   <div class="foot">
-    <span>SENTINEL Verifier · version 1 · 2026-12-29</span>
-    <span><a href="../launch/">Project overview</a> · <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a></span>
+    <span>SENTINEL Verifier · version 1 · 2026-12-29 · <a href="../LICENSE">Proprietary — all rights reserved</a></span>
+    <span><a href="../launch/">Project overview</a> · <a href="https://github.com/zopair/SENTINEL">github.com/zopair/SENTINEL</a> · <a href="https://github.com/zopair/SENTINEL/commits/main/verify">verify/ commit history</a></span>
+  </div>
+  <div class="foot">
+    <span id="build">Deployed build: not recorded in this deployment; the commit is the one that last changed <code>verify/</code> in the history link above.</span>
   </div>
 </footer>
 

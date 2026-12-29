@@ -96,10 +96,19 @@ def test_the_notice_is_identical_wherever_it_appears():
         assert CONTACT in text, f"{name}: the commercial contact is missing"
 
 
-def test_the_licence_in_force_is_still_mit():
-    assert "MIT License" in (ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert 'license = "MIT"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "license: MIT" in (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+def test_the_licence_in_force_is_stated_consistently():
+    """The licence in force is proprietary from 2026-12-29, and the three files must agree.
+
+    This test asserted MIT until the licence changed, and failed on main from that commit on.
+    It now checks what the repository claims, so it cannot pass while the files disagree.
+    """
+    licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "PROPRIETARY LICENSE" in licence
+    assert "ALL RIGHTS RESERVED" in licence
+    assert 'license = "LicenseRef-Proprietary"' in \
+        (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "license: LicenseRef-Proprietary" in \
+        (ROOT / "CITATION.cff").read_text(encoding="utf-8")
 
 
 def test_the_declaration_reserves_rights_and_states_severability():

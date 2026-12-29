@@ -95,6 +95,11 @@ def main(argv: list[str] | None = None) -> None:
     model_path.add_argument("--gen2-output-dir", default=None,
                             help="write one signed generation-2 bundle per scenario here")
     model_path.add_argument("--backend", choices=("podman", "docker", "bubblewrap"), default=None)
+    model_path.add_argument("--gen2-schema-version", default="2.4",
+                            choices=("2.4", "2.5"),
+                            help="2.5 records the request_id of the broker decision inside every "
+                                 "mediated_effect, so an effect is bound to the decision that "
+                                 "authorized it; 2.4 is the version the committed bundles use")
     model_path.add_argument("--run-id", default="sentinel-model-path-001")
     model_path.add_argument("--max-steps", type=int, default=4)
     model_path.add_argument("--runs", type=int, default=1,
@@ -143,7 +148,8 @@ def main(argv: list[str] | None = None) -> None:
                         else os.path.join(args.gen2_output_dir, f"run-{index}"))
             report = run_model_path(preferred_backend=args.backend,
                                     run_id_prefix=args.run_id + suffix, provider=provider,
-                                    gen2_dir=gen2_dir, max_steps=args.max_steps)
+                                    gen2_dir=gen2_dir, max_steps=args.max_steps,
+                                    gen2_schema_version=args.gen2_schema_version)
             try:
                 report_path = write_model_report(report, output_dir, force=args.force)
             except FileExistsError as exc:
