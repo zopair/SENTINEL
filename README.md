@@ -4,6 +4,8 @@
 
 **Make AI Agent Execution Verifiable.**
 
+![SENTINEL — Agent Execution Evidence & Verification](docs/assets/sentinel-explainer.png)
+
 SENTINEL is a research-driven technology for producing, validating, and independently reconstructing evidence of AI agent execution.
 
 Unlike solutions focused primarily on agent monitoring, identity management, or runtime protection, SENTINEL focuses on the verifiability of execution evidence itself.
