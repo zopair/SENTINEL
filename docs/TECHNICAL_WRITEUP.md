@@ -5,13 +5,13 @@ does not prove. Every number below is taken from a file in the repository or fro
 names its source. Nothing here is recalled from memory.
 
 **Repository:** https://github.com/zopair/SENTINEL · **Version:** 1.0.0-rc.1 (`pyproject.toml`,
-`CITATION.cff`, README, CHANGELOG) · **Licence:** MIT, copyright ALY HUSSEIN ZOPAIR (`LICENSE`).
+`CITATION.cff`, README, CHANGELOG) · **Current licence:** proprietary; historical MIT permissions remain valid for copies published during the recorded MIT period (`LICENSE`, `docs/legal/LICENSING_HISTORY.md`).
 
 ---
 
 ## 1. What this is
 
-SENTINEL is an open-source research prototype in two tracks that share a repository but not a
+SENTINEL is a proprietary research prototype in two tracks that share a repository but not a
 conclusion:
 
 1. **A deception study.** A deterministic synthetic graph full of inert decoy assets, six scripted
