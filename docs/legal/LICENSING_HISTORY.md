@@ -1,43 +1,50 @@
 # Licensing history
 
-> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 2.0 · 2026-12-29 · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
-The record of licensing decisions and changes for SENTINEL. Every entry is dated and names
-its authority, so a reader can tell what the licence was at any point in the project's
-history.
+This is the authoritative chronological record of SENTINEL's licence status. Timestamps below
+are taken from the Git commit that first added the MIT licence and the commit that replaced the
+root `LICENSE` on the default branch.
 
-| Date | Change | Authority | State |
+| Timestamp (Egypt, UTC+02:00) | Change | Evidence | Status |
 |---|---|---|---|
-| 2026-11-04 | MIT chosen as the project licence. `LICENSE` was added in the initial project commits (`cd93791`), naming ALY HUSSEIN ZOPAIR as copyright holder | The copyright holder | In force |
-| 2026-11-04 | MIT declared in the package metadata, `pyproject.toml` (`15d01cd`, `license = "MIT"`) | The copyright holder | In force |
-| 2026-11-04 | MIT declared in the citation metadata, `CITATION.cff` (`7f80e9b`, `license: MIT`) | The copyright holder | In force |
-| 2026-12-26 | `LICENSE` and `CITATION.cff` revised for attribution and release readiness (`26d8463`); the licence itself unchanged | The copyright holder | In force |
-| 2026-12-27 | Licensing strategy review written: MIT against AGPL-3.0-or-later plus a commercial licence against a closed licence, with a recommendation | Prepared for the copyright holder; no decision taken | Proposal only |
-| 2026-12-27 | Commercial licence framework drafted for review | Prepared for the copyright holder; not an offer | Draft only |
-| 2026-12-27 | Trademark position recorded: the name is used as an unregistered mark, no registration claimed | The copyright holder | Recorded |
-| 2026-12-27 | Third-party audit recorded: no runtime dependency, no vendored third-party source | Prepared for the copyright holder | Recorded |
+| 2026-11-04 04:07:06 | MIT licence first added to the repository | Commit `cd93791782c5f06b9feb339d4480a60e96172d26` | Historical; superseded prospectively |
+| 2026-12-29 18:53:00 | Root `LICENSE` replaced with a proprietary all-rights-reserved notice | Commit `b58a3fa414564f62ca8aacb91f1ec755800aa5f9` | Current on `main` |
 
-The project's first commit is `4d85bd2`, dated 2026-11-04, so the licence has been MIT since
-the project existed.
+**Exact MIT publication interval:** 55 days, 14 hours, 45 minutes, 54 seconds.
 
-## What has not changed
+The repository itself was created at 2026-11-04 03:58:47 Egypt time. The MIT text was added
+8 minutes and 19 seconds after repository creation. The elapsed interval above is measured
+from the MIT licence commit, not from repository creation.
 
-The licence in force is **MIT**, and this branch does not change it. No licence text has been
-replaced, no licence identifier has been removed from a file, and no published version has
-had its terms altered. Rights already granted under MIT for published versions cannot be
-withdrawn, and nothing here attempts to.
+## Effect of the change
 
-## If a change is made later
+The current `main` version is proprietary. No general permission to use, copy, modify,
+distribute, sublicense, or commercially exploit the current proprietary version is granted by
+repository access alone. A separate written agreement signed by the rights holder is required.
 
-The change is recorded here as a new row, with the date, the licence before and after, the
-authority, and a pointer to the comparison that supported it. The steps a change requires are
-in [LICENSING.md](LICENSING.md) section 7: confirm authorship, put a contributor agreement in
-place, obtain legal review, change every file that names the licence at once, keep earlier
-releases under their original terms, add licence identifiers to source files, and tell the
-people who depend on the project before the change takes effect.
+This change is prospective. It does not revoke, narrow, or alter rights validly granted under
+MIT for copies or versions made available while MIT was in force. Those historical grants
+remain governed by the MIT terms. Deleting or replacing the current `LICENSE` file cannot
+remove those previously granted rights.
 
-## Open decision
+## Public availability and copies
 
-The choice between MIT with services and grants, and dual licensing with a commercial track,
-is the copyright holder's and is not decided by any document here. The recommendation and its
-trade-offs are in [LICENSING.md](LICENSING.md) section 5.
+At the time of the licence change, GitHub's repository metadata reported one fork. A fork is
+not proof that an unknown third party downloaded or used the software; the fork owner has not
+been identified in this record. GitHub's public repository metadata does not provide a
+complete lifetime count of clones or downloads. Therefore this history records the verified
+fork count separately and makes no unsupported claim that no copies exist.
+
+## Ownership and third-party materials
+
+The rights holder states that the original project work is solely owned by ALY HUSSEIN ZOPAIR.
+The repository's third-party notices remain applicable to external tools, CI actions, base
+images, standards, and any other separately licensed material. The proprietary notice does not
+claim ownership of those third-party materials.
+
+## Future changes
+
+Any later change to the licence must be recorded here with its exact effective commit and
+must preserve the historical MIT grant. Any commercial licence or acquisition must be set out
+in a separate signed agreement after legal review.
