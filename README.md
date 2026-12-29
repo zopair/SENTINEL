@@ -36,6 +36,7 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 ## Listed on
 
 [![SENTINEL on Glama](https://glama.ai/mcp/servers/@zopair/SENTINEL/badges/score.svg)](https://glama.ai/mcp/servers/@zopair/SENTINEL)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zopair/sentinel)
 
 Also listed on [mcpservers.org](https://mcpservers.org/servers/zopair/sentinel).
 
