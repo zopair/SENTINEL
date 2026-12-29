@@ -25,7 +25,7 @@ The central principle: An execution report should not be trusted merely because 
 
 Run the verifier in your browser: nothing is uploaded, and the report is a file you keep.
 
-# SENTINEL
+## SENTINEL
 
 **SENTINEL — Evidence Verification Framework for AI Agent Execution**
 ### Cyber Deception Research & Verifiable Agent-Containment Experiments
