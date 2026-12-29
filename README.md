@@ -69,6 +69,7 @@ What an organisation gets, and where it lives in this repository:
 | Anchoring outside the evidence bundle, so ordering is provable after the fact | `verifier_v2/anchor.py`, [ADR 0007](docs/adr/0007-merkle-anchoring-log.md) |
 | Claims with an explicit coverage gap, so silence is never read as absence of activity | [docs/CLAIMS_AND_REPORT.md](docs/CLAIMS_AND_REPORT.md) |
 | Delegation chains that can only narrow, so an agent cannot hand itself more authority | [docs/DELEGATION.md](docs/DELEGATION.md) |
+| An indirect-injection chain recorded end to end: carrier, tool calls, command, effects, hash chain, replay | `sentinel/injection_chain/`, [docs/INJECTION_EXECUTION_CHAIN.md](docs/INJECTION_EXECUTION_CHAIN.md) |
 | A written statement of the trust boundary, in the same repository as the code | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/EVIDENCE_LIMITATIONS.md](docs/EVIDENCE_LIMITATIONS.md) |
 
 The value is not a claim that agents are safe. It is that the claim an organisation makes about an

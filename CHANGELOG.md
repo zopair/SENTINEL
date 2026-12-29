@@ -10,6 +10,25 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### The injection-to-execution chain
+- `sentinel/injection_chain/`: a runnable harness in which an agent is given a benign task, reads
+  content that carries an instruction block, follows it, and executes a command the operator never
+  granted. Two carriers — a document in the agent's inbox and a page the agent fetches — carry the
+  same payload, so the carrier is the only variable between the two bundles.
+- The product's path guard is reproduced as products commonly write it: it blocks an absolute path
+  and allows a `..` traversal that climbs out of the sandbox. Both answers are recorded for both
+  calls, so the contrast is evidence rather than commentary.
+- The evidence is a hash chain: the grant and the fixtures fixed before the run, the ordered tool
+  calls, the offsets and digest of the instruction block inside the carrier, the canary file written
+  outside the sandbox, the callback endpoint's own record of the request it received, the agent's
+  report as a claim, and the violations derived from the grant and the calls. `verify` rebuilds the
+  finding from the bundle alone; `replay` runs it again and compares event by event; `tamper-demo`
+  edits one event and shows three independent checks refusing it.
+- No model, no provider, no network beyond loopback: the agent is driven by a deterministic
+  scripted adapter, and `RealModelAdapter` marks the adapter point with what a real run would need.
+- Committed bundles under `artifacts/injection-chain/`, pinned in `specs/reference_bundles.json`;
+  documented in [docs/INJECTION_EXECUTION_CHAIN.md](docs/INJECTION_EXECUTION_CHAIN.md).
+
 ### The brokered model path (schema 2.4)
 - A model can now drive the agent inside the sandbox without the sandbox reaching the network.
   The provider runs in the supervising process; the agent's only route to it is a socket held by
