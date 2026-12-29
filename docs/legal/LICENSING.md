@@ -23,10 +23,12 @@ signed by the rights holder is required.
 
 ## 2. Historical MIT boundary
 
-MIT was present in the repository from 2026-11-04 04:07:06 until the proprietary change
-recorded on 2026-12-29 18:53:00 Egypt time: **55 days, 14 hours, 45 minutes, 54 seconds**.
-The rights validly granted for copies or versions made available during that period remain
-governed by MIT. This change is prospective and does not withdraw those grants.
+The MIT file was already present in the dormant repository, but the current implementation's
+recorded development began with commit `64d2f3e025` at 2026-12-26 23:13:09 Egypt time.
+The current rebuilt implementation therefore remained under MIT for **2 days, 19 hours,
+39 minutes, 51 seconds**, until the proprietary change at 2026-12-29 18:53:00 Egypt time.
+The earlier repository age is not counted as development or publication time for this rebuilt
+implementation. Any rights validly granted under MIT remain unaffected by the prospective change.
 
 GitHub reported one fork when the licence changed. A fork does not establish who downloaded
 or used a copy, and the repository metadata does not provide a complete lifetime download or
