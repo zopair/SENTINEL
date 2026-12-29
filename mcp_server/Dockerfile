@@ -13,7 +13,7 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.title="SENTINEL MCP server"
 LABEL org.opencontainers.image.description="stdio MCP server that exposes the SENTINEL command-line interface"
 LABEL org.opencontainers.image.source="https://github.com/zopair/SENTINEL"
-LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.licenses="LicenseRef-Proprietary"
 
 # Ownership proof the MCP registry checks for an OCI package. The value must
 # equal the "name" field of server.json, character for character.
