@@ -17,6 +17,12 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
 
+## Listed on
+
+[![SENTINEL on Glama](https://glama.ai/mcp/servers/@zopair/SENTINEL/badges/score.svg)](https://glama.ai/mcp/servers/@zopair/SENTINEL)
+
+Also listed on [mcpservers.org](https://mcpservers.org/servers/zopair/sentinel).
+
 > **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
 
 ---
