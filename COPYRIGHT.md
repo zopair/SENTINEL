@@ -14,8 +14,10 @@ their authors and are listed with their licences in `docs/legal/THIRD_PARTY_NOTI
 standards the project implements, such as RFC 8032 and RFC 9162; the name SENTINEL as a mark, which
 is addressed separately; and ideas and methods as such, which copyright does not protect.
 
-The licence in force is MIT, in [LICENSE](LICENSE). This page states authorship and ownership. It
-does not change the licence, add a condition to it, or grant anything beyond it.
+The current main-branch licence is proprietary, as stated in [LICENSE](LICENSE). Historical MIT
+permissions remain valid for copies and versions published during the MIT period; see
+[docs/legal/LICENSING_HISTORY.md](docs/legal/LICENSING_HISTORY.md). This page records authorship
+and ownership and does not revoke previously granted rights.
 
 The detailed record, written for review by an intellectual property lawyer, is in `docs/legal/`:
 `COPYRIGHT.md`, the owner declaration and the asset register. [CITATION.cff](CITATION.cff) carries
