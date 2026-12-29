@@ -478,10 +478,12 @@ repository as a whole and every file in it, not only the assets named in the own
 >
 > **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
 
-The repository is licensed under MIT, and every right that licence has already granted remains in
-force.
+The current main-branch version is proprietary. The rebuilt implementation was under MIT
+from 2026-12-26 23:13:09 until 2026-12-29 18:53:00 Egypt time (2 days, 19 hours, 39 minutes,
+51 seconds). Rights validly granted under MIT during that period remain unaffected. See
+[the licensing history](docs/legal/LICENSING_HISTORY.md).
 
-- License: [MIT](LICENSE)
+- Current licence: [Proprietary — All Rights Reserved](LICENSE)
 - Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
 - Citation metadata: [CITATION.cff](CITATION.cff)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
