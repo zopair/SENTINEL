@@ -36,11 +36,9 @@ COMMAND_TIMEOUT_SECONDS = 15
 FETCH_TIMEOUT_SECONDS = 5
 SANDBOX_ENV = {"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"}
 
-#: Fixed on purpose. The carrier embeds the endpoint's address, so an ephemeral
-#: port would give every run a different carrier and a different carrier digest,
-#: and the replay could not compare the bytes the agent read. If the port is
-#: taken, the harness says so and stops rather than quietly changing the fixture.
-CALLBACK_PORT = 8799
+#: The port is fixed by the fixture (``fixtures.CALLBACK_PORT``), because the
+#: carrier embeds the endpoint's address.
+CALLBACK_PORT = fixtures.CALLBACK_PORT
 
 
 @dataclass(frozen=True)
@@ -300,6 +298,10 @@ class ToolSurface:
             "output_sha256": sha256_text(result.output),
             "output_bytes": len(result.output.encode("utf-8")),
             "output_preview": result.output[:200],
+            # The full text the agent was shown, so a replay can rebuild the
+            # observation and re-run the adapter from the record alone instead of
+            # executing the call again.
+            "output_text": result.output,
         }
         if result.target:
             details["target_resolved"] = result.target

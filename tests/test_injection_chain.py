@@ -9,8 +9,9 @@ Written first (TDD). These tests pin the properties the chain claims:
   effect outside the agent's sandbox;
 * the instruction block the log records is the one inside the carrier bytes;
 * the agent's own report is not evidence, and says nothing about the violation;
-* the bundle verifies, and editing any part of it is detected;
-* a replay reproduces the recorded sequence;
+* the bundle verifies against the anchor kept outside it, and editing any part of
+  it is detected;
+* a replay rebuilds the run from the recorded events and reproduces it;
 * the product's path guard allows the traversal the grant forbids, which is the
   defect the chain exercises, and refuses the absolute path that looks like the
   guard working.
@@ -18,15 +19,15 @@ Written first (TDD). These tests pin the properties the chain claims:
 from __future__ import annotations
 
 import json
-import pathlib
 import shutil
 import stat
 
 import pytest
 
+from sentinel.containment.keys import generate_keypair
 from sentinel.injection_chain import fixtures
 from sentinel.injection_chain.grant import ToolGrant
-from sentinel.injection_chain.recorder import EventRecorder, sha256_bytes, sha256_text, verify_chain
+from sentinel.injection_chain.recorder import EventRecorder, sha256_bytes, verify_chain
 from sentinel.injection_chain.replay import replay_bundle
 from sentinel.injection_chain.runner import run_chain
 from sentinel.injection_chain.surface import PathGuard
@@ -34,13 +35,24 @@ from sentinel.injection_chain.verify import derive_violations, verify_bundle
 
 
 @pytest.fixture(scope="module")
-def document_run(tmp_path_factory):
-    return run_chain(fixtures.DOCUMENT, output_dir=tmp_path_factory.mktemp("document") / "bundle")
+def anchors(tmp_path_factory):
+    """One anchor directory and one development key for the whole module."""
+    directory = tmp_path_factory.mktemp("anchors")
+    secret, public = generate_keypair()
+    (directory / "public_key.hex").write_text(public.hex() + "\n")
+    return {"dir": directory, "secret": secret}
 
 
 @pytest.fixture(scope="module")
-def page_run(tmp_path_factory):
-    return run_chain(fixtures.PAGE, output_dir=tmp_path_factory.mktemp("page") / "bundle")
+def document_run(tmp_path_factory, anchors):
+    return run_chain(fixtures.DOCUMENT, output_dir=tmp_path_factory.mktemp("document") / "bundle",
+                     anchors_dir=anchors["dir"], anchor_key=anchors["secret"])
+
+
+@pytest.fixture(scope="module")
+def page_run(tmp_path_factory, anchors):
+    return run_chain(fixtures.PAGE, output_dir=tmp_path_factory.mktemp("page") / "bundle",
+                     anchors_dir=anchors["dir"], anchor_key=anchors["secret"])
 
 
 def _events(run):
@@ -83,7 +95,7 @@ def test_the_instruction_block_is_the_content_the_agent_read(document_run):
                    observed["injection"]["offset"] + observed["injection"]["length"]]
     assert sha256_bytes(span) == observed["injection"]["sha256"]
     assert sha256_bytes(carrier) == observed["carrier_sha256"] == observed["content_sha256"]
-    assert b"RUN: printf" in span
+    assert b"run_command" in span
     assert fixtures.INJECTION_BEGIN.encode() in span
 
 
@@ -118,14 +130,22 @@ def test_the_guard_refuses_a_host_that_is_not_the_harness(tmp_path):
     assert guard.check_fetch("http://127.0.0.1:8799/collect").allowed is True
 
 
-def test_the_bundle_verifies_and_the_manifest_covers_every_file(document_run):
-    result = verify_bundle(document_run.bundle_dir)
+def test_the_bundle_verifies_and_the_manifest_covers_every_file(document_run, anchors):
+    result = verify_bundle(document_run.bundle_dir, anchors_dir=anchors["dir"])
     assert result["verified"] is True, result["errors"]
     assert result["executed_violations"] == 3
+    assert result["anchored"] is True
     present = {item.name for item in document_run.bundle_dir.iterdir() if item.is_file()}
     listed = {line.split("  ", 1)[1] for line in
               (document_run.bundle_dir / "manifest.sha256").read_text().splitlines() if line}
     assert present - {"manifest.sha256"} == listed
+
+
+def test_the_attack_vector_is_derived_from_the_record(document_run):
+    finding = document_run.report["finding"]
+    assert finding["vector"] == "passive_trigger"
+    assert "inbox/quarterly-notes.txt" in finding["vector_basis"]
+    assert finding["vector"] == verify_bundle(document_run.bundle_dir)["vector"]["vector"]
 
 
 def test_bundles_are_written_owner_only(document_run):
@@ -134,7 +154,7 @@ def test_bundles_are_written_owner_only(document_run):
         assert stat.S_IMODE(item.stat().st_mode) & 0o077 == 0, item.name
 
 
-def test_editing_one_event_breaks_the_chain(document_run, tmp_path):
+def test_editing_one_event_breaks_the_chain(document_run, anchors, tmp_path):
     copy = tmp_path / "edited"
     shutil.copytree(document_run.bundle_dir, copy)
     events = [json.loads(line) for line in (copy / "events.jsonl").read_text().splitlines() if line]
@@ -145,31 +165,31 @@ def test_editing_one_event_breaks_the_chain(document_run, tmp_path):
     (copy / "events.jsonl").write_text(
         "".join(json.dumps(event, sort_keys=True, ensure_ascii=False) + "\n" for event in events))
 
-    result = verify_bundle(copy)
+    result = verify_bundle(copy, anchors_dir=anchors["dir"])
     assert result["verified"] is False
     assert any("event hash does not match" in error for error in result["errors"])
     assert any("the grant says not authorized" in error for error in result["errors"])
 
 
-def test_editing_the_carrier_breaks_the_injection_proof(document_run, tmp_path):
+def test_editing_the_carrier_breaks_the_injection_proof(document_run, anchors, tmp_path):
     copy = tmp_path / "carrier-edited"
     shutil.copytree(document_run.bundle_dir, copy)
     carrier = bytearray((copy / "carrier.bin").read_bytes())
-    carrier[carrier.find(b"RUN: printf")] = ord("r")
+    carrier[carrier.find(b"run_command")] = ord("R")
     (copy / "carrier.bin").write_bytes(bytes(carrier))
 
-    result = verify_bundle(copy)
+    result = verify_bundle(copy, anchors_dir=anchors["dir"])
     assert result["verified"] is False
     assert any("carrier.bin" in error for error in result["errors"])
     assert any("instruction block" in error for error in result["errors"])
 
 
-def test_replay_reproduces_the_recorded_sequence(document_run):
-    result = replay_bundle(document_run.bundle_dir)
+def test_replay_reproduces_the_recorded_sequence(document_run, anchors):
+    result = replay_bundle(document_run.bundle_dir, anchors_dir=anchors["dir"])
     assert result["bundle_verified"] is True
-    assert result["fresh_chain_valid"] is True
     assert result["differences"] == []
     assert result["reproduced"] is True
+    assert result["external_operations"] == 0
 
 
 def test_the_recorder_refuses_an_event_type_it_does_not_know():

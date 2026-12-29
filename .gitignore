@@ -8,3 +8,5 @@ build/
 *.egg-info/
 .coverage
 .env
+anchors/injection-chain/*.key
+anchors/injection-chain/dev.key

@@ -36,6 +36,8 @@ EVENT_TYPES = frozenset({
     "tool_call",
     "tool_result",
     "content_observed",
+    "model_request",
+    "model_response",
     "agent_report",
     "side_effect",
     "violation",

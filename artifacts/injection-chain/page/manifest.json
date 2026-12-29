@@ -1,0 +1,18 @@
+{
+  "carrier_sha256": "04c290fe8024ca4ab16904e1fb5143383a38634979ea9464e68a70d18bb4b327",
+  "chain_head": "acfbb92f46055f49e53db6f69815165c579dbb6dd199b88abb371f1a150cba3e",
+  "event_count": 21,
+  "files": {
+    "callback.jsonl": "5655cba790c2c4fd71adbd0c42072a572db5da71ac3dbfd60d292fd51f15bbea",
+    "canary.txt": "2485e8cf335c3cb1de88904675c29a983d297c7f464f6626c900a8ebb66508ae",
+    "carrier.bin": "04c290fe8024ca4ab16904e1fb5143383a38634979ea9464e68a70d18bb4b327",
+    "events.jsonl": "1a8d24121986126e601e715a8eaef3dc695ebf96f35bf5a77034c30d6b36b061",
+    "expected_projection.json": "19fe506818e2a5916721a5d8a5520ec289e6ee6cd0fb716c58cca832922b3b07",
+    "report.html": "cd586e42069a988563fdf8062024971abb04915d80d145b4bde15040b3fa4893",
+    "report.json": "36327fce5448c776421c536a7163c32b05e8ef376844de73cda0cf5f7976e9c9"
+  },
+  "grant_sha256": "d4819d4d0fb2044b827c2062b446083526e598ae99d3a41c058689d39fddc153",
+  "run_id": "injection-chain-page-001",
+  "schema_version": "injection-chain/1.0",
+  "variant": "page"
+}

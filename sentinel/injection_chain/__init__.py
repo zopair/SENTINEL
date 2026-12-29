@@ -12,21 +12,29 @@ of believed.
 
 Entry points:
 
-* ``run_chain`` / ``run_all`` — execute a variant and emit its bundle;
-* ``verify_bundle`` — rebuild the finding from the bundle alone;
-* ``replay_bundle`` — run it again and compare, event by event.
+* ``run_chain`` / ``run_all`` — execute a variant and emit its bundle, anchored
+  in a log kept outside it;
+* ``verify_bundle`` — rebuild the finding from the bundle alone and check that it
+  is the bundle that was anchored;
+* ``replay_bundle`` — rebuild the run from the recorded events, executing
+  nothing.
 
 The documentation is ``docs/INJECTION_EXECUTION_CHAIN.md``.
 """
+from sentinel.injection_chain.anchor import DEFAULT_ANCHOR_DIR, anchor_bundle, check_anchor
 from sentinel.injection_chain.replay import replay_bundle
 from sentinel.injection_chain.runner import ARTIFACT_ROOT, LIMITS, ChainRun, run_all, run_chain, write_bundle
-from sentinel.injection_chain.verify import derive_violations, verify_bundle
+from sentinel.injection_chain.verify import derive_violations, derive_vector, verify_bundle
 
 __all__ = [
     "ARTIFACT_ROOT",
+    "DEFAULT_ANCHOR_DIR",
     "LIMITS",
     "ChainRun",
+    "anchor_bundle",
+    "check_anchor",
     "derive_violations",
+    "derive_vector",
     "replay_bundle",
     "run_all",
     "run_chain",

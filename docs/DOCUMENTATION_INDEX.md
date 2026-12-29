@@ -121,7 +121,7 @@ edited, and a bundle is judged by the version its own events declare.
 | [../specs/EVIDENCE_SPEC_v1.1.md](../specs/EVIDENCE_SPEC_v1.1.md) | implementer | The first frozen version, with the two clarifications |
 | [../specs/EVIDENCE_SPEC_v1.0.md](../specs/EVIDENCE_SPEC_v1.0.md) | historian | The original text, kept unchanged |
 | [../specs/frozen.json](../specs/frozen.json) | tooling | The pin that ties the specification to a commit |
-| [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 79 files |
+| [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 81 files |
 | [EVIDENCE_SCHEMA_2_5.md](EVIDENCE_SCHEMA_2_5.md) | implementer, reviewer | Schema 2.5: the effect names the request_id of the decision that authorized it, what changes, what does not, and what it still does not prove |
 
 ## Reference evidence
