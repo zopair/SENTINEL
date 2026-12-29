@@ -35,7 +35,7 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 <p>
   <a href="https://github.com/zopair/SENTINEL/actions/runs/52326348306"><img alt="Verified CI run" src="https://img.shields.io/badge/CI-8%20passed%20%7C%201%20skipped-16834a?style=flat-square"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--rc.1-315b8a?style=flat-square">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-315b8a?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/license-Proprietary-315b8a?style=flat-square"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-315b8a?style=flat-square">
   <img alt="Runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-none-16834a?style=flat-square">
 </p>
@@ -46,7 +46,7 @@ Run the verifier in your browser: nothing is uploaded, and the report is a file 
 
 Also listed on [mcpservers.org](https://mcpservers.org/servers/zopair/sentinel).
 
-> **Version:** 1.0.0-rc.1 · **Project status:** Open-source research PoC / release candidate. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
+> **Version:** 1.0.0-rc.1 · **Project status:** Proprietary research PoC / release candidate; the source is available to inspect and evaluate, not to use without a written agreement. Not a production security boundary, deployable honeypot, certified control, or production-ready product. `1.0.0-rc.1` is the version string carried by `pyproject.toml`, `CITATION.cff` and `CHANGELOG.md`; no git tag and no GitHub release exists for it, and none is implied; the container image and the publication status of each distribution channel are recorded in [docs/PUBLISHING.md](docs/PUBLISHING.md). The badge above cites a real, completed run on `main`: [52326348306](https://github.com/zopair/SENTINEL/actions/runs/52326348306), on commit **ac10650**, 8 of 9 jobs passed and the ninth skipped by design (`commit-gen2-evidence`), with the tests job green (`531 passed` at that commit; `608 passed` on a clean clone of current `main`, `python -m pip install -e ".[dev]"` then `pytest`). Every commit re-runs the same workflow, so the Actions tab holds the current state.
 
 ---
 
@@ -487,7 +487,6 @@ from 2026-12-26 23:13:09 until 2026-12-29 18:53:00 Egypt time (2 days, 19 hours,
 - Copyright and ownership: [COPYRIGHT.md](COPYRIGHT.md)
 - Citation metadata: [CITATION.cff](CITATION.cff)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
-**Discovery terms:** cybersecurity research · cyber deception · AI agent security · process containment · sandboxing · evidence verification · tamper-evident telemetry · Python security research · reproducible experiments.
 - Security reporting: [SECURITY.md](SECURITY.md)
 - Ownership register: [ZOP-2026-025](https://zopair.github.io/product-ownership/certificate.html?no=ZOP-2026-025)
 
