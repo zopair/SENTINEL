@@ -21,7 +21,7 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/zopair/SENTINEL" \
       org.opencontainers.image.title="SENTINEL" \
       org.opencontainers.image.description="Evidence verification for AI agent execution, with a bounded synthetic cyber-deception research lab" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary" \
       org.opencontainers.image.version="1.0.0-rc.1"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
