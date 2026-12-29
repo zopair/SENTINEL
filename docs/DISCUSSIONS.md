@@ -22,7 +22,7 @@ excerpts with a link to the original; the full text stays on the platform.
 - Where: [LinkedIn post](https://www.linkedin.com/feed/update/urn:li:activity:7543522298998210560/)
 - Said: Replaying a hash-chained log is useful, but what happens when the only evidence is a page the agent read that may itself have been altered? "How do you handle steps where the only evidence is a page the agent read, which could itself have been tampered with?"
 - Type: question
-- Our response: a published post and a detailed reply that separate tampering after the read, which the bundle detects, from a source that was already wrong when it was read, which the bundle cannot detect, with three partial mitigations.
+- Our response: a published post answering the question ([LinkedIn post](https://www.linkedin.com/feed/update/urn:li:activity:7543697359063638017/)) and a two-part reply in the original thread ([thread](https://www.linkedin.com/feed/update/urn:li:activity:7543522298998210560/)). Both separate tampering after the read, which the bundle detects, from a source that was already wrong when it was read, which the bundle cannot detect, with three partial mitigations.
 - Effect: the distinction is now stated in public and should be reflected in the project's limits documentation.
 
 ## 2026-12-29 — Rajan Sharma, founder of VedAGI, LinkedIn
