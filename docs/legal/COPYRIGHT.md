@@ -47,12 +47,11 @@ particular:
 
 ## Contributions
 
-On the record available in this repository, the work was authored by the holder. No
-third-party contribution is recorded. Before any change of licence, this must be confirmed
-against the full contribution history, because a contribution accepted under the current
-licence cannot be relicensed without the contributor's agreement. The mechanism that would
-prevent the problem in future, a contributor licence agreement or a developer certificate of
-origin, is described in [LICENSING.md](LICENSING.md) section 7 and is not yet in place.
+The repository's recorded source history contains no third-party source-code contribution. The
+owner confirms that the original project work is solely owned by ALY HUSSEIN ZOPAIR. The
+repository has one reported fork; that fact does not establish authorship or ownership by the
+fork owner. Any external contribution in future requires prior written approval and a signed
+agreement defining the necessary rights before acceptance.
 
 ## Moral rights and attribution
 
