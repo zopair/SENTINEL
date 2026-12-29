@@ -14,7 +14,7 @@ commit or a CI run. Where a fact is not established, it says so.
 
 ## Level 1 — Executive summary
 
-SENTINEL is an MIT-licensed research prototype in two parts.
+SENTINEL is a proprietary research prototype in two parts. Earlier published copies were under MIT; the current licence and historical boundary are recorded in `LICENSE` and `docs/legal/LICENSING_HISTORY.md`.
 
 1. **A deception study.** A deterministic synthetic decoy graph, six exploration policies, and a
    matched-seed comparison with paired statistics and Holm correction. The published 30-seed result
