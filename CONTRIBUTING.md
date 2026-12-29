@@ -51,7 +51,10 @@ The same commands run in CI (`.github/workflows/tests.yml`) on every pull reques
 Use the issue template. Include the commit, the exact command, the seed if the run is seeded, and
 the output you got next to the output you expected.
 
-## Licence
+## Contributions and intellectual property
 
-By contributing, you agree that your contribution is licensed under the MIT licence in
-[LICENSE](LICENSE).
+External contributions are not currently accepted. A proposed contribution requires prior
+written approval and a separate signed agreement defining ownership and licensing before any
+code, documentation, tests, or other material is submitted. Opening an issue or discussing an
+idea does not grant permission to use SENTINEL or contribute material under the current
+proprietary terms.
