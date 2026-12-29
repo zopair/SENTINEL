@@ -4,9 +4,10 @@
 
 > **Status: DRAFT, for legal review. Not an offer, not a licence, and not legal advice.**
 > This is a framework for a lawyer to turn into a licence, and for the copyright holder to
-> approve. Nothing here grants any right to anyone. The licence in force for this repository
-> remains MIT ([LICENSE](../../LICENSE)); see [LICENSING.md](LICENSING.md) for the comparison
-> and the recommendation that would sit behind this framework.
+> approve. Nothing here grants any right to anyone. The current default-branch notice is proprietary ([LICENSE](../../LICENSE)). This document
+> remains a non-binding framework for a separate negotiated agreement; it grants no rights.
+> Historical MIT permissions for earlier published copies and versions remain unaffected.
+> See [LICENSING.md](LICENSING.md) and [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
 
 Framework for a commercial licence of SENTINEL, intended for an organisation that needs to
 use the software without the obligations of the open edition. Bracketed text is a decision to
