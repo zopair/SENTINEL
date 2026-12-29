@@ -3,7 +3,7 @@
   "name": "sentinel",
   "description": "Bounded synthetic cyber-deception research lab and evidence verification for AI agent execution.",
   "version": "1.0.0-rc.1",
-  "license": "MIT",
+  "license": "LicenseRef-Proprietary",
   "repository": "https://github.com/zopair/SENTINEL",
   "keywords": [
     "cyber-deception",
