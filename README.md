@@ -368,6 +368,7 @@ The measured source and test inventory is in [Project Inventory](docs/PROJECT_IN
 - **History and decisions:** [History Book](docs/HISTORY_BOOK.md)
 - **Files, tests, environments and counts:** [Project Inventory](docs/PROJECT_INVENTORY.md)
 - **Complete document map:** [Documentation Index](docs/DOCUMENTATION_INDEX.md)
+- **Public discussion:** [Discussions](docs/DISCUSSIONS.md)
 
 ## What the evidence proves, and what it does not
 
