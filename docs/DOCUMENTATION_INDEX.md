@@ -168,7 +168,7 @@ not legal advice, and the licence in force is MIT.
 | [legal/OWNER_RIGHTS_CHANGELOG.md](legal/OWNER_RIGHTS_CHANGELOG.md) | lawyer, buyer | Every change to the ownership documents, with version and date |
 | [legal/OWNER_DECLARATION_FINGERPRINT.txt](legal/OWNER_DECLARATION_FINGERPRINT.txt) | lawyer, buyer | The declaration's SHA-256, its size, and how to verify the OpenTimestamps proof beside it |
 | [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots) | lawyer, buyer | The OpenTimestamps proof for the declaration; pending Bitcoin confirmation at the time of writing |
-| [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | MIT against AGPL plus commercial against closed, with a recommendation for the holder's decision |
+| [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | Current proprietary licensing decision, historical MIT boundary, and controls for future commercial agreements |
 | [legal/COMMERCIAL_LICENSE_DRAFT.md](legal/COMMERCIAL_LICENSE_DRAFT.md) | lawyer, buyer | The commercial licence framework, marked as a draft |
 | [legal/TRADEMARK_NOTICE.md](legal/TRADEMARK_NOTICE.md) | lawyer, buyer | The name and brand, kept separate from the code licence, with no registration claimed |
 | [legal/THIRD_PARTY_NOTICES.md](legal/THIRD_PARTY_NOTICES.md) | lawyer, procurement | The dependency and component audit |
