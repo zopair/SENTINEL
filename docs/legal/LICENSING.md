@@ -1,138 +1,73 @@
-# Licensing strategy: comparison and recommendation
+# Licensing position and commercial rights
 
-> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 2.0 · 2026-12-29 · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
-This document compares the licensing options for SENTINEL and recommends one for the
-copyright holder's decision. It is written for review by a lawyer specialising in IP and
-software licensing. It is not legal advice. **No licence change is made by this document**,
-and the licence in force remains MIT ([LICENSE](../../LICENSE)).
+This document records the owner's decision to move the current SENTINEL version to a
+proprietary, all-rights-reserved model. It is prepared for legal review and is not legal advice.
+The operative repository notice is [LICENSE](../../LICENSE). The historical MIT grant and its
+exact duration are recorded in [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
 
-## 1. The position today
+## 1. Current position
 
-| Fact | Where it is recorded |
-|---|---|
-| The repository is licensed under MIT | [LICENSE](../../LICENSE) |
-| The package metadata declares MIT | `pyproject.toml`, `license = "MIT"` |
-| The citation metadata declares MIT | [CITATION.cff](../../CITATION.cff) |
-| The copyright holder is ALY HUSSEIN ZOPAIR | [LICENSE](../../LICENSE), [CITATION.cff](../../CITATION.cff), [COPYRIGHT.md](COPYRIGHT.md) |
+| Fact | Current state | Record |
+|---|---|---|
+| Current default-branch licence | Proprietary — all rights reserved | [LICENSE](../../LICENSE) |
+| Package metadata | `LicenseRef-Proprietary` | [pyproject.toml](../../pyproject.toml) |
+| Citation metadata | `LicenseRef-Proprietary` | [CITATION.cff](../../CITATION.cff) |
+| Rights holder | ALY HUSSEIN ZOPAIR (علي حسين زبير) | [COPYRIGHT.md](COPYRIGHT.md) |
+| Historical MIT period | 2026-11-04 04:07:06 to 2026-12-29 18:53:00 Egypt time | [LICENSING_HISTORY.md](LICENSING_HISTORY.md) |
 
-MIT is a permissive licence: anyone may use, modify, distribute and sell the software, in
-source or binary form, provided the copyright notice and permission notice are kept. It
-carries no copyleft obligation, no explicit patent grant, and no restriction on network use.
+The current proprietary notice grants no general permission to use, copy, modify, distribute,
+sublicense, sell, or commercially exploit the current version. A separate written agreement
+signed by the rights holder is required.
 
-## 2. The three options
+## 2. Historical MIT boundary
 
-**Option A: keep MIT, sell support, customisation and integration.** The code stays fully
-open. Revenue comes from services, custom work, support and integration rather than from the
-right to use the code.
+MIT was present in the repository from 2026-11-04 04:07:06 until the proprietary change
+recorded on 2026-12-29 18:53:00 Egypt time: **55 days, 14 hours, 45 minutes, 54 seconds**.
+The rights validly granted for copies or versions made available during that period remain
+governed by MIT. This change is prospective and does not withdraw those grants.
 
-**Option B: dual licensing.** The open edition is licensed under AGPL-3.0-or-later, a
-strong-copyleft licence approved by the Open Source Initiative. A separate commercial licence
-is offered for organisations that cannot or will not accept AGPL terms, typically because
-they embed the software in a product or run it as a network service without disclosing the
-corresponding source of the modified work.
+GitHub reported one fork when the licence changed. A fork does not establish who downloaded
+or used a copy, and the repository metadata does not provide a complete lifetime download or
+clone count. No claim of zero copies is made.
 
-**Option C: a closed commercial licence.** The source is not published under an open licence;
-access and use are granted only by contract.
+## 3. Commercial strategy
 
-## 3. Comparison
+The current version is offered for a direct commercial conversation, not as a free-to-use
+open-source distribution. Possible transactions include:
 
-| Question | A: MIT | B: AGPL-3.0-or-later plus commercial | C: closed commercial |
-|---|---|---|---|
-| Can a company read, audit and adopt it without a negotiation? | Yes | Yes, under AGPL terms | No |
-| Can a company embed it in a proprietary product? | Yes, with attribution | Only under the commercial licence | Only under the commercial licence |
-| Does running it as a network service trigger source-disclosure obligations? | No | Yes, AGPL section 13 covers use over a network | Not applicable |
-| Obligations on modification and distribution | Keep the notice | Disclose the corresponding source of the modified work to the extent AGPL requires | Contractual |
-| Explicit patent grant from licensors | None | Yes, AGPL includes a patent grant | Whatever the contract says |
-| Compatible with an open-source grant programme such as NLnet | Yes, unambiguously | Yes in principle, since AGPL is an OSI-approved open-source licence; some programmes and corporate reviewers are cautious about copyleft | No: a closed licence generally fails an open-source funding requirement |
-| Effect on enterprise procurement | Easiest to approve, weakest commercial leverage | Two clear paths: adopt under AGPL, or buy the commercial licence | Hardest to reach a first conversation; strongest control |
-| Protection of commercial value | Weak: a competitor may offer the same software as a service with no obligation | Strong: the network-use obligation is exactly what makes the commercial licence worth buying | Strong |
-| Contributor position | Contributions arrive under MIT and cannot later be relicensed without contributor agreement | Requires a contributor agreement before the change, then the dual model is maintainable | Requires assignment of contributions |
-| Reversibility | A permissive licence cannot be withdrawn for versions already published | The published AGPL edition stays available; the commercial track can be adjusted per release | Effectively one-way for published versions |
-| Trademark position | Unaffected | Unaffected: the name is licensed separately or not at all | Unaffected |
+1. **Strategic acquisition:** transfer of the rights the owner can legally transfer, with
+   historical MIT rights and third-party components expressly carved out.
+2. **Commercial licence:** a negotiated licence defining permitted use, territory, term,
+   exclusivity (if any), sublicensing, redistribution, support, maintenance, and fees.
+3. **Evaluation agreement:** limited confidential evaluation before a full licence or
+   acquisition, with scope and duration stated in writing.
 
-## 4. What the choice actually turns on
+A buyer cannot receive exclusive rights to copies already distributed under MIT. Any
+acquisition agreement must state that boundary and identify the versions and materials covered.
 
-Three facts decide it, and they pull in different directions.
+## 4. Ownership and third-party materials
 
-1. **The grant route.** An open licence is a requirement for funding routes such as NLnet.
-   MIT satisfies that requirement unambiguously. AGPL is also an open-source licence and is
-   generally eligible, but copyleft is treated with more caution by some funders and by many
-   corporate legal reviewers, which can slow the first adoption. A closed licence is not
-   compatible with that route.
-2. **Commercial leverage.** MIT gives none: a company can run a modified SENTINEL as a
-   service and owe nothing. AGPL plus a commercial licence gives real leverage, because the
-   network-use obligation is precisely the friction a commercial buyer pays to remove.
-3. **Adoption friction.** MIT is the easiest to approve. AGPL stops some adoptions at the
-   legal review stage; the dual offer converts many of those into a commercial conversation,
-   which is the point, but it also loses the ones that simply walk away.
+The owner confirms sole ownership of the original project work. The repository's recorded
+history shows no third-party source-code contribution. GitHub's reported fork count is not
+evidence of authorship or ownership. External dependencies, CI actions, base images, published
+standards, and other separately licensed materials remain subject to their own terms; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The earlier open question, MIT-plus-grants against a non-commercial licence, is still the
-holder's to settle. A non-commercial licence would end the grant route and most enterprise
-evaluation; it is listed here for completeness, not recommended.
+## 5. Controls going forward
 
-## 5. Recommendation
+- External contributions are closed unless the owner approves them in writing and a signed
+  rights agreement is in place before acceptance.
+- Do not publish future owner-controlled releases under an open licence unless the owner
+  explicitly changes this decision.
+- Keep third-party notices and upstream licence obligations intact.
+- Do not represent historical MIT permissions as revoked.
+- Have qualified intellectual-property counsel review the notice and any acquisition or
+  commercial agreement under Egyptian law and the buyer's applicable law.
 
-**Recommended: Option B, dual licensing with AGPL-3.0-or-later for the open edition and a
-commercial licence for everything AGPL does not suit**, subject to legal review and to the
-holder's decision.
+## 6. What this document does not grant
 
-Reasons: it is the only option that both keeps an OSI-approved open edition, which preserves
-the grant route, and gives the holder a defensible commercial product. It also keeps
-enterprise contracting possible in the ordinary way, because a company that cannot accept
-copyleft has a clear path to buy its way out of it rather than to walk away.
-
-**The alternative, if the holder's priority is maximum adoption and the grant route above all
-else: Option A, keep MIT, and sell customisation, integration and support.** This is a
-legitimate choice. It protects the grant route best and is the least likely to lose a
-technical evaluator. It accepts that the code itself has no commercial moat.
-
-**Not recommended: Option C.** It closes the grant route and the research audience that gives
-this work its credibility, and the repository's own value proposition, evidence that a third
-party can check, depends on being inspectable.
-
-The recommendation is a proposal for a decision, not a decision. The licence in force is MIT
-until the holder says otherwise in writing.
-
-## 6. Patent and invention notice
-
-No patent is claimed, and no legal exclusivity is asserted. The following elements are
-identified as candidates for a separate patentability search by a patent attorney, because
-they are the parts of this work that are not merely conventional:
-
-1. Rebuilding an agent-containment verdict from independently sourced events, with the
-   agent's own report treated as a claim and never as evidence for itself.
-2. Recording per-observation coverage scope and coverage gaps as first-class evidence, so a
-   claim whose coverage is incomplete cannot reach a "proven" state.
-3. Attenuation proof for delegated agent authority, where a widening scope, a missing link, an
-   unsigned link or an extended expiry causes rejection.
-4. Anchoring an evidence bundle outside itself so that the bundle format stays stable, with
-   the ordering proof carried by an external log.
-
-Whether any of these is novel, non-obvious and useful in the patent sense is a question for a
-professional search. This document does not answer it and claims no priority, no filing and
-no granted right.
-
-## 7. If the holder chooses a change: the steps it requires
-
-1. Confirm authorship: no third-party contribution exists on record, and confirm this against
-   the full history. A contribution under MIT cannot be relicensed without its author's
-   agreement.
-2. Put a contributor agreement or a developer certificate of origin in place **before**
-   accepting further contributions, so the dual model stays maintainable.
-3. Legal review of the chosen licence text and of the commercial licence framework.
-4. Change `LICENSE`, `pyproject.toml`, `CITATION.cff`, this file, the README and the
-   changelog together, and record the change in
-   [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
-5. Keep every earlier release available under the licence it was published with. A licence
-   change applies forward; it cannot withdraw rights already granted.
-6. Add the licence identifier to source files, so a file copied out of the repository carries
-   its terms with it.
-7. Tell the people who already depend on the project, before the change takes effect.
-
-## 8. What this document does not do
-
-It does not change the licence. It does not grant any right. It does not assert that any
-option is free of risk in a particular jurisdiction. It is a comparison prepared for a
-lawyer's review and for the holder's decision, and it deliberately leaves that decision where
-it belongs.
+This document is not a commercial licence, offer, assignment, warranty, support commitment,
+or acquisition agreement. Repository access alone grants no permission to use the current
+proprietary version. Any transaction must be documented in a separate signed agreement.
