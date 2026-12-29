@@ -16,6 +16,10 @@ contact for licensing and authorisation is alyzopairaly@gmail.com.
 | 1.0 | 2026-12-27 | OWNER_ASSET_REGISTER.csv | First version: seventeen assets with paths, claimant, authorship evidence and first recorded commit |
 | 1.0 | 2026-12-27 | OWNER_ASSET_REGISTER.json | First version: the same register as machine-readable JSON |
 | 1.0 | 2026-12-27 | OWNER_DECLARATION_FINGERPRINT.txt | First version: the SHA-256 fingerprint of the declaration and the OpenTimestamps proof file |
+| 2.0 | 2026-12-29 | LICENSE | Replaced the current main-branch notice with proprietary all-rights-reserved terms; preserved the historical MIT grant |
+| 2.0 | 2026-12-29 | LICENSING.md | Recorded the owner's proprietary licensing decision and commercial transaction boundaries |
+| 2.0 | 2026-12-29 | LICENSING_HISTORY.md | Recorded exact MIT interval: 55 days, 14 hours, 45 minutes, 54 seconds; noted one reported fork |
+| 2.0 | 2026-12-29 | COPYRIGHT.md | Updated sole-authorship statement and future contribution controls |
 
 ## How to change one of these documents
 
