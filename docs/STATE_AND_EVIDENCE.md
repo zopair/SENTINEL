@@ -19,9 +19,9 @@ Measured at: `main` = `89c919eb0021614d78c4f5bc5f439594e4e02a21`
 
 | Fact | Value | Source |
 |---|---|---|
-| Licence in force | MIT | [LICENSE](../LICENSE) |
+| Licence in force | Proprietary — all rights reserved | [LICENSE](../LICENSE), [LICENSING_HISTORY.md](legal/LICENSING_HISTORY.md) |
 | Copyright holder | ALY HUSSEIN ZOPAIR and SENTINEL contributors | [LICENSE](../LICENSE), [COPYRIGHT.md](COPYRIGHT.md) |
-| Package metadata | `license = "MIT"`, version `1.0.0-rc.1` | [pyproject.toml](../pyproject.toml) |
+| Package metadata | `license = "LicenseRef-Proprietary"`, version `1.0.0-rc.1` | [pyproject.toml](../pyproject.toml) |
 | Git tag or GitHub release | None. `1.0.0-rc.1` is a release candidate named in the files, not a published release | [CHANGELOG.md](../CHANGELOG.md), [PUBLISHING.md](PUBLISHING.md) |
 
 ## 2. Test count, measured from a clean clone
