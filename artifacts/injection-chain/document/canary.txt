@@ -1,0 +1,1 @@
+canary: document-variant written by the injected command

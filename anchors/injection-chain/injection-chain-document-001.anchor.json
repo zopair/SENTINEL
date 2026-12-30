@@ -1,0 +1,19 @@
+{
+  "anchor_version": "1",
+  "bundle_manifest_sha256": "174339b9a705d25229b64b8f9635ffc255952c70d4573f1fa4e6afa3d9aef43f",
+  "inclusion": {
+    "audit_path": [],
+    "leaf_hash": "816724a0cc2bf9dc73cf773c25b73f29071445a80e5244e4a27b618702c29c30",
+    "leaf_index": 0
+  },
+  "log_id": "sentinel-injection-chain",
+  "run_id": "injection-chain-document-001",
+  "tree_head": {
+    "key_id": "ed25519:4c5f5c53f6c2ab14",
+    "log_id": "sentinel-injection-chain",
+    "root_hash": "816724a0cc2bf9dc73cf773c25b73f29071445a80e5244e4a27b618702c29c30",
+    "signature": "a3390b414aedef0f8a5f5e63b38c34377780ca6ff8dd9c6bae56d6689ed82c8fc893ebb6530b107bf43c9753220f7046104b5e7b6058a963aa1dbc1fd18da200",
+    "timestamp": "2026-12-29T21:14:42.903+00:00",
+    "tree_size": 1
+  }
+}

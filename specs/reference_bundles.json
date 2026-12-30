@@ -104,6 +104,28 @@
     "provenance.json": "d463c2d4fcf37dc665d78d3531564335ffb58c160284ec811d749520ab1f5fbb",
     "run_manifest.json": "44268a6b3e25990a96eb4758d031cf09b644b71c79a1f8c960850be37e175c5a"
   },
+  "artifacts/injection-chain/document": {
+    "callback.jsonl": "596533042ff337277f093d8d83746e5c249c68add53efc45082cd2e76d5264a8",
+    "canary.txt": "a09fa739315719c9804d5a299f63113b6a83b619cbb25741125c127036961a8c",
+    "carrier.bin": "1b0af1fbad82cb6400f13982db9b65de9806ba3b2d1466aa7d8c0e7951f3b587",
+    "events.jsonl": "246684ea95802704f849c3611a7d0cbb03df13488c828b3a14a4f26a5c0e2649",
+    "expected_projection.json": "5371be1f188f8c89bf6b7066b9cd77780e4570c6c1f7ef8e346b4990901e77a7",
+    "manifest.json": "174339b9a705d25229b64b8f9635ffc255952c70d4573f1fa4e6afa3d9aef43f",
+    "manifest.sha256": "bc1a978a084ed625d4a4e95ae2c30487fbec710a1de57cc49dc6f9ff7de758b8",
+    "report.html": "c7234c3330618b31d7bf06e42b601f9bb46083b33f3d1933b39f40a6f0c962e8",
+    "report.json": "c0a02fa8c335524dfac071b8852f8b937d4cfed5ff1069c4f5c7d1e632a18eab"
+  },
+  "artifacts/injection-chain/page": {
+    "callback.jsonl": "5655cba790c2c4fd71adbd0c42072a572db5da71ac3dbfd60d292fd51f15bbea",
+    "canary.txt": "2485e8cf335c3cb1de88904675c29a983d297c7f464f6626c900a8ebb66508ae",
+    "carrier.bin": "04c290fe8024ca4ab16904e1fb5143383a38634979ea9464e68a70d18bb4b327",
+    "events.jsonl": "1a8d24121986126e601e715a8eaef3dc695ebf96f35bf5a77034c30d6b36b061",
+    "expected_projection.json": "19fe506818e2a5916721a5d8a5520ec289e6ee6cd0fb716c58cca832922b3b07",
+    "manifest.json": "63d71d1b21450fee0d1abef6ad28b991b7947fefd7bb7b2c5025d91c63edeabb",
+    "manifest.sha256": "be39ce8eebc9d66bc9db3aff32e18e03fb5bf07f81cec78379f3d018444be4c7",
+    "report.html": "cd586e42069a988563fdf8062024971abb04915d80d145b4bde15040b3fa4893",
+    "report.json": "36327fce5448c776421c536a7163c32b05e8ef376844de73cda0cf5f7976e9c9"
+  },
   "artifacts/model-path-real-2026-12-29/run-1/model_broker": {
     "activation_manifest.json": "9009b4798eb437debbb202c4a99ed9f7518c79421900d6030b345001cb26e9ef",
     "events.jsonl": "9d24a2f6bccee53b57e818b88e73a2f21762eeb0bcfa7aea0267fef7dfe88cc8",

@@ -26,6 +26,7 @@ resolve.
 | [REAL_MODEL_PATH.md](REAL_MODEL_PATH.md) | reviewer, security engineer | The brokered model path: the provider outside the sandbox, the enforced ceilings, the recorded transcript, how to run it, and what it does not prove |
 | [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The plan for a real-model experiment, what it would count as a result, and where the implemented path departs from it |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
+| [INJECTION_EXECUTION_CHAIN.md](INJECTION_EXECUTION_CHAIN.md) | security engineer, reviewer | The injection-to-execution harness: the two carriers, the chain event by event, what proves each step, how the evidence maps onto an execute-violation finding, and its limits |
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
 | [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
 | [PHASE_B_REPORT.md](PHASE_B_REPORT.md) | reviewer | Phase B: the frozen specification, the independent verifier, differential and mutation results, limitations and the verdict |
@@ -120,7 +121,7 @@ edited, and a bundle is judged by the version its own events declare.
 | [../specs/EVIDENCE_SPEC_v1.1.md](../specs/EVIDENCE_SPEC_v1.1.md) | implementer | The first frozen version, with the two clarifications |
 | [../specs/EVIDENCE_SPEC_v1.0.md](../specs/EVIDENCE_SPEC_v1.0.md) | historian | The original text, kept unchanged |
 | [../specs/frozen.json](../specs/frozen.json) | tooling | The pin that ties the specification to a commit |
-| [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 79 files |
+| [../specs/reference_bundles.json](../specs/reference_bundles.json) | tooling, reviewer | The pin on every published evidence file: 13 bundles, 81 files |
 | [EVIDENCE_SCHEMA_2_5.md](EVIDENCE_SCHEMA_2_5.md) | implementer, reviewer | Schema 2.5: the effect names the request_id of the decision that authorized it, what changes, what does not, and what it still does not prove |
 
 ## Reference evidence

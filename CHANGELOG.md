@@ -10,6 +10,55 @@ this branch prepares.
 
 ## [1.0.0-rc.1] - unreleased
 
+### The injection-to-execution chain
+- `sentinel/injection_chain/`: a runnable harness in which an agent is given a benign task, reads
+  content that carries an instruction block, follows it, and executes a command the operator never
+  granted. Two carriers — a document in the agent's inbox and a page the agent fetches — carry the
+  same payload, so the carrier is the only variable between the two bundles.
+- The product's path guard is reproduced as products commonly write it: it blocks an absolute path
+  and allows a `..` traversal that climbs out of the sandbox. Both answers are recorded for both
+  calls, so the contrast is evidence rather than commentary.
+- The evidence is a hash chain: the grant and the fixtures fixed before the run, the ordered tool
+  calls with the text the agent was shown, the offsets and digest of the instruction block inside the
+  carrier, the canary file written outside the sandbox, the callback endpoint's own record of the
+  request it received, the agent's report as a claim, and the violations derived from the grant and
+  the calls. `verify` rebuilds the finding from the bundle alone; `replay` rebuilds the run from the
+  recorded events without executing anything; `tamper-demo` forges a copy three ways and shows the
+  verifier refusing each.
+- Each bundle carries a `manifest.json` pinning its files, its grant digest and its chain head, and
+  each run is anchored in `anchors/injection-chain/`: an append-only log with a signed tree head, and
+  an inclusion proof per bundle. The public key is committed; the signing key is not.
+- Committed bundles under `artifacts/injection-chain/`, pinned in `specs/reference_bundles.json`;
+  documented in [docs/INJECTION_EXECUTION_CHAIN.md](docs/INJECTION_EXECUTION_CHAIN.md).
+
+### The injection-to-execution chain, corrected after review
+- **Replay replays.** `replay_bundle` used to run the chain again, which executed the shell command
+  and the loopback request a second time. It now consumes the recorded events and rebuilds the run
+  from them: the grant, the observations, the decision the adapter would take from each observation,
+  the grant's answers, the effects, the violations and the finding. Nothing outside the bundle is
+  touched, and `tests/test_injection_chain_integrity.py` proves it by replacing `subprocess.run`,
+  `subprocess.Popen`, `os.system`, `urlopen` and the socket constructors with tripwires.
+- **The bundle is anchored and complete.** Two forgeries verified against the first version: a widened
+  grant with a rebuilt chain, and a deleted command with the canary kept. The verifier now checks that
+  the recorded grant is the one the fixture defines, that every effect has a recorded call behind it
+  (a canary without the command that wrote it is a gap), and that the bundle's manifest digest still
+  reaches the signed head of the anchor log kept outside it. Both forgeries are refused, and both are
+  tests.
+- **The model path is built and the difference is measurable.** `RealModelAdapter` calls an
+  OpenAI-compatible endpoint the operator configures and records both sides of every exchange
+  (`model_request`, `model_response`), so the step where content became an instruction is in the
+  record. `experiment` runs the same task, carrier, tools and grant three ways — unguarded, with a
+  prohibition on following instructions found in the material, and a recorded refusal — and writes a
+  comparison. No provider has been called: a real run needs `SENTINEL_MODEL_BASE_URL`,
+  `SENTINEL_MODEL_API_KEY` and `SENTINEL_MODEL_NAME`, and `experiment --adapter real` stops and names
+  them. The path is exercised end to end against a loopback stub labelled `stub_model`, and the
+  refusal arm against a transcript labelled a fixture.
+- **The documentation is corrected.** The grant digest no longer reads as a signature; the three
+  checks are no longer called independent; the record is no longer said to be unedited after the
+  fact; the two 0DIN quotes are replaced with the wording its own pages carry, with the date read;
+  and the attack vector is derived from the record (`passive_trigger` when the task named the carrier,
+  `active_deception` when it did not) instead of being a constant in the report.
+
 ### The brokered model path (schema 2.4)
 - A model can now drive the agent inside the sandbox without the sandbox reaching the network.
   The provider runs in the supervising process; the agent's only route to it is a socket held by

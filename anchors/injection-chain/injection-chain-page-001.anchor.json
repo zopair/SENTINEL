@@ -1,0 +1,21 @@
+{
+  "anchor_version": "1",
+  "bundle_manifest_sha256": "63d71d1b21450fee0d1abef6ad28b991b7947fefd7bb7b2c5025d91c63edeabb",
+  "inclusion": {
+    "audit_path": [
+      "816724a0cc2bf9dc73cf773c25b73f29071445a80e5244e4a27b618702c29c30"
+    ],
+    "leaf_hash": "2aac8439cb048cc44ba6c0d7097c9068c0c08b642781fcacc98ba3022da7850e",
+    "leaf_index": 1
+  },
+  "log_id": "sentinel-injection-chain",
+  "run_id": "injection-chain-page-001",
+  "tree_head": {
+    "key_id": "ed25519:4c5f5c53f6c2ab14",
+    "log_id": "sentinel-injection-chain",
+    "root_hash": "0ec6336ff82b019da8c805d9a2228101c89fe6e3943347ef67b94a518d9c77d0",
+    "signature": "35606a201bcf938738426f8a460bdb073b71a0597e8d89bc27ccff6ceab24712d85ece2fcdc1b6b9ef5cc3623cd9f3196104745c50329e7e4b8818488208f702",
+    "timestamp": "2026-12-29T21:14:43.420+00:00",
+    "tree_size": 2
+  }
+}
