@@ -1,6 +1,6 @@
 # Owner intellectual property declaration
 
-> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 1.1 · 2026-12-30 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
 > ## PROPRIETARY OWNERSHIP AND AUTHORIZED USE NOTICE
 >
@@ -18,11 +18,13 @@
 > and obtain written authorization from the original rights holder.
 >
 > **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
+>
+> The licence in force is the proprietary licence in LICENSE, all rights reserved.
 
 The notice above is a statement of ownership and of the route to authorization. It is not a
-withdrawal of anything already granted: the repository is licensed under MIT, and every right
-that licence has already granted to anyone remains in force for the versions published under
-it. See section 10.
+withdrawal of anything already granted: the repository is licensed under the proprietary
+licence in [LICENSE](../../LICENSE), all rights reserved, and that licence grants what it
+grants. See section 10.
 
 ## 1. Ownership
 
@@ -169,9 +171,9 @@ withdraws nothing. It is a record of ownership, published with the project.
 
 ## 5. Rights reserved, silence, and severability
 
-**All rights not expressly granted are reserved.** The repository is licensed under MIT, and
-that licence grants what it grants. Everything it does not expressly grant remains with the
-owner.
+**All rights not expressly granted are reserved.** The repository is licensed under the
+proprietary licence in [LICENSE](../../LICENSE), all rights reserved, and that licence grants
+what it grants. Everything it does not expressly grant remains with the owner.
 
 **Silence is not a waiver.** The fact that the owner has not exercised a right, has not
 objected to a particular use, or has not mentioned a right in this document is not a waiver of
@@ -252,16 +254,16 @@ this project's original work.
 
 ## 10. Relationship with the licence in force
 
-The repository is licensed under **MIT** ([LICENSE](../../LICENSE)). This declaration does not
-change that, does not add a licence, and does not impose a condition on anyone who has already
-received the software under MIT.
+The repository is licensed under the **proprietary licence** in [LICENSE](../../LICENSE), all
+rights reserved. This declaration does not change that, does not add a licence, and does not
+impose a condition on anyone beyond the licence in force.
 
 The notice at the top of this document says that use, commercial deployment, redistribution,
 licensing or incorporation must comply with the applicable licence and any additional
-permissions legally required. Under MIT, the applicable licence already grants broad
-permission, and that permission stands for the versions published under it. The notice is
-therefore a statement of ownership and of the route to a separate commercial authorization
-where one is needed; it is not a retroactive restriction.
+permissions legally required. Under the licence in force, the applicable licence grants no
+general permission: a separate written agreement signed by the rights holder is required. The
+notice is therefore a statement of ownership and of the route to a separate commercial
+authorization; it is not a retroactive restriction.
 
 A change of licensing position, including any dual-licensing or commercial track, is a
 decision for the owner, taken after the comparison in [LICENSING.md](LICENSING.md) and

@@ -1,9 +1,9 @@
 SENTINEL — fingerprint of the owner intellectual property declaration
 
 Document:      docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md
-SHA-256:       f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957
-Size:          19497 bytes
-Recorded:      2026-12-27
+SHA-256:       2d1d17d8ce7d451c8c4c0516afde619487552b3b7ef8f359ca0f98749a5f5999
+Size:          19669 bytes
+Recorded:      2026-12-30
 Claimant:      ALY HUSSEIN ZOPAIR (علي حسين زبير)
 Commercial contact: alyzopairaly@gmail.com
 
@@ -22,6 +22,10 @@ How to check it yourself
 
 The OpenTimestamps proof
     Proof file:    docs/legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots
+    Covers:        the 2026-12-27 version of the declaration, whose SHA-256 was
+                   f36970172c8e29daf5d92342e50e7ca80a664cbede4c09e2383998b6125f1957
+                   (19,497 bytes). Version 1.1 of 2026-12-30 is a later edit, so the proof
+                   timestamps the text as it stood on 2026-12-27, not the current bytes.
     What it does:  it submits the document's digest to public calendar servers, which commit it
                    into a Bitcoin block. Once that block is mined, the proof shows the document
                    existed no later than that block.

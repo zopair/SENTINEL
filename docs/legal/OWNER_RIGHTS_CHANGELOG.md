@@ -20,6 +20,8 @@ contact for licensing and authorisation is alyzopairaly@gmail.com.
 | 2.0 | 2026-12-29 | LICENSING.md | Recorded the owner's proprietary licensing decision and commercial transaction boundaries |
 | 2.0 | 2026-12-29 | LICENSING_HISTORY.md | Recorded exact MIT interval: 55 days, 14 hours, 45 minutes, 54 seconds; noted one reported fork |
 | 2.0 | 2026-12-29 | COPYRIGHT.md | Updated sole-authorship statement and future contribution controls |
+| 1.1 | 2026-12-30 | OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md | Stated the licence in force as the proprietary licence in LICENSE (all rights reserved) in the introduction, section 5 and section 10, in place of MIT; added one sentence to the ownership notice saying the licence in force is the proprietary licence, and pinned the same sentence in the notice on README and the project page |
+| 1.1 | 2026-12-30 | OWNER_DECLARATION_FINGERPRINT.txt | Regenerated for declaration version 1.1; recorded that the OpenTimestamps proof covers the 2026-12-27 version |
 
 ## How to change one of these documents
 
