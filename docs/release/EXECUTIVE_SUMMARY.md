@@ -31,5 +31,5 @@ above.
 published bundles, and read the audit trail: `docs/audit/` holds the phase reports, the closure
 report and the security audit, each with the commands that produced its numbers.
 
-**Licence and ownership.** The current main-branch version is proprietary; historical MIT permissions remain valid for copies and versions published during the MIT period. See `LICENSE` and `docs/legal/LICENSING_HISTORY.md`. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
+**Licence and ownership.** The current main-branch version is proprietary, all rights reserved. See `LICENSE` and `docs/legal/LICENSING_HISTORY.md`. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير) and SENTINEL
 contributors. The licence text is unchanged by this work.

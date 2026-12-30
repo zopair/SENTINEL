@@ -1,12 +1,11 @@
 # Commercial licence framework (draft)
 
-> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 1.1 · 2026-12-30 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
 > **Status: DRAFT, for legal review. Not an offer, not a licence, and not legal advice.**
 > This is a framework for a lawyer to turn into a licence, and for the copyright holder to
 > approve. Nothing here grants any right to anyone. The current default-branch notice is proprietary ([LICENSE](../../LICENSE)). This document
 > remains a non-binding framework for a separate negotiated agreement; it grants no rights.
-> Historical MIT permissions for earlier published copies and versions remain unaffected.
 > See [LICENSING.md](LICENSING.md) and [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
 
 Framework for a commercial licence of SENTINEL, intended for an organisation that needs to

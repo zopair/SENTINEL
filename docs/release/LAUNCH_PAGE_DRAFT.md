@@ -135,5 +135,5 @@ pinned in the tests.
 ## Licence and ownership
 
 Proprietary — all rights reserved. Copyright (c) 2026 ALY HUSSEIN ZOPAIR (علي حسين زبير).
-The current version requires separate written permission. Historical MIT permissions remain
-valid for copies and versions published during the MIT period; see [LICENSING_HISTORY.md](../legal/LICENSING_HISTORY.md).
+The current version requires separate written permission. The dated record of the licence change
+is in [LICENSING_HISTORY.md](../legal/LICENSING_HISTORY.md).
