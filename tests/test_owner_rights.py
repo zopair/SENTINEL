@@ -32,6 +32,7 @@ NOTICE_PARAGRAPHS = [
     "must comply with the applicable license and any additional permissions legally required.",
     "For commercial licensing, partnership, or any use requiring separate authorization, contact "
     "and obtain written authorization from the original rights holder.",
+    "The licence in force is the proprietary licence in LICENSE, all rights reserved.",
 ]
 
 

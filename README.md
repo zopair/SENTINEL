@@ -473,10 +473,11 @@ repository as a whole and every file in it, not only the assets named in the own
 > and obtain written authorization from the original rights holder.
 >
 > **Commercial licensing and authorisation contact: alyzopairaly@gmail.com**
+>
+> The licence in force is the proprietary licence in LICENSE, all rights reserved.
 
-The current main-branch version is proprietary. The rebuilt implementation was under MIT
-from 2026-12-26 23:13:09 until 2026-12-29 18:53:00 Egypt time (2 days, 19 hours, 39 minutes,
-51 seconds). Rights validly granted under MIT during that period remain unaffected. See
+The current main-branch version is proprietary. The licence in force is the proprietary
+licence in [LICENSE](LICENSE), all rights reserved. See
 [the licensing history](docs/legal/LICENSING_HISTORY.md).
 
 - Current licence: [Proprietary — All Rights Reserved](LICENSE)
