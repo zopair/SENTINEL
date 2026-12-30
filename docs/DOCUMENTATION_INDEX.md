@@ -161,7 +161,7 @@ a claim. Run `python -m pytest` to see all of them.
 ## Legal, licensing and intellectual property
 
 Review documents, written for a lawyer specialising in IP and software licensing. They are
-not legal advice. The current main-branch licence is proprietary; historical MIT permissions remain valid for copies and versions published during the recorded MIT period.
+not legal advice. The current main-branch licence is proprietary, all rights reserved.
 
 | Document | Audience | Purpose |
 |---|---|---|
@@ -172,7 +172,7 @@ not legal advice. The current main-branch licence is proprietary; historical MIT
 | [legal/OWNER_RIGHTS_CHANGELOG.md](legal/OWNER_RIGHTS_CHANGELOG.md) | lawyer, buyer | Every change to the ownership documents, with version and date |
 | [legal/OWNER_DECLARATION_FINGERPRINT.txt](legal/OWNER_DECLARATION_FINGERPRINT.txt) | lawyer, buyer | The declaration's SHA-256, its size, and how to verify the OpenTimestamps proof beside it |
 | [legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots](legal/OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md.ots) | lawyer, buyer | The OpenTimestamps proof for the declaration; pending Bitcoin confirmation at the time of writing |
-| [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | Current proprietary licensing decision, historical MIT boundary, and controls for future commercial agreements |
+| [legal/LICENSING.md](legal/LICENSING.md) | lawyer, buyer, holder | Current proprietary licensing decision, the dated record of the licence change, and controls for future commercial agreements |
 | [legal/COMMERCIAL_LICENSE_DRAFT.md](legal/COMMERCIAL_LICENSE_DRAFT.md) | lawyer, buyer | The commercial licence framework, marked as a draft |
 | [legal/TRADEMARK_NOTICE.md](legal/TRADEMARK_NOTICE.md) | lawyer, buyer | The name and brand, kept separate from the code licence, with no registration claimed |
 | [legal/THIRD_PARTY_NOTICES.md](legal/THIRD_PARTY_NOTICES.md) | lawyer, procurement | The dependency and component audit |
@@ -185,7 +185,7 @@ not legal advice. The current main-branch licence is proprietary; historical MIT
 | [../CHANGELOG.md](../CHANGELOG.md) | everyone | Version history; the version matches `CITATION.cff` |
 | [../SECURITY.md](../SECURITY.md) | everyone | How to report a vulnerability |
 | [../CITATION.cff](../CITATION.cff) | researcher | Citation metadata and the exact holder |
-| [../LICENSE](../LICENSE) | everyone | Current proprietary all-rights-reserved notice; historical MIT grants are documented separately |
+| [../LICENSE](../LICENSE) | everyone | Current proprietary all-rights-reserved notice |
 | [audit/BASELINE_AUDIT.md](audit/BASELINE_AUDIT.md) | reviewer, security engineer | Phase 0 baseline: every finding recorded before any repair, with its evidence, its reproduction, its acceptance criterion, and what could not be confirmed |
 | [../COPYRIGHT.md](../COPYRIGHT.md) | everyone | Copyright and ownership of the repository as a whole |
 

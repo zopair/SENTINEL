@@ -1,11 +1,11 @@
 # Licensing position and commercial rights
 
-> **Document control:** version 2.0 · 2026-12-29 · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 2.1 · 2026-12-30 · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
 This document records the owner's decision to move the current SENTINEL version to a
 proprietary, all-rights-reserved model. It is prepared for legal review and is not legal advice.
-The operative repository notice is [LICENSE](../../LICENSE). The historical MIT grant and its
-exact duration are recorded in [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
+The operative repository notice is [LICENSE](../../LICENSE): proprietary, all rights reserved. The
+dated record of the licence change and its duration is in [LICENSING_HISTORY.md](LICENSING_HISTORY.md).
 
 ## 1. Current position
 
@@ -21,14 +21,15 @@ The current proprietary notice grants no general permission to use, copy, modify
 sublicense, sell, or commercially exploit the current version. A separate written agreement
 signed by the rights holder is required.
 
-## 2. Historical MIT boundary
+## 2. Record of the licence change
 
 The MIT file was already present in the dormant repository, but the current implementation's
 recorded development began with commit `64d2f3e025` at 2026-12-26 23:13:09 Egypt time.
-The current rebuilt implementation therefore remained under MIT for **2 days, 19 hours,
+The current rebuilt implementation was under the repository's MIT licence for **2 days, 19 hours,
 39 minutes, 51 seconds**, until the proprietary change at 2026-12-29 18:53:00 Egypt time.
 The earlier repository age is not counted as development or publication time for this rebuilt
-implementation. Any rights validly granted under MIT remain unaffected by the prospective change.
+implementation. The licence in force is the proprietary notice in [LICENSE](../../LICENSE), all
+rights reserved.
 
 GitHub reported one fork when the licence changed. A fork does not establish who downloaded
 or used a copy, and the repository metadata does not provide a complete lifetime download or
@@ -40,14 +41,13 @@ The current version is offered for a direct commercial conversation, not as a fr
 open-source distribution. Possible transactions include:
 
 1. **Strategic acquisition:** transfer of the rights the owner can legally transfer, with
-   historical MIT rights and third-party components expressly carved out.
+   third-party components expressly carved out.
 2. **Commercial licence:** a negotiated licence defining permitted use, territory, term,
    exclusivity (if any), sublicensing, redistribution, support, maintenance, and fees.
 3. **Evaluation agreement:** limited confidential evaluation before a full licence or
    acquisition, with scope and duration stated in writing.
 
-A buyer cannot receive exclusive rights to copies already distributed under MIT. Any
-acquisition agreement must state that boundary and identify the versions and materials covered.
+Any acquisition agreement must identify the versions and materials it covers.
 
 ## 4. Ownership and third-party materials
 
@@ -64,7 +64,6 @@ standards, and other separately licensed materials remain subject to their own t
 - Do not publish future owner-controlled releases under an open licence unless the owner
   explicitly changes this decision.
 - Keep third-party notices and upstream licence obligations intact.
-- Do not represent historical MIT permissions as revoked.
 - Have qualified intellectual-property counsel review the notice and any acquisition or
   commercial agreement under Egyptian law and the buyer's applicable law.
 

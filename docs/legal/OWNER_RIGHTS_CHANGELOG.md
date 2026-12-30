@@ -22,6 +22,11 @@ contact for licensing and authorisation is alyzopairaly@gmail.com.
 | 2.0 | 2026-12-29 | COPYRIGHT.md | Updated sole-authorship statement and future contribution controls |
 | 1.1 | 2026-12-30 | OWNER_INTELLECTUAL_PROPERTY_DECLARATION.md | Stated the licence in force as the proprietary licence in LICENSE (all rights reserved) in the introduction, section 5 and section 10, in place of MIT; added one sentence to the ownership notice saying the licence in force is the proprietary licence, and pinned the same sentence in the notice on README and the project page |
 | 1.1 | 2026-12-30 | OWNER_DECLARATION_FINGERPRINT.txt | Regenerated for declaration version 1.1; recorded that the OpenTimestamps proof covers the 2026-12-27 version |
+| 2.1 | 2026-12-30 | LICENSE | Section 3 now states the licence in force (proprietary, all rights reserved) and the effective date; removed the paragraph on rights granted under the MIT License |
+| 2.1 | 2026-12-30 | COPYRIGHT.md | States the proprietary licence in force and points to the dated record of the licence change; removed the sentence on MIT permissions and the sentence on not revoking previously granted rights |
+| 2.1 | 2026-12-30 | LICENSING.md | States the licence in force throughout; section 2 is now the record of the licence change rather than a rights boundary; removed the acquisition carve-out for historical MIT rights and the control that mentioned historical MIT permissions |
+| 1.1 | 2026-12-30 | TRADEMARK_NOTICE.md | States the proprietary notice in force; removed the sentence on historical MIT rights and the permitted-use bullet for historical copies |
+| 1.1 | 2026-12-30 | COMMERCIAL_LICENSE_DRAFT.md | Removed the line on historical MIT permissions |
 
 ## How to change one of these documents
 

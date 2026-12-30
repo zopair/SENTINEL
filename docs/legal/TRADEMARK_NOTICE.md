@@ -1,6 +1,6 @@
 # Trademark and brand notice
 
-> **Document control:** version 1.0 · 2026-12-27 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
+> **Document control:** version 1.1 · 2026-12-30 · [change log](OWNER_RIGHTS_CHANGELOG.md) · owner: ALY HUSSEIN ZOPAIR (علي حسين زبير)
 
 This document records the position on the SENTINEL name and brand. It is written for review
 by a lawyer. It is not legal advice, and it claims no registration.
@@ -22,8 +22,7 @@ advice.
 Copyright in the code and rights in the name are different rights:
 
 * The current code notice is proprietary ([LICENSE](../../LICENSE)) and requires separate
-  written permission for use of the current version. Historical MIT rights for earlier
-  published copies remain governed by their original terms. Neither notice grants trademark
+  written permission for use of the current version. Neither notice grants trademark
   rights in the SENTINEL name.
 * A licence of the code, including the commercial framework in
   [COMMERCIAL_LICENSE_DRAFT.md](COMMERCIAL_LICENSE_DRAFT.md), should say expressly that no
@@ -37,8 +36,6 @@ Without a separate written permission, a third party may:
   comparisons and academic work;
 * state that its product uses, integrates with or is compatible with SENTINEL, provided the
   statement is true and does not imply endorsement;
-* use or redistribute a historical copy only to the extent permitted by the MIT licence that
-  applied to that copy, while keeping its required notices intact.
 
 A third party may not:
 
