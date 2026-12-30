@@ -4,7 +4,7 @@
 > is not published as a launch page; publishing it is the owner's decision, not a side effect of
 > the merge.
 >
-> **Project status, stated once and repeated nowhere else:** SENTINEL is an open-source research
+> **Project status, stated once and repeated nowhere else:** SENTINEL is a proprietary research
 > proof of concept and MVP, publishable within the limits below. It is **not** a certified security
 > product, not a production security boundary, not a deployable honeypot, and not production-ready.
 
