@@ -6,22 +6,22 @@
 > matches the tree, so a stale count is a red test rather than a quiet inaccuracy.
 
 <!-- inventory:begin -->
-**Measured on commit:** `326ed881682418e25842c2ded7348e3adc216ad3` (2027-01-01T11:48:56+02:00)
-**Facts digest:** `fad6fe0a9a2ea38f937af312f07d731f82b1a43801073761bdce3a258673e286`
+**Measured on commit:** `6918ecb87b8427fff10775c8ba8b4e568db2dc7a` (2027-01-01T11:51:09+02:00)
+**Facts digest:** `781bab2362bbb6913dc6be7536a2fe499712a83491896be6701ba5bf647ffee4`
 
 | Measure | Count |
 |---|---:|
-| Tracked files | 506 |
-| Python files | 164 |
-| Python physical lines | 32,004 |
-| Python non-empty lines | 27,120 |
+| Tracked files | 508 |
+| Python files | 165 |
+| Python physical lines | 32,078 |
+| Python non-empty lines | 27,178 |
 | Files under `sentinel/` | 62 |
 | Physical lines under `sentinel/` | 14,340 |
-| Test modules under `tests/` | 68 |
-| Physical lines under `tests/` | 10,422 |
-| Declared `test_*` functions | 633 |
-| `@pytest.mark.parametrize` decorators | 17 |
-| Documents under `docs/` | 82 |
+| Test modules under `tests/` | 69 |
+| Physical lines under `tests/` | 10,496 |
+| Declared `test_*` functions | 638 |
+| `@pytest.mark.parametrize` decorators | 20 |
+| Documents under `docs/` | 83 |
 | Workflow files | 6 |
 | Version metadata | `1.0.0-rc.1` |
 | Files with no listed group | 23 |
@@ -35,9 +35,9 @@
 | HTML | 11 |
 | JSON | 118 |
 | JSONL | 28 |
-| Markdown | 105 |
+| Markdown | 106 |
 | PNG screenshots | 22 |
-| Python | 164 |
+| Python | 165 |
 | SHA-256 manifests | 7 |
 | Shell scripts | 4 |
 | TOML | 1 |
