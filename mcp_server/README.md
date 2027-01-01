@@ -1,5 +1,7 @@
 # SENTINEL MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-zopair-sentinel-8fc934a9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-zopair-sentinel-8fc934a9)
+
 A small stdio [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the
 SENTINEL command-line interface to an agent. It adds no dependency to the project and changes no
 research code: each tool runs a real `sentinel` entry point in a subprocess and returns the JSON
