@@ -6,7 +6,7 @@
 > matches the tree, so a stale count is a red test rather than a quiet inaccuracy.
 
 <!-- inventory:begin -->
-**Measured on commit:** `6918ecb87b8427fff10775c8ba8b4e568db2dc7a` (2027-01-01T11:51:09+02:00)
+**Measured on commit:** `de846cf3a861c947c4b5d5e44712b79e74707250` (2027-01-01T11:51:11+02:00)
 **Facts digest:** `781bab2362bbb6913dc6be7536a2fe499712a83491896be6701ba5bf647ffee4`
 
 | Measure | Count |

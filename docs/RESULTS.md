@@ -31,10 +31,26 @@ python -m pip install -e ".[dev]"
 python scripts/check_reproducibility.py
 ~~~
 
-The script re-runs the command and compares it with the stored file. Verified on this branch: all 11,777 records are identical except `elapsed_ms`, which depends on the host and is excluded. CI runs the same check.
+The script re-runs the command and compares it with the stored file. Verified on this branch: all 11,777 records are identical except `elapsed_ms`, which depends on the host and is excluded. The workflow runs the same check when CI runs; the run recorded here is local.
 
 ## Verified status of this branch
 
-- `pytest`: 107 tests passed (Python 3.10.12, local run).
-- `scripts/check_reproducibility.py`: passed locally.
-- The CI workflow change (reproducibility step) has not yet run on GitHub at the time of writing.
+Every line below is a local measurement on the commit named beside it. None of them is a
+CI result: the last workflow run recorded in this repository is 52663103460 on 30 December
+2026 at `2db4a27`, and the repair commits after it have not run in CI.
+
+- `pytest`: **706 passed, 0 failed, 0 skipped** on Python 3.10.12 (pytest 9.2.0,
+  hypothesis 6.168.5), commit `de846cf`.
+- `scripts/check_reproducibility.py`: **passed**, reporting "11777 records identical to
+  results/compare_seeds1-30_steps20.jsonl (excluding elapsed_ms)", same commit.
+- `python scripts/verify_gen2_bundle.py --allow-unanchored`: **proven** for all four
+  bundles under `artifacts/gen2-observations/`; the second verifier returns `not_proven`
+  for the same four, which is its documented answer for schema 2.1.
+- `python -m sentinel.cli agent-containment-verify`: **verified** for the bubblewrap,
+  podman and docker-userns-remap bundles; the rootful-docker bundle reports the single
+  expected failure (`separate_user_namespace`) it was produced to record.
+- `python scripts/inventory.py --check`: **matches**, so the counts in
+  [PROJECT_INVENTORY.md](PROJECT_INVENTORY.md) are the tree's.
+- `bandit -r sentinel`: **0 issues** over 12,280 lines, 0 `nosec` markers.
+- The full acceptance record, including what was not executed and why, is
+  [SENTINEL_REPAIR_AND_ACCEPTANCE_REPORT.md](../SENTINEL_REPAIR_AND_ACCEPTANCE_REPORT.md).
