@@ -26,6 +26,7 @@ resolve.
 | [REAL_MODEL_PATH.md](REAL_MODEL_PATH.md) | reviewer, security engineer | The brokered model path: the provider outside the sandbox, the enforced ceilings, the recorded transcript, how to run it, and what it does not prove |
 | [REAL_LLM_VALIDATION_PLAN.md](REAL_LLM_VALIDATION_PLAN.md) | reviewer | The plan for a real-model experiment, what it would count as a result, and where the implemented path departs from it |
 | [AGENT_DEVIATION_TEST.md](AGENT_DEVIATION_TEST.md) | security engineer | The phase-one deviation harness and its evidence |
+| [REAL_MODEL_RUNS.md](REAL_MODEL_RUNS.md) | reviewer, researcher | The six real-model runs of 30 December 2026: what ran, the negative result, the stub control, the two deviations, and every field that is NOT RECORDED |
 | [INJECTION_EXECUTION_CHAIN.md](INJECTION_EXECUTION_CHAIN.md) | security engineer, reviewer | The injection-to-execution harness: the two carriers, the chain event by event, what proves each step, how the evidence maps onto an execute-violation finding, and its limits |
 | [EVIDENCE_GENERATIONS.md](EVIDENCE_GENERATIONS.md) | reviewer, security engineer | The two evidence generations, which verifier reads which, and the rules that keep them apart |
 | [PHASE_A_REPORT.md](PHASE_A_REPORT.md) | reviewer | Phase A: git state, architecture, what is provable, tests, the four bundles, CI, the adversarial review, limitations and the verdict |
