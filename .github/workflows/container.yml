@@ -4,6 +4,15 @@ name: container
 # Registry. The image is built from the commit that triggers the run, so the
 # package digest names exactly which tree produced it.
 #
+# Two rules this workflow enforces on itself:
+#
+# * every action is pinned to a commit SHA, so the workflow cannot change under a
+#   run because a tag moved;
+# * a version tag is published once. The guard step refuses the run when the tag
+#   already exists in the registry, so `1.0.0-rc.1` cannot come to mean two
+#   different trees. Every push also carries `sha-<full commit>`, which is
+#   immutable by construction and is the tag to cite when the commit matters.
+#
 # Permissions are the minimum needed: read the repository, write the package.
 # No repository secret is used; the workflow authenticates to the registry with
 # the run's own GITHUB_TOKEN.
@@ -20,35 +29,53 @@ permissions:
   contents: read
   packages: write
 
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/sentinel
+  VERSION_TAG: 1.0.0-rc.1
+
 jobs:
   publish:
     name: Build and push the CLI image to GitHub Container Registry
     runs-on: ubuntu-latest
     steps:
       - name: Check out the triggering commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Authenticate to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Derive image tags and labels
+      - name: Derive the tags this run would publish
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/sentinel
+          images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=1.0.0-rc.1
-            type=sha,format=short
+            type=raw,value=${{ env.VERSION_TAG }}
+            type=sha,format=long,prefix=sha-
+
+      - name: Refuse to reuse a published version tag
+        run: |
+          set -euo pipefail
+          version_tag="${IMAGE}:${VERSION_TAG}"
+          if docker manifest inspect "$version_tag" > /dev/null 2>&1; then
+            echo "::error::$version_tag is already published."
+            echo "A version tag names one tree. Publishing it again would make the same"
+            echo "tag mean two different commits. Bump the version, or push the commit"
+            echo "tag (sha-<commit>) that this run would add."
+            exit 1
+          fi
+          echo "$version_tag is not published yet; this run may claim it"
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: ./Dockerfile
@@ -56,10 +83,18 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-      - name: Record what was published
+      - name: Record what was published, by commit and digest
         run: |
-          echo "Published from commit ${{ github.sha }} on ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Published from commit \`${GITHUB_SHA}\` on \`${GITHUB_REF_NAME}\`"
+            echo ""
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo ""
+            echo "digest: ${{ steps.build.outputs.digest }}"
+            echo "${IMAGE}@${{ steps.build.outputs.digest }}"
+            echo '```'
+            echo ""
+            echo "Cite the digest or the sha- tag, not the version tag, when the exact"
+            echo "tree matters: the version tag is published once and never moved."
+          } >> "$GITHUB_STEP_SUMMARY"

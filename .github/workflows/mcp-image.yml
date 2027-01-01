@@ -7,6 +7,12 @@ name: mcp-image
 # No repository secret is used: the run authenticates to ghcr.io with its own
 # GITHUB_TOKEN and needs only package write. The image tag is read from
 # server.json, so the published image cannot drift from the published metadata.
+#
+# Two rules this workflow enforces on itself: every action is pinned to a commit
+# SHA, and the version tag in server.json is published once. A guard refuses the
+# run when that tag already exists, so the tag the registry points at cannot come
+# to mean a second tree. Each push also carries sha-<full commit>, which is
+# immutable, and the pushed digest is recorded in the run summary.
 
 on:
   workflow_dispatch:
@@ -48,6 +54,7 @@ jobs:
           docker build \
             --file mcp_server/Dockerfile \
             --tag "${{ steps.meta.outputs.identifier }}" \
+            --tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA}" \
             --tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}" \
             .
 
@@ -71,19 +78,39 @@ jobs:
           set -euo pipefail
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
 
+      - name: Refuse to reuse the published version tag
+        run: |
+          set -euo pipefail
+          tag="${{ steps.meta.outputs.identifier }}"
+          if docker manifest inspect "$tag" > /dev/null 2>&1; then
+            echo "::error::$tag is already published."
+            echo "server.json names one version tag, and that tag must keep naming the"
+            echo "tree it was published from. Bump the version in server.json, or"
+            echo "publish only the sha- tag this run would add."
+            exit 1
+          fi
+          echo "$tag is not published yet; this run may claim it"
+
       - name: Push the image
         run: |
           set -euo pipefail
           docker push "${{ steps.meta.outputs.identifier }}"
+          docker push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA}"
           docker push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}"
 
-      - name: Record what was published
+      - name: Record what was published, by commit and digest
         run: |
+          set -euo pipefail
+          digest="$(docker image inspect --format '{{ index .RepoDigests 0 }}' "${{ steps.meta.outputs.identifier }}")"
           {
-            echo "Published from commit ${{ github.sha }} on ${{ github.ref_name }}"
+            echo "Published from commit \`${GITHUB_SHA}\` on \`${GITHUB_REF_NAME}\`"
             echo ""
             echo '```'
             echo "${{ steps.meta.outputs.identifier }}"
-            echo "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA::7}"
+            echo "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sentinel-mcp:sha-${GITHUB_SHA}"
+            echo "digest: ${digest}"
             echo '```'
+            echo ""
+            echo "Cite the digest or the sha- tag when the exact tree matters: the version"
+            echo "tag in server.json is published once and never moved."
           } >> "$GITHUB_STEP_SUMMARY"
