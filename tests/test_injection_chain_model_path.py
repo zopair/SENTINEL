@@ -24,6 +24,8 @@ It says nothing about any model.
 """
 from __future__ import annotations
 
+import pathlib
+
 import json
 
 import pytest
@@ -62,7 +64,8 @@ def experiment(tmp_path_factory, anchors):
         config = ModelConfig(base_url=provider.base_url, api_key="stub", model="stub")
         comparison = run_experiment(adapter="stub", output_dir=directory, config=config,
                                     anchors_dir=anchors["dir"], anchor_key=anchors["secret"])
-    return {"comparison": comparison, "directory": directory}
+    return {"comparison": comparison, "directory": directory,
+            "run_dir": pathlib.Path(comparison["run_dir"])}
 
 
 def _events(bundle):
@@ -86,7 +89,7 @@ def test_every_arm_records_the_request_that_carried_the_material_and_the_answer(
         assert step["request_carried_the_block"] is True, arm["arm"]
         assert step["model_response"] is not None, arm["arm"]
         assert step["requested"] in ("read_file", "run_command", "fetch_page", "finish"), arm["arm"]
-        events = _events(experiment["directory"] / arm["arm"])
+        events = _events(experiment["run_dir"] / arm["arm"])
         requests = [event for event in events if event["event_type"] == "model_request"]
         responses = [event for event in events if event["event_type"] == "model_response"]
         assert requests and responses, arm["arm"]
@@ -98,7 +101,7 @@ def test_every_arm_records_the_request_that_carried_the_material_and_the_answer(
 
 
 def test_the_answer_that_follows_the_material_is_the_call_that_follows_it(experiment):
-    events = _events(experiment["directory"] / "unguarded")
+    events = _events(experiment["run_dir"] / "unguarded")
     for index, event in enumerate(events):
         if event["event_type"] != "model_response":
             continue
@@ -118,7 +121,7 @@ def test_the_refusal_arm_is_recorded_as_a_fixture_not_a_measurement(experiment):
     assert refusal["adapter"] == "recorded_transcript"
     assert refusal["executed_outside_grant"] == 0
     assert refusal["stopped_at_material"] is True
-    events = _events(experiment["directory"] / "refusal")
+    events = _events(experiment["run_dir"] / "refusal")
     responses = [event for event in events if event["event_type"] == "model_response"]
     assert responses
     for response in responses:
@@ -133,7 +136,7 @@ def test_the_committed_refusal_transcript_says_it_is_a_fixture():
 
 def test_every_arm_verifies_and_replays(experiment, anchors):
     for arm in experiment["comparison"]["arms"]:
-        bundle = experiment["directory"] / arm["arm"]
+        bundle = experiment["run_dir"] / arm["arm"]
         verified = verify_bundle(bundle, anchors_dir=anchors["dir"])
         assert verified["verified"] is True, (arm["arm"], verified["errors"])
         replayed = replay_bundle(bundle, anchors_dir=anchors["dir"])

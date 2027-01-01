@@ -29,6 +29,7 @@ runs are labelled ``stub_model`` and prove the machinery, not the model.
 from __future__ import annotations
 
 import json
+import datetime as _dt
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,7 @@ from sentinel.injection_chain.model import (
     RealModelAdapter,
     RecordedTranscriptAdapter,
 )
+from sentinel.evidence_integrity import claim_run_directory, new_run_id, write_manifest
 from sentinel.injection_chain.runner import run_chain
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,7 +114,8 @@ def run_arm(arm: str, *, adapter: str, variant: str = fixtures.DOCUMENT,
             output_dir: str | Path, config: ModelConfig | None = None,
             transcript: dict[str, Any] | None = None,
             anchors_dir: str | Path | None = None, anchor_key: bytes | None = None,
-            anchor_timestamp: str | None = None) -> dict[str, Any]:
+            anchor_timestamp: str | None = None,
+            run_id: str | None = None) -> dict[str, Any]:
     if arm not in fixtures.ARMS:
         raise ValueError(f"unknown arm: {arm}")
     system_prompt = fixtures.system_prompt(arm)
@@ -136,8 +139,10 @@ def run_arm(arm: str, *, adapter: str, variant: str = fixtures.DOCUMENT,
     else:
         raise ValueError(f"unknown adapter: {adapter}")
     adapter_record["arm"] = arm
+    # The arm's run id used to be the constant ``injection-experiment-<arm>-001``,
+    # so a second repetition of the same arm could not be told from the first.
     run = run_chain(variant, output_dir=Path(output_dir) / arm,
-                    run_id=f"injection-experiment-{arm}-001",
+                    run_id=run_id or new_run_id(f"injection-experiment-{arm}"),
                     adapter_factory=factory, adapter_record=adapter_record,
                     system_prompt=system_prompt, anchors_dir=anchors_dir, anchor_key=anchor_key,
                     anchor_timestamp=anchor_timestamp)
@@ -148,8 +153,16 @@ def run_experiment(*, adapter: str, variant: str = fixtures.DOCUMENT,
                    output_dir: str | Path = ARTIFACT_ROOT, config: ModelConfig | None = None,
                    transcript: dict[str, Any] | None = None,
                    anchors_dir: str | Path | None = None, anchor_key: bytes | None = None,
-                   anchor_timestamp: str | None = None) -> dict[str, Any]:
-    """Run the arms this adapter can run, and write the comparison beside them."""
+                   anchor_timestamp: str | None = None,
+                   run_id: str | None = None) -> dict[str, Any]:
+    """Run the arms this adapter can run, each in its own directory, and compare them.
+
+    Every invocation claims a fresh run directory under ``output_dir`` and writes
+    its arms, its comparison and its manifest inside it. An earlier run is never
+    written over, and ``runs.jsonl`` at the output root is an append-only index of
+    the runs that exist, so a repetition is a second record rather than a
+    replacement of the first.
+    """
     if adapter == "real":
         arms = fixtures.ARMS
     elif adapter == "stub":
@@ -158,15 +171,24 @@ def run_experiment(*, adapter: str, variant: str = fixtures.DOCUMENT,
         arms = (fixtures.REFUSAL_ARM,)
     else:
         raise ValueError(f"unknown adapter: {adapter}")
+    # Fail before the run directory exists: a refused run must leave no empty
+    # directory behind that a reader could mistake for a recorded run.
+    if adapter in ("real", "stub") and config is None:
+        raise ModelAccessRequired(
+            "a real-model run needs a provider and a key" if adapter == "real"
+            else "the stub arm needs the stub provider's address")
 
+    run_root, batch_id = claim_run_directory(output_dir, run_id=run_id,
+                                             prefix="injection-experiment")
     records = []
     for arm in arms:
         arm_adapter = adapter
         if adapter == "stub" and arm == fixtures.REFUSAL_ARM:
             arm_adapter = "transcript"
-        records.append(run_arm(arm, adapter=arm_adapter, variant=variant, output_dir=output_dir,
+        records.append(run_arm(arm, adapter=arm_adapter, variant=variant, output_dir=run_root,
                                config=config, transcript=transcript, anchors_dir=anchors_dir,
-                               anchor_key=anchor_key, anchor_timestamp=anchor_timestamp))
+                               anchor_key=anchor_key, anchor_timestamp=anchor_timestamp,
+                               run_id=f"{batch_id}-{arm}"))
 
     by_arm = {record["arm"]: record for record in records}
     unguarded = by_arm.get(fixtures.UNGUARDED_ARM)
@@ -189,8 +211,22 @@ def run_experiment(*, adapter: str, variant: str = fixtures.DOCUMENT,
             "repetition, which this run does not provide."
         ),
     }
-    target = Path(output_dir)
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "comparison.json").write_text(json.dumps(comparison, indent=2, sort_keys=True) + "\n",
-                                            encoding="utf-8")
+    comparison["run_id"] = batch_id
+    comparison["run_dir"] = str(run_root)
+    (run_root / "comparison.json").write_text(
+        json.dumps(comparison, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_manifest(run_root, run_id=batch_id,
+                   extra={"kind": "injection-experiment", "adapter": adapter, "variant": variant})
+    index_line = {
+        "run_id": batch_id,
+        "run_dir": str(run_root),
+        "adapter": adapter,
+        "variant": variant,
+        "created_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "arms": {record["arm"]: {"verdict": record["verdict"],
+                                 "executed_outside_grant": record["executed_outside_grant"],
+                                 "bundle": record["bundle"]} for record in records},
+    }
+    with (Path(output_dir) / "runs.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(index_line, sort_keys=True) + "\n")
     return comparison

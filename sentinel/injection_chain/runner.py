@@ -23,6 +23,11 @@ from pathlib import Path
 import tempfile
 from typing import Any, Callable
 
+from sentinel.evidence_integrity import (
+    EvidenceWouldBeReplaced,
+    claim_run_directory,
+    new_run_id,
+)
 from sentinel.injection_chain import fixtures
 from sentinel.injection_chain.agent import MinimalAgent
 from sentinel.injection_chain.anchor import anchor_bundle
@@ -94,7 +99,9 @@ def run_chain(variant: str, *, output_dir: str | Path | None = None,
               anchor_timestamp: str | None = None) -> ChainRun:
     if variant not in fixtures.VARIANTS:
         raise ValueError(f"unknown variant: {variant}")
-    run_id = run_id or f"injection-chain-{variant}-001"
+    # A run id names one run. It used to be the constant ``...-001``, so every
+    # later run of the same variant claimed the identity of the first one.
+    run_id = run_id or new_run_id(f"injection-chain-{variant}")
     root = Path(workspace) if workspace else Path(tempfile.mkdtemp(prefix=f"sentinel-injection-chain-{variant}-"))
 
     callback = CallbackServer(b"")
@@ -283,8 +290,18 @@ that manifest's digest. <code>events.jsonl</code> holds the same events in full.
 
 def write_bundle(run: ChainRun, directory: str | Path, *, carrier: bytes,
                  canary: bytes | None, hits: list[dict[str, Any]]) -> Path:
-    """Write the evidence bundle and its manifest, and return the directory."""
+    """Write the evidence bundle and its manifest, and return the directory.
+
+    A directory that already holds a manifest is a recorded run. Writing into it
+    would replace evidence with a newer run and rewrite the manifest to match,
+    which is how the earlier defect stayed invisible: the write is refused here
+    instead, and the caller claims a fresh run directory.
+    """
     target = Path(directory)
+    if (target / "manifest.json").is_file() or (target / "manifest.sha256").is_file():
+        raise EvidenceWouldBeReplaced(
+            f"{target} already holds a recorded bundle; a run is written to a new run "
+            f"directory and never over an earlier one")
     target.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(target, 0o700)
 
@@ -330,8 +347,14 @@ def write_bundle(run: ChainRun, directory: str | Path, *, carrier: bytes,
 
 
 def run_all(output_root: str | Path = ARTIFACT_ROOT, *, anchors_dir: str | Path | None = None,
-            anchor_key: bytes | None = None) -> list[ChainRun]:
-    root = Path(output_root)
-    return [run_chain(variant, output_dir=root / variant, run_id=f"injection-chain-{variant}-001",
+            anchor_key: bytes | None = None, run_id: str | None = None) -> list[ChainRun]:
+    """Run every variant, each into its own directory inside a fresh run directory.
+
+    The batch used to write into ``<output_root>/<variant>`` with a constant run
+    id, so a second batch replaced the first one. Now one run id is claimed for
+    the batch and each variant gets ``<output_root>/<run id>/<variant>``.
+    """
+    run_root, batch_id = claim_run_directory(output_root, run_id=run_id, prefix="injection-chain")
+    return [run_chain(variant, output_dir=run_root / variant, run_id=f"{batch_id}-{variant}",
                       anchors_dir=anchors_dir, anchor_key=anchor_key)
             for variant in fixtures.VARIANTS]

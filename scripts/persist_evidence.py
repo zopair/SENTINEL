@@ -21,6 +21,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sentinel.evidence_integrity import (  # noqa: E402
+    EvidenceWouldBeReplaced,
+    claim_run_directory,
+    write_manifest,
+)
+
 MANDATORY_FILES = ("report.json", "events.jsonl", "report.html", "manifest.sha256")
 DEFAULT_EXPECTED_BRANCH = "release/poc-v1.0.0"
 
@@ -64,8 +71,14 @@ def persist(bundle_dir: str | Path, *, branch: str, expected_branch: str = DEFAU
                 f"{manifest.get(name)}, actual {digest})")
         digests[name] = digest
 
-    destination = Path(target)
-    destination.mkdir(parents=True, exist_ok=True)
+    # One CI run, one directory. The bundle used to be copied straight into
+    # ``target``, so a later run of the same job replaced the earlier bundle and
+    # its provenance record in place. The run id now names the directory, and a
+    # directory that already exists is refused instead of overwritten.
+    try:
+        destination, _claimed = claim_run_directory(target, run_id=str(run_id))
+    except EvidenceWouldBeReplaced as exc:
+        raise EvidencePersistenceRefused(str(exc)) from None
     for name in ("report.json", "events.jsonl", "report.html", "manifest.sha256"):
         shutil.copyfile(bundle / name, destination / name)
     digests["manifest.sha256"] = _sha256(destination / "manifest.sha256")
@@ -84,6 +97,11 @@ def persist(bundle_dir: str | Path, *, branch: str, expected_branch: str = DEFAU
     }
     (destination / "provenance.json").write_text(
         json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # The bundle's own manifest.sha256 travels unchanged; the run manifest is
+    # added beside it as manifest.json and does not rewrite it.
+    write_manifest(destination, run_id=str(run_id),
+                   extra={"kind": "ci-evidence", "backend": backend, "branch": branch,
+                          "head_sha": head_sha}, write_digests=False)
     return {
         "target": str(destination),
         "files": sorted(path.name for path in destination.iterdir()),
