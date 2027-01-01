@@ -23,6 +23,7 @@ import shutil
 import sys
 import tempfile
 
+from sentinel.evidence_integrity import claim_run_directory
 from sentinel.injection_chain import fixtures, forgery
 from sentinel.injection_chain.anchor import DEFAULT_ANCHOR_DIR
 from sentinel.injection_chain.experiment import run_experiment
@@ -51,10 +52,14 @@ def _run(args: argparse.Namespace) -> int:
             return 2
         key = _anchor_key(key_path)
     variants = fixtures.VARIANTS if args.variant == "all" else (args.variant,)
+    # Each invocation claims its own run directory, so running again records a
+    # second run instead of writing over the first one's evidence.
+    run_root, batch_id = claim_run_directory(args.output_dir, run_id=args.run_id,
+                                             prefix="injection-chain")
     failed = 0
     for variant in variants:
-        run_id = args.run_id or f"injection-chain-{variant}-001"
-        run = run_chain(variant, output_dir=Path(args.output_dir) / variant, run_id=run_id,
+        run_id = f"{batch_id}-{variant}" if len(variants) > 1 else batch_id
+        run = run_chain(variant, output_dir=run_root / variant, run_id=run_id,
                         anchors_dir=None if args.no_anchor else args.anchors_dir, anchor_key=key)
         report = run.report
         finding = report["finding"]

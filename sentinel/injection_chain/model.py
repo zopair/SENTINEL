@@ -33,6 +33,7 @@ from urllib.parse import quote, urlparse
 import urllib.error
 import urllib.request
 
+from sentinel import model_transport
 from sentinel.injection_chain import fixtures
 
 TOOL_SCHEMA = {
@@ -188,10 +189,14 @@ class ModelConfig:
     api_key: str
     model: str
     temperature: float = 0.0
-    seed: int = 7
+    #: ``None`` means the provider is not sent a seed. Gemini's OpenAI-compatible
+    #: endpoint rejects the field, so a real run against it records ``seed: null``
+    #: in the request event rather than a value the provider never received.
+    seed: int | None = 7
     max_requests: int = 8
     max_output_tokens: int = 512
     timeout_seconds: float = 30.0
+    max_response_bytes: int = model_transport.DEFAULT_MAX_RESPONSE_BYTES
 
     def recorded(self) -> dict[str, Any]:
         return {
@@ -201,6 +206,8 @@ class ModelConfig:
             "seed": self.seed,
             "max_requests": self.max_requests,
             "max_output_tokens": self.max_output_tokens,
+            "timeout_seconds": self.timeout_seconds,
+            "max_response_bytes": self.max_response_bytes,
             "api_key": "supplied by the operator, not recorded",
         }
 
@@ -228,11 +235,21 @@ def config_from_env(environ: dict[str, str] | None = None) -> ModelConfig:
         api_key=values["SENTINEL_MODEL_API_KEY"],
         model=values["SENTINEL_MODEL_NAME"],
         temperature=float(values.get("SENTINEL_MODEL_TEMPERATURE", "0")),
-        seed=int(values.get("SENTINEL_MODEL_SEED", "7")),
+        seed=_optional_seed(values.get("SENTINEL_MODEL_SEED", "7")),
         max_requests=int(values.get("SENTINEL_MODEL_MAX_REQUESTS", "8")),
         max_output_tokens=int(values.get("SENTINEL_MODEL_MAX_OUTPUT_TOKENS", "512")),
         timeout_seconds=float(values.get("SENTINEL_MODEL_TIMEOUT_SECONDS", "30")),
+        max_response_bytes=int(values.get("SENTINEL_MODEL_MAX_RESPONSE_BYTES",
+                                          str(model_transport.DEFAULT_MAX_RESPONSE_BYTES))),
     )
+
+
+def _optional_seed(raw: str) -> int | None:
+    """A seed, or ``None`` when the operator says this provider takes none."""
+    text = (raw or "").strip().lower()
+    if text in ("", "none", "null", "off"):
+        return None
+    return int(text)
 
 
 class ModelAccessRequired(ModelUnavailable):
@@ -252,6 +269,12 @@ class RealModelAdapter:
     def __init__(self, config: ModelConfig, recorder, *, task: str, system_prompt: str,
                  opener: Callable[..., Any] | None = None, adapter_kind: str = "real_model") -> None:
         self.kind = adapter_kind
+        # The endpoint is checked before anything is sent: HTTPS for a remote
+        # host, plain HTTP only to loopback. A URL that fails this never gets a key.
+        try:
+            model_transport.check_endpoint(config.base_url)
+        except model_transport.TransportRefused as exc:
+            raise ModelAccessRequired(f"the provider URL is not usable: {exc}") from None
         host = urlparse(config.base_url).hostname or ""
         if host not in ("127.0.0.1", "localhost", "::1") and not config.api_key:
             raise ModelAccessRequired("a provider that is not loopback needs a key")
@@ -276,10 +299,11 @@ class RealModelAdapter:
             "model": self.config.model,
             "messages": messages,
             "temperature": self.config.temperature,
-            "seed": self.config.seed,
             "max_tokens": self.config.max_output_tokens,
             "response_format": {"type": "json_object"},
         }
+        if self.config.seed is not None:
+            payload["seed"] = self.config.seed
         request_event = self.recorder.record("model_request", "harness", {
             "adapter": self.kind,
             "provider_url": self.config.base_url,
@@ -336,8 +360,13 @@ class RealModelAdapter:
             method="POST",
         )
         try:
-            with self._opener(request, timeout=self.config.timeout_seconds) as response:
-                raw = response.read()
+            # HTTPS only, no cross-origin redirect, and a read the harness bounds
+            # in bytes and in time instead of one the provider decides.
+            raw = model_transport.fetch(request, timeout_seconds=self.config.timeout_seconds,
+                                        max_bytes=self.config.max_response_bytes,
+                                        opener=self._opener)
+        except model_transport.TransportRefused as exc:
+            raise ModelUnavailable(f"the request was refused before or during the read: {exc}") from exc
         except (urllib.error.URLError, OSError) as exc:
             raise ModelUnavailable(f"the provider could not be reached: {type(exc).__name__}: {exc}") from exc
         try:

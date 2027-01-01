@@ -59,8 +59,12 @@ def _persist(bundle, target, **overrides):
 
 def test_the_bundle_and_its_provenance_are_copied(tmp_path):
     bundle = _bundle(tmp_path)
-    target = tmp_path / "repo" / "artifacts" / "agent-process-containment-docker"
-    record = _persist(bundle, target)
+    root = tmp_path / "repo" / "artifacts" / "agent-process-containment-docker"
+    record = _persist(bundle, root)
+    # One CI run, one directory: the run id names it, so two runs of the same job
+    # are two records rather than one record written twice.
+    target = root / "52035853693"
+    assert record["target"] == str(target)
 
     assert (target / "report.json").read_bytes() == (bundle / "report.json").read_bytes()
     assert (target / "events.jsonl").read_bytes() == (bundle / "events.jsonl").read_bytes()
@@ -75,8 +79,12 @@ def test_the_bundle_and_its_provenance_are_copied(tmp_path):
         digest = hashlib.sha256((bundle / name).read_bytes()).hexdigest()
         assert provenance["sha256"][name] == digest
         assert record["sha256"][name] == digest
-    assert record["files"] == ["events.jsonl", "manifest.sha256", "provenance.json",
-                               "report.html", "report.json"]
+    assert record["files"] == ["events.jsonl", "manifest.json", "manifest.sha256",
+                               "provenance.json", "report.html", "report.json"]
+    manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["run_id"] == "52035853693"
+    assert manifest["files"]["provenance.json"] == \
+        hashlib.sha256((target / "provenance.json").read_bytes()).hexdigest()
 
 
 def test_a_tampered_file_is_refused(tmp_path):
@@ -109,11 +117,30 @@ def test_a_run_from_another_branch_is_refused(tmp_path):
     raise AssertionError("only the release branch may persist evidence")
 
 
-def test_persisting_twice_is_idempotent(tmp_path):
+def test_a_second_run_is_a_second_directory_and_the_first_is_untouched(tmp_path):
     bundle = _bundle(tmp_path)
-    target = tmp_path / "out"
-    _persist(bundle, target)
-    _persist(bundle, target)
-    assert (target / "provenance.json").is_file()
-    assert sorted(p.name for p in target.iterdir()) == [
-        "events.jsonl", "manifest.sha256", "provenance.json", "report.html", "report.json"]
+    root = tmp_path / "out"
+    first = _persist(bundle, root)
+    before = {name: hashlib.sha256((pathlib.Path(first["target"]) / name).read_bytes()).hexdigest()
+              for name in first["files"]}
+
+    second = _persist(bundle, root, run_id="52035853694")
+
+    assert second["target"] != first["target"]
+    after = {name: hashlib.sha256((pathlib.Path(first["target"]) / name).read_bytes()).hexdigest()
+             for name in first["files"]}
+    assert after == before, "persisting a second run modified the first run's evidence"
+    assert sorted(p.name for p in root.iterdir()) == ["52035853693", "52035853694"]
+
+
+def test_persisting_the_same_run_twice_is_refused(tmp_path):
+    """The same run id means the same run: a repeat would replace a recorded bundle."""
+    bundle = _bundle(tmp_path)
+    root = tmp_path / "out"
+    _persist(bundle, root)
+    try:
+        _persist(bundle, root)
+    except RefusedError_ as exc:
+        assert "already holds a recorded run" in str(exc)
+        return
+    raise AssertionError("a second write into the same run directory must be refused")

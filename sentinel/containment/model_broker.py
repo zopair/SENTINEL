@@ -22,6 +22,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
+
+from sentinel import model_transport
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
@@ -225,8 +227,14 @@ class GeminiProvider:
     def complete(self, prompt: str, *, max_output_tokens: int) -> tuple[str, str]:
         request = self.build_request(prompt, max_output_tokens=max_output_tokens)
         try:
-            with self._opener(request, timeout=self.timeout_seconds) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+            # The same transport rules as the injection-chain adapter: HTTPS only
+            # except on loopback, no cross-origin redirect, bounded read.
+            raw = model_transport.fetch(request, timeout_seconds=self.timeout_seconds,
+                                        max_bytes=model_transport.DEFAULT_MAX_RESPONSE_BYTES,
+                                        opener=self._opener)
+            payload = json.loads(raw.decode("utf-8"))
+        except model_transport.TransportRefused as exc:
+            raise ModelProviderError(f"transport_refused_{type(exc).__name__}") from exc
         except urllib.error.HTTPError as exc:  # a refusal or a bad request
             raise ModelProviderError(f"http_{exc.code}") from exc
         except (urllib.error.URLError, OSError, ValueError) as exc:

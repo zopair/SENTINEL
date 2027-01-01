@@ -37,6 +37,15 @@ INPUT = pathlib.Path("/input")
 HASHED = ("verifier_v2/verify.py", "sentinel/containment/verifier.py",
           "scripts/verify_gen2_bundle_v2.py")
 
+#: What a dropped zip may contain. A verification bundle is a few hundred
+#: kilobytes of JSON and a small manifest; a drop that declares far more than
+#: this is not a bundle, and the page extracts it in the browser's own memory,
+#: so the limits are what stops a zip bomb from taking the tab down.
+MAX_MEMBERS = 2000
+MAX_MEMBER_BYTES = 32 * 1024 * 1024
+MAX_TOTAL_BYTES = 128 * 1024 * 1024
+MAX_COMPRESSION_RATIO = 100
+
 
 def clear_input() -> str:
     """Empty the drop area between runs.
@@ -67,20 +76,54 @@ def _prepare_imports() -> None:
         setattr(sentinel, "containment", package)
 
 
+def _check_member(member: zipfile.ZipInfo, *, total: int) -> int:
+    """Refuse one member the limits do not allow, and return the new running total."""
+    name = member.filename
+    parts = pathlib.PurePosixPath(name).parts
+    if name.startswith("/") or ".." in parts or (parts and parts[0].endswith(":")):
+        raise ValueError(f"the zip carries an unsafe path: {name!r}")
+    if member.flag_bits & 0x1:
+        raise ValueError(f"the zip carries an encrypted member, which is not a bundle: {name!r}")
+    mode = (member.external_attr >> 16) & 0o170000
+    if mode and mode not in (0o040000, 0o100000):
+        raise ValueError(f"the zip carries a member that is not a file or a folder: {name!r}")
+    size = int(member.file_size)
+    packed = int(member.compress_size)
+    if size > MAX_MEMBER_BYTES:
+        raise ValueError(
+            f"the zip member {name!r} unpacks to {size} bytes, over the "
+            f"{MAX_MEMBER_BYTES}-byte limit for one file")
+    total += size
+    if total > MAX_TOTAL_BYTES:
+        raise ValueError(
+            f"the zip unpacks to more than {MAX_TOTAL_BYTES} bytes in total, which is not a bundle")
+    if size and packed and size / max(packed, 1) > MAX_COMPRESSION_RATIO:
+        raise ValueError(
+            f"the zip member {name!r} is compressed {size / max(packed, 1):.0f}:1, over the "
+            f"{MAX_COMPRESSION_RATIO}:1 limit; this is the shape of a zip bomb")
+    return total
+
+
 def _safe_extract(archive: pathlib.Path, target: pathlib.Path) -> None:
-    """Extract a zip, refusing absolute paths and anything that leaves the target."""
+    """Extract a zip, refusing unsafe paths and anything outside the stated limits."""
     target.mkdir(parents=True, exist_ok=True)
     root = target.resolve()
     with zipfile.ZipFile(archive) as bundle:
-        for member in bundle.infolist():
-            name = member.filename
-            parts = pathlib.PurePosixPath(name).parts
-            if name.startswith("/") or ".." in parts:
-                raise ValueError(f"the zip carries an unsafe path: {name!r}")
-            destination = (target / name).resolve()
+        members = bundle.infolist()
+        if len(members) > MAX_MEMBERS:
+            raise ValueError(
+                f"the zip carries {len(members)} members, over the {MAX_MEMBERS}-member limit")
+        total = 0
+        for member in members:
+            total = _check_member(member, total=total)
+            destination = (target / member.filename).resolve()
             if destination != root and root not in destination.parents:
-                raise ValueError(f"the zip carries a path outside the bundle: {name!r}")
-        bundle.extractall(target)
+                raise ValueError(f"the zip carries a path outside the bundle: {member.filename!r}")
+        # extract() rather than extractall(): each member is checked above, and
+        # extracting one at a time keeps a failure from leaving a partial tree
+        # that a second check could be run against.
+        for member in members:
+            bundle.extract(member, target)
 
 
 def _find_bundle(root: pathlib.Path) -> pathlib.Path | None:
