@@ -35,22 +35,23 @@ The script re-runs the command and compares it with the stored file. Verified on
 
 ## Verified status of this branch
 
-Every line below is a local measurement on the commit named beside it. None of them is a
-CI result: the last workflow run recorded in this repository is 52663103460 on 30 December
-2026 at `2db4a27`, and the repair commits after it have not run in CI.
+The suite and the checks below ran locally on the commits named, and the same suite runs in CI:
+run [53124594867](https://github.com/zopair/SENTINEL/actions/runs/53124594867) on `d62a1f4` passed
+the `tests` job and all four containment jobs.
 
-- `pytest`: **706 passed, 0 failed, 0 skipped** on Python 3.10.12 (pytest 9.2.0,
-  hypothesis 6.168.5), commit `de846cf`.
+- `pytest`: **707 passed, 0 failed, 0 skipped** on Python 3.10.12 (pytest 9.2.0,
+  hypothesis 6.168.5), local run.
 - `scripts/check_reproducibility.py`: **passed**, reporting "11777 records identical to
-  results/compare_seeds1-30_steps20.jsonl (excluding elapsed_ms)", same commit.
-- `python scripts/verify_gen2_bundle.py --allow-unanchored`: **proven** for all four
-  bundles under `artifacts/gen2-observations/`; the second verifier returns `not_proven`
-  for the same four, which is its documented answer for schema 2.1.
-- `python -m sentinel.cli agent-containment-verify`: **verified** for the bubblewrap,
-  podman and docker-userns-remap bundles; the rootful-docker bundle reports the single
-  expected failure (`separate_user_namespace`) it was produced to record.
+  results/compare_seeds1-30_steps20.jsonl (excluding elapsed_ms)"; the same step passed in CI.
+- `python scripts/verify_gen2_bundle.py --allow-unanchored`: **proven** for all four bundles under
+  `artifacts/gen2-observations/`; the second verifier returns `not_proven` for the same four, which
+  is its documented answer for schema 2.1. Both verifiers ran on fresh bundles in CI.
+- `python -m sentinel.cli agent-containment-verify`: **verified** for the bubblewrap, podman and
+  docker-userns-remap bundles; the rootful-docker bundle reports the single expected failure
+  (`separate_user_namespace`) it was produced to record.
 - `python scripts/inventory.py --check`: **matches**, so the counts in
-  [PROJECT_INVENTORY.md](PROJECT_INVENTORY.md) are the tree's.
+  [PROJECT_INVENTORY.md](PROJECT_INVENTORY.md) are the tree's. CI caught a stale version of this
+  document on the first head; the cause and the fix are in the acceptance report.
 - `bandit -r sentinel`: **0 issues** over 12,280 lines, 0 `nosec` markers.
 - The full acceptance record, including what was not executed and why, is
   [SENTINEL_REPAIR_AND_ACCEPTANCE_REPORT.md](../SENTINEL_REPAIR_AND_ACCEPTANCE_REPORT.md).

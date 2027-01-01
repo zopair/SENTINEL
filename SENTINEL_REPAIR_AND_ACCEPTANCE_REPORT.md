@@ -127,39 +127,62 @@ machine.
 | `python scripts/inventory.py --check` | "the inventory document matches the tree" | LOCAL PASS |
 | `bandit -r sentinel` | 0 issues over 12,280 lines, 0 `nosec` markers | LOCAL PASS |
 | `pip-audit --skip-editable` | the project declares no runtime dependencies, so there is nothing for it to resolve for the project; the run reported only Ubuntu system packages it could not resolve on PyPI | NOT EXECUTED (nothing to audit) |
-| The GitHub Actions workflow itself (`tests.yml`, `container.yml`, `mcp-image.yml`, `pages.yml`) | no run has executed these changes | CI NOT RUN |
+| The GitHub Actions workflow (`tests.yml`), every job | run [53124594867](https://github.com/zopair/SENTINEL/actions/runs/53124594867) on `d62a1f4`: **success**, all jobs | CI PASS |
+| The same workflow on the previous head | run [53122850869](https://github.com/zopair/SENTINEL/actions/runs/53122850869) on `bbe4fa3`: **failure**, one test (`tests/test_inventory.py::test_the_committed_inventory_matches_the_tree`), 705 passed, 1 failed. Diagnosed and fixed; see section 4 | CI FAIL, fixed |
+| CodeQL | runs 53122850934 (`bbe4fa3`) and 53124594833 (`d62a1f4`): success | CI PASS |
 | `act` as a local workflow runner | `act` is not installed and this machine has no Docker or Podman, which `act` requires to start a job. Installing `act` would not let it run a workflow here, so the workflow's substantive steps were run directly instead: pytest, the two verifiers, the reproducibility script, bandit | NOT EXECUTED (blocked by the missing container engine, stated rather than worked around) |
-| Docker and Podman containment jobs (`linux-isolation-and-agent-sim`, the three container containment jobs) | need a container engine this machine does not have | NOT EXECUTED |
-| CodeQL and Scorecard workflows | need GitHub Actions | CI NOT RUN |
+| Docker and Podman containment jobs (`linux-isolation-and-agent-sim`, the three container containment jobs) | cannot run on this machine (no container engine); **ran in CI** on `d62a1f4` and all four succeeded, including both verifiers on each generation-2 bundle | CI PASS |
+| Scorecard workflow | runs on a schedule, not on a pull request | NOT EXECUTED |
 
 ## 4. The CI situation
 
 **What was asked:** find out why GitHub Actions stopped on the account, and whether it blocks CI
 only or something more.
 
-**What was found, from the repository's own run history (public API):**
+**What was found:** it has not stopped. Opening the pull request started two runs at
+12:01:44 EET on 1 January 2027 (`tests-and-security` 53122850869 and CodeQL 53122850934), and the
+last run before today, `52663103460` on 30 December 2026 at `2db4a27`, also completed
+successfully. The "billing stopped" line came from earlier reports, not from the repository's
+history, and it is contradicted by live evidence. What could not be read from here is the
+account's billing page itself; what can be said is that workflows start and jobs run.
 
-- The last workflow run recorded for this repository is `52663103460`, created
-  `2026-12-30T02:28:41Z`, on `main` at `2db4a27`, and it **completed successfully** (the tests
-  job green).
-- The run before it, `aa50b74d`, and the one before that, `c1517e2c`, also completed
-  successfully, on 30 December 2026.
-- Nothing was pushed to this repository between 30 December 2026 and this branch. So there is no
-  public evidence of a workflow failing to start after 30 December, and no run to point at as a
-  billing refusal.
-- The claim that Actions billing is stopped comes from earlier assistant reports, not from this
-  repository's history. The billing state itself is not visible to an unauthenticated API call,
-  and this task did not have an authenticated account view. **BLOCKED:** confirming the account's
-  billing state needs a signed-in view of the account's billing settings.
+**CI found a real defect in this branch, and the first head was red.** Run 53122850869 failed on
+one test: `tests/test_inventory.py::test_the_committed_inventory_matches_the_tree`, with 705
+passed and 1 failed. The cause was not the runner:
 
-**What this means, stated plainly:** this branch has not run in CI. The last green run in the
-repository is on the commit before it. Nothing in this report is a CI result, and a local pass is
-not offered as a substitute. Opening the pull request is the live test, because `tests.yml` runs
-on `pull_request`; what happens there is recorded in the PR itself.
+- `scripts/inventory.py` measures `git ls-files`, and it was run in a working copy whose git
+  index had lost five entries after an interrupted `git checkout`. There, `git ls-files` returned
+  504 files for a 509-file tree.
+- The document was generated from that copy, so it recorded 504 tracked files, 626 declared test
+  functions and 82 documents. A clean clone of the same commit reports 509, 638 and 83.
+- `--check` passed in the damaged copy because the document and the index were wrong in the same
+  way. It failed on the runner, which had the real tree. That is the exact failure mode a check
+  like this exists to catch, and it caught it.
 
-**Did the stopped Actions stall the repairs?** No. Every repair was made, tested and verified
-locally, and the workflow changes are reviewed and held by tests that read them as text. What the
-missing CI costs is independent confirmation, not the repairs.
+**The fix.** The tool now refuses to measure at all when a tracked file is not in the working
+tree, so a partial checkout fails loudly instead of recording a number no clean clone agrees
+with; `tests/test_inventory.py` holds that refusal. The document was regenerated from a clean
+clone of the branch, and the check now passes in a clean clone.
+
+**The re-run.** Run [53124594867](https://github.com/zopair/SENTINEL/actions/runs/53124594867)
+on head `d62a1f4` is **success**, job by job:
+
+| Job | Result |
+|---|---|
+| `tests` | success: unit and property tests, tamper cases, history and documentation validation, sensor-version resolution, reproducibility check, bandit, pip-audit |
+| `sandbox output and cleanup limits` | success |
+| `agent-process-containment` (bubblewrap) | success, both verifiers |
+| `agent-process-containment-podman` | success, both verifiers |
+| `agent-process-containment-docker` | success, including the expected-failure check |
+| `agent-process-containment-docker-userns-remap` | success, both verifiers |
+| `linux-isolation-and-agent-sim` | success |
+| `reproducible-benchmark` | success |
+| `commit-gen2-evidence` | skipped by design: it runs only on `feature/evidence-v2` |
+| CodeQL (run 53124594833) | success |
+
+The Docker and Podman containment jobs could not run on this machine at all. They ran here, and
+they passed, so the container-level containment claims now rest on a fresh run rather than only
+on the committed bundles.
 
 ## 5. Independent review
 
@@ -200,9 +223,9 @@ work:
 
 ## 6. Remaining defects, and what is still not proven
 
-- **The workflow changes have not executed.** They parse as YAML and the text rules are tested,
-  but no run has started. A YAML-level or shell-level mistake in the new guard steps would only
-  appear on the first run.
+- **The image workflows have not executed.** `container.yml` and `mcp-image.yml` run on
+  `workflow_dispatch`, a release branch or a tag, so their new guard steps are reviewed and tested
+  as text but have not run. `tests.yml` has.
 - **The transport guard is tested against a loopback server only.** It has not been tested against
   a hostile TLS endpoint, an intercepting proxy, or a DNS answer that changes between the check and
   the connection.
@@ -221,9 +244,11 @@ work:
 ## 7. What this branch does not claim
 
 - It does not claim that SENTINEL resists prompt injection. The real-model result is negative.
-- It does not claim a green CI pipeline. No run has executed this branch.
+- It does not claim a green pipeline beyond the run named above: run 53124594867 on `d62a1f4` is
+  the evidence, and any later commit needs its own run.
 - It does not claim a production security boundary. The five research boundaries in
   [docs/LIMITATIONS_AND_ROADMAP.md](docs/LIMITATIONS_AND_ROADMAP.md) stand, and section 6 there
   states the boundary of each fix.
-- It does not claim the CI mystery is solved. The account's billing state could not be read from
-  here, and the last run the repository records is a success.
+- It does not claim the CI question is fully closed. Workflows run; the account's billing page
+  was not readable from here, so why earlier reports believed billing had stopped is not
+  established.
