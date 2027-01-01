@@ -8,6 +8,7 @@ and a stale document is a red test.
 from __future__ import annotations
 
 import importlib.util
+import pytest
 import pathlib
 import re
 import subprocess
@@ -80,3 +81,12 @@ def test_the_named_commit_is_in_the_history_of_head():
     assert result.returncode == 0, (
         "the inventory names a commit that is not an ancestor of HEAD: "
         + match.group(1))
+
+
+def test_a_checkout_missing_a_tracked_file_is_refused(monkeypatch):
+    """A partial checkout must fail loudly, not measure a tree that does not exist."""
+    real = inventory.tracked_files
+    monkeypatch.setattr(inventory, "tracked_files",
+                        lambda: real() + ["docs/this-file-was-never-written.md"])
+    with pytest.raises(RuntimeError, match="not in the working tree"):
+        inventory.measure()

@@ -103,6 +103,17 @@ def _evidence_bundles(files: list[str]) -> list[dict[str, Any]]:
 
 def measure() -> dict[str, Any]:
     files = tracked_files()
+    # A tracked file that is not on disk means the checkout is not the tree the
+    # index describes: an interrupted checkout, a partial restore, a sparse
+    # worktree. Measuring it would record a number that no clean clone agrees
+    # with, which is exactly how the first version of this document came to
+    # state 504 files for a 509-file tree. Refuse instead of measuring.
+    missing = [name for name in files if not (ROOT / name).is_file()]
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} tracked files are not in the working tree, so this checkout is "
+            f"not the tree the index describes: {', '.join(missing[:5])}"
+            + (" ..." if len(missing) > 5 else ""))
     by_group: dict[str, int] = {}
     ungrouped = 0
     for name in files:
