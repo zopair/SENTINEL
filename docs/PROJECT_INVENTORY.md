@@ -6,20 +6,20 @@
 > matches the tree, so a stale count is a red test rather than a quiet inaccuracy.
 
 <!-- inventory:begin -->
-**Measured on commit:** `ed56e0a9625d4ca8a3c4850abb7ac1687511d240` (2027-01-01T11:33:31+02:00)
-**Facts digest:** `720fb2288024bb0eb77d8b35feb4d432fadf7571238800323128bac23957e343`
+**Measured on commit:** `326ed881682418e25842c2ded7348e3adc216ad3` (2027-01-01T11:48:56+02:00)
+**Facts digest:** `fad6fe0a9a2ea38f937af312f07d731f82b1a43801073761bdce3a258673e286`
 
 | Measure | Count |
 |---|---:|
-| Tracked files | 504 |
-| Python files | 162 |
-| Python physical lines | 31,574 |
-| Python non-empty lines | 26,775 |
+| Tracked files | 506 |
+| Python files | 164 |
+| Python physical lines | 32,004 |
+| Python non-empty lines | 27,120 |
 | Files under `sentinel/` | 62 |
 | Physical lines under `sentinel/` | 14,340 |
-| Test modules under `tests/` | 67 |
-| Physical lines under `tests/` | 10,340 |
-| Declared `test_*` functions | 626 |
+| Test modules under `tests/` | 68 |
+| Physical lines under `tests/` | 10,422 |
+| Declared `test_*` functions | 633 |
 | `@pytest.mark.parametrize` decorators | 17 |
 | Documents under `docs/` | 82 |
 | Workflow files | 6 |
@@ -37,7 +37,7 @@
 | JSONL | 28 |
 | Markdown | 105 |
 | PNG screenshots | 22 |
-| Python | 162 |
+| Python | 164 |
 | SHA-256 manifests | 7 |
 | Shell scripts | 4 |
 | TOML | 1 |
